@@ -20,6 +20,7 @@ mod snapshots;
 mod telemetry;
 mod usage_stats;
 mod vector;
+mod vector_map;
 
 use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
