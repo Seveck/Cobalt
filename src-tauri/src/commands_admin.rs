@@ -760,5 +760,5 @@ pub fn quit_app(app: AppHandle) {
 /// Bearer token for the local MCP HTTP endpoint (v1.32.0), for manual client setup.
 #[tauri::command]
 pub fn get_mcp_http_token(state: State<'_, AppState>) -> CmdResult<String> {
-    Ok(cobalt_mcp::socket::mcp_http_token(&state.home)?)
+    cobalt_mcp::socket::mcp_http_token(&state.home)
 }
