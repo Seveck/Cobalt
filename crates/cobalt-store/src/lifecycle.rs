@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use chrono::TimeDelta;
 use cobalt_core::enums::{MemoryStatus, ProposalStatus};
 use cobalt_core::error::{CobaltError, Result};
-use cobalt_core::graph::{GraphLink, GraphRow, GraphRowQuery, SavedGraph};
+use cobalt_core::graph::{GraphLink, GraphRow, GraphRowQuery, SavedGraph, VectorMap};
 use cobalt_core::ids::{Id, MAIN_BRANCH_ID, Timestamp, new_id, now, timestamp_to_sql};
 use cobalt_core::model::{
     Branch, BranchMergeReport, Handoff, InstalledTheme, Memory, MemoryProposal, NewBranch,
@@ -718,6 +718,10 @@ fn saved_graph(row: &Row<'_>) -> rusqlite::Result<SavedGraph> {
 
 #[async_trait]
 impl GraphRepository for SqliteStore {
+    async fn vector_map(&self, branch_id: Option<Id>) -> Result<VectorMap> {
+        self.read_vector_map(branch_id).await
+    }
+
     async fn graph_rows(&self, query: GraphRowQuery) -> Result<Vec<GraphRow>> {
         if query.limit == 0 || query.memory_ids.as_ref().is_some_and(Vec::is_empty) {
             return Ok(Vec::new());
