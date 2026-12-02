@@ -28,14 +28,9 @@ export function DesktopOnlyNotice() {
         <header className="flex items-center justify-between gap-3 border-b border-rule px-6 py-4">
           <div className="flex items-center gap-2.5">
             <CobaltMark size={20} />
-            <div className="flex items-baseline gap-1.5">
-              <span className="font-display text-base font-semibold tracking-tight text-bone">
-                {t("app.name")}
-              </span>
-              <span className="rounded-[2px] border border-cobalt-rule bg-cobalt-wash px-1 py-0.5 font-mono text-[9px] font-medium leading-none tracking-wider text-cobalt-ink">
-                Co·27
-              </span>
-            </div>
+            <span className="font-display text-base font-semibold tracking-tight text-bone">
+              {t("app.name")}
+            </span>
           </div>
 
           <div

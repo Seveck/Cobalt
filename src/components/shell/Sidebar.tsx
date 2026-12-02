@@ -224,14 +224,9 @@ export const Sidebar = memo(function Sidebar() {
           <div className="flex w-52 items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2.5">
               <CobaltMark size={20} className="shrink-0" />
-              <div className="flex items-baseline gap-1.5 whitespace-nowrap">
-                <span className="font-display text-lg font-semibold tracking-tight text-bone">
-                  {t("app.name")}
-                </span>
-                <span className="rounded-[2px] border border-cobalt-rule bg-cobalt-wash px-1 py-0.5 font-mono text-[9px] font-medium leading-none tracking-wider text-cobalt-ink">
-                  Co·27
-                </span>
-              </div>
+              <span className="whitespace-nowrap font-display text-lg font-semibold tracking-tight text-bone">
+                {t("app.name")}
+              </span>
             </div>
             <button
               type="button"
