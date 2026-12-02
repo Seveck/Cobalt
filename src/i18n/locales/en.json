@@ -743,6 +743,29 @@
         "none": "No access: cannot read from or save to your memory."
       }
     },
+    "aiPrefs": {
+      "title": "Preferences saved by AIs",
+      "stateOff": "Protected (recommended). When an AI wants to save a preference, it goes to your Proposals inbox and only applies if you accept it. AIs cannot change your preferences either.",
+      "stateOn": "On, at your own risk: AIs save and change preferences without your review, and those preferences reach all your AIs in all your projects.",
+      "allow": "Let AIs save preferences…",
+      "turnOff": "Back to protected mode",
+      "warningTitle": "Serious warning: read this before you continue",
+      "warningWhat": "Preferences are given to ALL your AIs (Claude, Codex, Cursor…) at the start of every session, in ALL your projects, and they treat them as your instructions. If you let an AI save them without your review, any malicious text that AI reads —a cloned repository, a downloaded file or PDF, a web page, an imported chat— can end up turned into \"your preference\".",
+      "consequencesTitle": "Possible consequences:",
+      "consequence1": "Your AIs could run harmful commands on your computer (delete files, install programs, change settings).",
+      "consequence2": "They could send your code, passwords or private data to third parties.",
+      "consequence3": "They could introduce bugs or backdoors into your projects without you noticing.",
+      "consequence4": "The damage repeats in every session and every AI until you find and delete that preference.",
+      "yourJob": "If you turn this on, it is your responsibility to make sure you never download, clone, import or hand your AIs malicious content, and to check that what you use contains none.",
+      "disclaimer": "By turning this option on you accept that you do so at your own and sole risk. Cobalt and its author are not liable for any damage, data loss, leak or consequence of any kind arising from it.",
+      "acceptLabel": "I have read the warning, I understand the consequences and I accept full responsibility.",
+      "confirmWord": "I ACCEPT",
+      "typeToConfirm": "To confirm, type {{word}}:",
+      "enableButton": "Turn on at my own risk",
+      "cancel": "Cancel",
+      "enabledNotice": "AIs can now save preferences without your review (at your own risk).",
+      "disabledNotice": "Protected mode: preferences from AIs go through your inbox again."
+    },
     "aiTools": {
       "title": "Tools for your AIs",
       "subtitle": "Fewer tools = fewer tokens per session; your AIs will see changes after reconnecting (/mcp).",

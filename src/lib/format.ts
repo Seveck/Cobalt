@@ -283,6 +283,7 @@ export function createDefaultSettings(): AppSettings {
       tool_docstring_overrides: {},
       client_permissions: {},
       optional_tools: [],
+      ai_direct_preferences: false,
     },
     ollama: {
       base_url: "http://127.0.0.1:11434",

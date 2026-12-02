@@ -16,6 +16,7 @@ import { toDisplayError, type DisplayError } from "@/lib/friendlyError";
 import { useSettingsStore, useUiStore } from "@/stores";
 import { Toggle } from "@/components/ui";
 import { OPTIONAL_MCP_TOOLS } from "@/types/contracts";
+import { AiPreferencesOptIn } from "./AiPreferencesOptIn";
 
 type OptionalMcpTool = (typeof OPTIONAL_MCP_TOOLS)[number];
 
@@ -243,6 +244,8 @@ export function AiToolsSection({ onNotice, onError }: AiToolsSectionProps) {
           </div>
         </div>
       </div>
+
+      <AiPreferencesOptIn onNotice={onNotice} onError={onError} />
     </section>
   );
 }

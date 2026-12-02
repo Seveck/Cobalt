@@ -12,7 +12,7 @@
  *  - i64/u64 counters are JS numbers (safe below 2^53).
  */
 
-export const CONTRACT_VERSION = "1.29.0";
+export const CONTRACT_VERSION = "1.30.0";
 export const SCHEMA_VERSION = 8;
 
 export type Uuid = string;
@@ -1106,6 +1106,8 @@ export interface McpSettings {
   client_permissions: Record<string, ClientPermission>;
   /** Optional MCP tools the user turned on (v1.17.0); core tools are always on. */
   optional_tools: string[];
+  /** AIs may save/edit preferences directly instead of proposing them (v1.30.0, default off). */
+  ai_direct_preferences: boolean;
 }
 
 /** Project collecting memories AIs saved without a known project (v1.16.0). */

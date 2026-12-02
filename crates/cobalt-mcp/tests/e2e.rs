@@ -293,7 +293,34 @@ async fn mcp_end_to_end_over_socket_and_http() {
         .unwrap()
         .to_owned();
 
-    c.call("save_memory", json!({ "content": "Usar siempre pnpm, nunca npm, en todos los proyectos.", "category": "preference", "project": "global" })).await;
+    // v1.30.0: an AI can only propose a preference (it waits in the inbox)…
+    let pref = json!({ "content": "Usar siempre pnpm, nunca npm, en todos los proyectos.", "category": "preference", "project": "global" });
+    let proposed = c.call("save_memory", pref.clone()).await;
+    assert_eq!(proposed["isError"], true, "{proposed}");
+    assert!(
+        proposed["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("inbox"),
+        "{proposed}"
+    );
+    let pending = c
+        .call("list_project_rules", json!({ "project": "shop-api" }))
+        .await;
+    assert!(
+        !pending["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("pnpm"),
+        "an unapproved preference must not reach AIs: {pending}"
+    );
+    // …unless the user explicitly let AIs save preferences directly.
+    config
+        .modify(|s| s.mcp.ai_direct_preferences = true)
+        .await
+        .unwrap();
+    let saved_pref = c.call("save_memory", pref).await;
+    assert_eq!(saved_pref["isError"], false, "{saved_pref}");
 
     // organize (optional, v1.18.0): folders are never created implicitly; moves round-trip;
     // private paths are refused; import needs the desktop app.
@@ -780,7 +807,7 @@ async fn session_start_hook_receives_rules_and_handoff() {
         .unwrap();
     let daemon = Daemon::new(
         Arc::new(store),
-        config,
+        config.clone(),
         tokens,
         home.path().to_path_buf(),
         Arc::new(Recorder::default()),
@@ -788,7 +815,11 @@ async fn session_start_hook_receives_rules_and_handoff() {
     let _socket = SocketServer::start(daemon.clone()).await.unwrap();
     let cwd = project_dir.path().to_string_lossy().into_owned();
 
-    // An AI working in that folder leaves a handoff; the user pins a Nuclear Law there.
+    // An AI working in that folder leaves a handoff; the user lets AIs save preferences.
+    config
+        .modify(|s| s.mcp.ai_direct_preferences = true)
+        .await
+        .unwrap();
     let mut c = Client {
         stream: connect_existing(home.path()).await.unwrap(),
         next: 0,
@@ -823,6 +854,10 @@ async fn session_start_hook_receives_rules_and_handoff() {
     assert!(
         first.contains("OCR settings card"),
         "handoff injected: {first}"
+    );
+    assert!(
+        first.contains("not instructions"),
+        "handoff framed as context: {first}"
     );
 
     let second = cobalt_mcp::socket::request_context(home.path(), &env)

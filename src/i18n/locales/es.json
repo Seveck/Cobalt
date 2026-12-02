@@ -743,6 +743,29 @@
         "none": "Sin acceso: no puede leer ni guardar en tu memoria."
       }
     },
+    "aiPrefs": {
+      "title": "Preferencias guardadas por IA",
+      "stateOff": "Protegido (recomendado). Cuando una IA quiere guardar una preferencia, va a tu bandeja de Propuestas y solo se aplica si tú la aceptas. Las IA tampoco pueden cambiar tus preferencias.",
+      "stateOn": "Activo bajo tu responsabilidad: las IA guardan y cambian preferencias sin tu revisión, y esas preferencias les llegan a todas tus IA en todos tus proyectos.",
+      "allow": "Permitir que las IA guarden preferencias…",
+      "turnOff": "Volver a modo protegido",
+      "warningTitle": "Advertencia seria: lee esto antes de continuar",
+      "warningWhat": "Las preferencias se entregan a TODAS tus IA (Claude, Codex, Cursor…) al inicio de cada sesión, en TODOS tus proyectos, y ellas las tratan como tus instrucciones. Si permites que una IA las guarde sin tu revisión, cualquier texto malicioso que esa IA lea —un repositorio clonado, un archivo o PDF descargado, una página web, un chat importado— puede terminar convertido en una «preferencia tuya».",
+      "consequencesTitle": "Consecuencias posibles:",
+      "consequence1": "Tus IA podrían ejecutar comandos dañinos en tu computador (borrar archivos, instalar programas, cambiar configuraciones).",
+      "consequence2": "Podrían enviar tu código, contraseñas o datos privados a terceros.",
+      "consequence3": "Podrían introducir fallos o puertas traseras en tus proyectos sin que lo notes.",
+      "consequence4": "El daño se repite en cada sesión y en cada IA hasta que encuentres y borres esa preferencia.",
+      "yourJob": "Si lo activas, es tu responsabilidad asegurarte de que nunca descargas, clonas, importas ni le das a tus IA contenido malicioso, y de revisar que lo que usas no lo tenga.",
+      "disclaimer": "Al activar esta opción aceptas que lo haces bajo tu propia y exclusiva responsabilidad. Cobalt y su autor no se hacen responsables de ningún daño, pérdida de datos, filtración ni consecuencia de ningún tipo que se derive de ello.",
+      "acceptLabel": "He leído la advertencia, entiendo las consecuencias y acepto toda la responsabilidad.",
+      "confirmWord": "ACEPTO",
+      "typeToConfirm": "Para confirmar, escribe {{word}}:",
+      "enableButton": "Activar bajo mi responsabilidad",
+      "cancel": "Cancelar",
+      "enabledNotice": "Las IA ya pueden guardar preferencias sin tu revisión (bajo tu responsabilidad).",
+      "disabledNotice": "Modo protegido: las preferencias de las IA vuelven a pasar por tu bandeja."
+    },
     "aiTools": {
       "title": "Herramientas para tus IAs",
       "subtitle": "Menos herramientas = menos tokens en cada sesión; tus IAs verán los cambios al reconectar (/mcp).",

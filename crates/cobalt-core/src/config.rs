@@ -199,6 +199,10 @@ pub struct McpSettings {
     /// Optional MCP tools the user turned on (`mcp::OPTIONAL_TOOLS`); the six core tools are
     /// always available (contract v1.17.0).
     pub optional_tools: Vec<String>,
+    /// AIs may save and edit preferences directly instead of proposing them to the inbox.
+    /// Off by default: preferences reach every AI at session start, so a poisoned one is
+    /// dangerous. Turning it on requires an explicit risk acknowledgement (contract v1.30.0).
+    pub ai_direct_preferences: bool,
 }
 
 /// What one AI client may do with the user's memory (contract v1.15.0).
@@ -245,6 +249,7 @@ impl Default for McpSettings {
             tool_docstring_overrides: BTreeMap::new(),
             client_permissions: BTreeMap::new(),
             optional_tools: Vec::new(),
+            ai_direct_preferences: false,
         }
     }
 }

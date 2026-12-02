@@ -369,6 +369,22 @@ Limits: An AI needs your permission to archive a memory. If you ask it to move s
 
 Keywords: enable tool, create graph with AI, generate theme.
 
+### Decide whether AIs can save preferences
+
+For your safety, when an AI wants to save a preference ("always use pnpm", "answer me in Spanish"), it goes to your Proposals inbox and only applies if you accept it. AIs cannot change your preferences or move them to another folder either.
+
+Where: Connectors → Tools for your AIs → Preferences saved by AIs.
+
+1. It starts in protected mode (recommended).
+2. To let AIs save preferences without your review, press Let AIs save preferences…
+3. Read the warning: preferences reach all your AIs in all your projects, and malicious text an AI reads (a cloned repository, a downloaded file, a web page) could become "your preference" and make your AIs run harmful commands or leak data.
+4. Tick that you accept responsibility, type I ACCEPT and press Turn on at my own risk.
+5. To go back to protection, press Back to protected mode.
+
+Limits: If you turn it on, you do so at your own risk: Cobalt and its author are not liable for any resulting damage. Even when it is on, Cobalt still holds back text shaped like orders and marks everything that is not a rule as information.
+
+Keywords: AI preferences, prompt injection, security, proposals inbox.
+
 [Take me there](cobalt://open/connectors/ai_tools)
 
 ### Measure how much text a session starts with

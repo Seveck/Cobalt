@@ -369,6 +369,22 @@ Límites: Archivar por IA requiere tu permiso. Identifica archivos y destinos si
 
 Palabras clave: activar herramienta, crear gráfico con IA, generar tema.
 
+### Decidir si las IA pueden guardar preferencias
+
+Por seguridad, cuando una IA quiere guardar una preferencia («usa siempre pnpm», «respóndeme en español»), esta va a tu bandeja de Propuestas y solo se aplica si la aceptas. Las IA tampoco pueden cambiar tus preferencias ni moverlas a otra carpeta.
+
+Dónde: Conectores → Herramientas para tus IAs → Preferencias guardadas por IA.
+
+1. Por defecto está en modo protegido (recomendado).
+2. Para que las IA guarden preferencias sin tu revisión, pulsa Permitir que las IA guarden preferencias…
+3. Lee la advertencia: las preferencias les llegan a todas tus IA en todos tus proyectos, y un texto malicioso que una IA lea (repositorio clonado, archivo descargado, página web) podría convertirse en una «preferencia tuya» y hacer que tus IA ejecuten comandos dañinos o filtren datos.
+4. Marca que aceptas la responsabilidad, escribe ACEPTO y pulsa Activar bajo mi responsabilidad.
+5. Para volver a la protección, pulsa Volver a modo protegido.
+
+Límites: Si lo activas, lo haces bajo tu responsabilidad: Cobalt y su autor no responden por los daños que se deriven. Aunque esté activo, Cobalt sigue reteniendo los textos con forma de orden y marcando lo que no son reglas como información.
+
+Palabras clave: preferencias de IA, inyección de instrucciones, seguridad, bandeja de propuestas.
+
 [Llévame ahí](cobalt://open/connectors/ai_tools)
 
 ### Medir el contexto fijo de una sesión
