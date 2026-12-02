@@ -416,6 +416,13 @@ pub trait GraphRepository: Send + Sync {
             "saved graphs".into(),
         ))
     }
+    /// "Espacio vectorial" (v1.32.0): PCA (3 components) of the real embeddings of the active,
+    /// non-encrypted memories of `branch_id` (`None` = active branch). Deterministic: the same
+    /// vectors always give the same coordinates (each axis' sign is fixed).
+    async fn vector_map(&self, branch_id: Option<Id>) -> Result<crate::graph::VectorMap> {
+        let _ = branch_id;
+        Err(crate::error::CobaltError::Unsupported("vector map".into()))
+    }
 }
 
 pub trait CobaltStore:

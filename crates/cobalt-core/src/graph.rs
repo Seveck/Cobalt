@@ -626,6 +626,25 @@ pub struct GraphLink {
     pub weight: f64,
 }
 
+/// One memory placed by its real embedding (`GraphRepository::vector_map`, v1.32.0).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct VectorPoint {
+    pub memory_id: Id,
+    /// PCA coordinates scaled into the radius-100 sphere used by the 3D canvas.
+    pub position: [f32; 3],
+}
+
+/// The "Espacio vectorial" view (v1.32.0): every active, non-encrypted memory of the branch
+/// placed by the first three principal components of its real embedding vector.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct VectorMap {
+    pub points: Vec<VectorPoint>,
+    /// Share of the total variance the three axes keep (0..=1), shown to the user.
+    pub explained_variance: f32,
+    /// Embedding dimensions before the projection.
+    pub dimensions: u32,
+}
+
 // ------------------------------------------------------------------------------ validation
 
 const MAX_LIST: usize = 50;

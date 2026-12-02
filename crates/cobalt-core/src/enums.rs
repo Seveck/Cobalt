@@ -226,10 +226,15 @@ string_enum! {
     /// 3D layout identifiers (theme manifests and the visualizer).
     pub enum LayoutType {
         Galaxy => "galaxy", Brain => "brain", NeuralNet => "neural_net",
-        KnowledgeTree => "knowledge_tree", ProjectClusters => "project_clusters",
+        /// Retired in v1.32.0 (still parsed; shown as `galaxy`).
+        KnowledgeTree => "knowledge_tree",
+        /// Retired in v1.32.0 (still parsed; shown as `galaxy`).
+        ProjectClusters => "project_clusters",
         /// Each project as a separate flat "island" laid out on a grid, labelled above.
         ProjectIslands => "project_islands",
         CustomMesh => "custom_mesh",
+        /// Memories placed by a PCA of their real embeddings (v1.32.0, `vector_map`).
+        VectorSpace => "vector_space",
     }
 }
 
