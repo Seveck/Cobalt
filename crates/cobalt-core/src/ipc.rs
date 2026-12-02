@@ -129,6 +129,9 @@ pub mod commands {
     pub const REMOVE_ENGINE_ARTIFACTS: &str = "remove_engine_artifacts";
     pub const BUILD_WEB_CONTEXT: &str = "build_web_context";
     pub const SUBMIT_QUICK_NOTE: &str = "submit_quick_note";
+    // v1.32.0
+    pub const GET_MCP_HTTP_TOKEN: &str = "get_mcp_http_token";
+    pub const GET_VECTOR_MAP: &str = "get_vector_map";
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

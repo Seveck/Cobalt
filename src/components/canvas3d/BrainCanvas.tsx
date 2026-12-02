@@ -82,6 +82,8 @@ import { PulseEdgeIndicator, type PulseIndicatorSafeInsets } from "./PulseEdgeIn
 import { SynapticHud } from "./SynapticHud";
 import { ThemeWarningsBanner } from "./ThemeWarningsBanner";
 import { useSceneVisibility } from "./useSceneVisibility";
+import { useVectorMap } from "./useVectorMap";
+import { VectorSpaceLegend } from "./VectorSpaceLegend";
 
 const NodeInspector = lazy(() =>
   import("@/components/inspector/NodeInspector").then((m) => ({ default: m.NodeInspector })),
@@ -202,6 +204,7 @@ export function BrainCanvas() {
   );
   const prefersReducedMotion = usePrefersReducedMotion();
   const sceneVisible = useSceneVisibility(containerRef);
+  const vectorMap = useVectorMap(activeLayout === "vector_space", graph);
 
   const { appInfo, setActiveNav, openToolsTab, openUnsortedView } = useUiStore(
     useShallow((s) => ({
@@ -870,8 +873,13 @@ export function BrainCanvas() {
           <ThemeWarningsBanner />
         </div>
 
-        {/* Project / Folder Legend Overlay (when project_clusters or project_islands layout is active) */}
-        {(activeLayout === "project_clusters" || activeLayout === "project_islands") &&
+        {/* Vector space: what the PCA keeps of the real embeddings (v1.32.0) */}
+        {activeLayout === "vector_space" && graph && graph.nodes.length > 0 && (
+          <VectorSpaceLegend state={vectorMap.state} />
+        )}
+
+        {/* Project / Folder Legend Overlay (when project_islands layout is active) */}
+        {activeLayout === "project_islands" &&
           projectContainers.length > 0 && (
             <div className="pointer-events-none absolute top-16 left-3 z-10 hidden max-w-xs flex-wrap gap-1.5 rounded-[2px] border border-rule bg-surface/90 p-2 font-mono text-[10px] sm:flex">
               {projectContainers.map((c) => {
@@ -935,7 +943,7 @@ export function BrainCanvas() {
                   customKey={customLayout ? (activeCustomGraph?.key ?? null) : null}
                   customMotion={activeCustomGraph?.spec.motion ?? null}
                   onCustomBubbleClick={expandCustomGroups}
-                  graph={graph}
+                  graph={vectorMap.graph ?? graph}
                   manifest={manifest}
                   themeBasePath={themeBasePath}
                   activeLayout={activeLayout}

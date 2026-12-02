@@ -14,9 +14,7 @@ import {
   unpackWorkerNodes,
   type PackedLayoutNodes,
 } from "./incremental";
-import { knowledgeTreeLayout } from "./knowledgeTree";
 import { neuralNetLayout } from "./neuralNet";
-import { projectClustersLayout } from "./projectClusters";
 import { projectIslandsLayout } from "./projectIslands";
 
 export interface LayoutWorkerFullRequest {
@@ -70,9 +68,11 @@ const WORKER_LAYOUTS = {
   galaxy: galaxyLayout,
   brain: brainLayout,
   neural_net: neuralNetLayout,
-  knowledge_tree: knowledgeTreeLayout,
-  project_clusters: projectClustersLayout,
   project_islands: projectIslandsLayout,
+  // `vector_space` = galaxy over PCA positions; retired layouts are drawn as galaxy.
+  vector_space: galaxyLayout,
+  knowledge_tree: galaxyLayout,
+  project_clusters: galaxyLayout,
 } as const;
 
 interface DedicatedWorkerScopeLike {

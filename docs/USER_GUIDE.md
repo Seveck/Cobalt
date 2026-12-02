@@ -30,12 +30,14 @@ Una disposición cambia cómo se colocan los puntos en el espacio.
 Dónde: Cerebro 3D → Disposiciones 3D.
 
 1. Pulsa Expandir panel de disposiciones si hace falta.
-2. Elige Galaxia, Cerebro, Red Neuronal, Árbol, Proyectos o Islas.
-3. En Proyectos, elige Vectores o Tokens en Métrica de tamaño de clúster.
+2. Elige Galaxia, Cerebro, Red Neuronal, Islas o Espacio vectorial.
+3. En Islas, elige Vectores o Tokens en Métrica de tamaño de clúster.
 
-Límites: Personalizado requiere una forma del tema activo.
+Espacio vectorial muestra tus notas como se verían en una base de datos vectorial real: cada punto es el vector de una nota, reducido a 3 dimensiones. Las notas con significado parecido quedan cerca. La tarjeta de arriba a la izquierda dice cuánta información conservan esas 3 dimensiones.
 
-Palabras clave: diseño del mapa, galaxia, árbol.
+Límites: Personalizado requiere una forma del tema activo. Espacio vectorial necesita un modelo de búsqueda instalado y no muestra notas cifradas. Los temas que usaban Árbol o Proyectos ahora se muestran como Galaxia.
+
+Palabras clave: diseño del mapa, galaxia, espacio vectorial, base vectorial.
 
 [Llévame ahí](cobalt://open/brain)
 
@@ -349,7 +351,7 @@ Dónde: Conectores → Asistentes compatibles (1 clic) o Otras IAs detectadas.
 2. Elige Lectura y escritura, Solo lectura o Sin acceso.
 3. Comprueba el aviso.
 
-Límites: El modo global Solo lectura prevalece sobre el permiso de escritura.
+Límites: El modo global Solo lectura prevalece sobre el permiso de escritura. Cobalt reconoce cada IA por el nombre que ella misma envía, así que estos permisos ordenan el trabajo de IAs de confianza; no protegen contra un programa malicioso que ya se ejecuta en tu equipo.
 
 Palabras clave: permisos, bloquear IA, quitar acceso.
 
@@ -449,7 +451,7 @@ Dónde: Conectores → Modo Pro.
 3. En Cambio de motor y modelo en caliente, elige motor y modelo. Pulsa Cambiar motor y re-indexar.
 4. Para cambiar búsquedas, usa Guardar umbrales. Para instrucciones, usa Guardar descripciones o Restaurar original.
 
-Límites: El servicio escucha en este equipo. Si el cambio de motor falla, se revierte. Las credenciales para Qdrant remoto y Chroma están pendientes.
+Límites: El servicio escucha en este equipo. MCP por HTTP pide una clave: pulsa Copiar clave junto a la dirección HTTP y configúrala en tu IA como `Authorization: Bearer <clave>`. Si el cambio de motor falla, se revierte. Las credenciales para Qdrant remoto y Chroma están pendientes.
 
 Palabras clave: API local, Swagger, puerto.
 

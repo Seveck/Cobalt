@@ -3,15 +3,14 @@ import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
 import {
   Box,
-  Boxes,
   Brain,
   ChartScatter,
   ChevronLeft,
   ChevronRight,
   Compass,
-  GitFork,
   Layers,
   LayoutGrid,
+  Orbit,
   Sparkles,
   Trash2,
   type LucideIcon,
@@ -32,10 +31,12 @@ const LAYOUT_ICONS: Record<LayoutType, LucideIcon> = {
   galaxy: Sparkles,
   brain: Brain,
   neural_net: Layers,
-  knowledge_tree: GitFork,
-  project_clusters: Boxes,
   project_islands: LayoutGrid,
   custom_mesh: Box,
+  vector_space: Orbit,
+  // Retired (v1.32.0): never listed.
+  knowledge_tree: Sparkles,
+  project_clusters: Sparkles,
 };
 
 export const LayoutsPanel = memo(function LayoutsPanel({
@@ -287,8 +288,8 @@ export const LayoutsPanel = memo(function LayoutsPanel({
         )}
       </div>
 
-      {/* Contextual cluster size metric footer when project_clusters is active */}
-      {activeLayout === "project_clusters" &&
+      {/* Contextual cluster size metric footer when project_islands is active */}
+      {activeLayout === "project_islands" &&
         (collapsed ? (
           <div className="flex flex-col items-center border-t border-rule bg-surface px-1.5 py-2.5">
             <button

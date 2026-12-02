@@ -203,17 +203,15 @@
       "galaxy": "Galaxy",
       "brain": "Brain",
       "neural_net": "Neural Net",
-      "knowledge_tree": "Tree",
-      "project_clusters": "Projects",
       "project_islands": "Islands",
+      "vector_space": "Vector space",
       "custom_mesh": "Custom",
       "descriptions": {
         "galaxy": "Star cloud grouped by topic similarity",
         "brain": "Two hemispheres organized by category",
         "neural_net": "Connected layers ordered by importance",
-        "knowledge_tree": "Branches from projects down to each note",
-        "project_clusters": "Separate spheres for each project",
         "project_islands": "Flat islands separated by project",
+        "vector_space": "How your notes would look in a real vector database",
         "custom_mesh": "3D shape defined by the active theme"
       }
     },
@@ -221,6 +219,14 @@
       "label": "Cluster size metric",
       "vectors": "Vectors",
       "tokens": "Tokens"
+    },
+    "vectorSpace": {
+      "title": "Vector space",
+      "loading": "Computing the map of your vectors…",
+      "summary": "{{count}} notes · {{dimensions}} dimensions reduced to 3 · keeps {{percent}}% of the information",
+      "explain": "Each point is a note's real vector. Notes with similar meaning sit close together.",
+      "noEngine": "Install a search model to see the vector space.",
+      "error": "The vector space could not be computed."
     }
   },
   "filterDock": {
@@ -725,7 +731,9 @@
     "manualHintJson": "Inside \"mcpServers\" if the file already exists; restart your AI afterwards.",
     "manualHintToml": "At the end of the file if it already exists (TOML format); restart your AI afterwards.",
     "copySnippet": "Copy snippet",
-    "httpEndpointHint": "Local Streamable HTTP endpoint also available at {{url}}",
+    "httpEndpointHint": "Local Streamable HTTP endpoint (key required) also available at {{url}}",
+    "copyHttpToken": "Copy key",
+    "httpTokenHint": "Copies the key your AI must send as Authorization: Bearer <key>. Do not share it.",
     "permissions": {
       "accessLabel": "Access",
       "selectAria": "Access level for {{client}}",

@@ -17,8 +17,14 @@ import {
   type ConflictHint,
   type InstalledTheme,
   type LayoutType,
+  RETIRED_LAYOUT_TYPES,
   type ThemeManifest,
 } from "@/types/contracts";
+
+/** Retired layouts (v1.32.0) still parse from old themes and are drawn as `galaxy`. */
+function drawableLayout(layout: LayoutType): LayoutType {
+  return RETIRED_LAYOUT_TYPES.includes(layout) ? "galaxy" : layout;
+}
 
 const DISABLE_THEME_SHADERS_STORAGE_KEY = "cobalt.disableThemeShaders";
 const REDUCED_MOTION_STORAGE_KEY = "cobalt.reducedMotion";
@@ -208,7 +214,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
         activeThemeId: themeId,
         manifest,
         committedManifest: manifest,
-        activeLayout: manifest.layout_type,
+        activeLayout: drawableLayout(manifest.layout_type),
         uiSize: state.themeEditorOpen && prevInitialSize ? prevInitialSize : state.uiSize,
         themeEditorOpen: false,
         themeEditorBaseManifest: null,
@@ -241,7 +247,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     }
   },
 
-  setActiveLayout: (activeLayout) => set({ activeLayout }),
+  setActiveLayout: (activeLayout) => set({ activeLayout: drawableLayout(activeLayout) }),
   setClusterSizeMetric: (clusterSizeMetric) => set({ clusterSizeMetric }),
   setShowConnections: (showConnections) => set({ showConnections }),
   toggleShowConnections: () => set((state) => ({ showConnections: !state.showConnections })),
@@ -423,7 +429,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
       activeThemeId: committed.id,
       manifest: committed,
       committedManifest: committed,
-      activeLayout: committed.layout_type,
+      activeLayout: drawableLayout(committed.layout_type),
       themeEditorOpen: false,
       themeEditorBaseManifest: null,
       themeEditorInitialUiSize: null,

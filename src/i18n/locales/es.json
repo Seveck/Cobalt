@@ -203,17 +203,15 @@
       "galaxy": "Galaxia",
       "brain": "Cerebro",
       "neural_net": "Red Neuronal",
-      "knowledge_tree": "Árbol",
-      "project_clusters": "Proyectos",
       "project_islands": "Islas",
+      "vector_space": "Espacio vectorial",
       "custom_mesh": "Personalizado",
       "descriptions": {
         "galaxy": "Nube estelar agrupada por afinidad",
         "brain": "Dos hemisferios organizados por categoría",
         "neural_net": "Capas conectadas según su importancia",
-        "knowledge_tree": "Ramas desde tus proyectos hacia cada nota",
-        "project_clusters": "Esferas separadas para cada proyecto",
         "project_islands": "Islas planas separadas por proyecto",
+        "vector_space": "Cómo se verían tus notas en una base vectorial real",
         "custom_mesh": "Forma 3D definida por el tema activo"
       }
     },
@@ -221,6 +219,14 @@
       "label": "Métrica de tamaño de clúster",
       "vectors": "Vectores",
       "tokens": "Tokens"
+    },
+    "vectorSpace": {
+      "title": "Espacio vectorial",
+      "loading": "Calculando el mapa de tus vectores…",
+      "summary": "{{count}} notas · {{dimensions}} dimensiones reducidas a 3 · conserva el {{percent}} % de la información",
+      "explain": "Cada punto es el vector real de una nota. Las notas con significado parecido quedan cerca.",
+      "noEngine": "Instala un modelo de búsqueda para ver el espacio vectorial.",
+      "error": "No se pudo calcular el espacio vectorial."
     }
   },
   "filterDock": {
@@ -725,7 +731,9 @@
     "manualHintJson": "Dentro de \"mcpServers\" si el archivo ya existe; reinicia la IA después.",
     "manualHintToml": "Al final del archivo si ya existe (formato TOML); reinicia la IA después.",
     "copySnippet": "Copiar bloque",
-    "httpEndpointHint": "También disponible por HTTP local (Streamable HTTP) en {{url}}",
+    "httpEndpointHint": "También disponible por HTTP local (Streamable HTTP, requiere clave) en {{url}}",
+    "copyHttpToken": "Copiar clave",
+    "httpTokenHint": "Copia la clave que tu IA debe enviar como Authorization: Bearer <clave>. No la compartas.",
     "permissions": {
       "accessLabel": "Acceso",
       "selectAria": "Nivel de acceso para {{client}}",

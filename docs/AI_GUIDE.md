@@ -102,8 +102,13 @@ args = ["--mcp-stdio"]
 
 - Streamable HTTP endpoint: `POST http://127.0.0.1:7437/mcp` (session via `Mcp-Session-Id`).
 - Legacy HTTP+SSE (older clients): `GET /sse` + `POST /messages?sessionId=…`.
-- No token needed, but any request carrying an `Origin` header must come from a loopback origin
+- Token required: send `Authorization: Bearer <token>`, where the token is the content of
+  `~/.cobalt/mcp-http.token` (owner-only, persistent; the user can also copy it from
+  Connectors). SSE clients that cannot send headers may use `GET /sse?token=<token>`.
+  Any request carrying an `Origin` header must also come from a loopback origin
   (DNS-rebinding protection). Same tools and behavior as stdio.
+- Client names are self-declared: per-AI permissions organize trusted tools, they are not a
+  security boundary against local malware.
 - Without MCP roots or a working directory, pass `project` explicitly in each tool call (§4),
   otherwise you only see global memories.
 
@@ -455,10 +460,12 @@ theme with `layout_type` and tune it with `layout_params`:
 | `galaxy` | Default cosmic cloud; uses the stored 3D coordinates of each memory |
 | `brain` | Two cerebral hemispheres; Nuclear Laws sit in the central core |
 | `neural_net` | Five parallel feed-forward layers along the X axis |
-| `knowledge_tree` | Hierarchical 3D canopy (project → category → memory) |
-| `project_clusters` | One sphere per project, colored with the project color |
 | `project_islands` | One flat disc ("island") per project, plus one for global memories |
 | `custom_mesh` | Every memory sits on the surface of your own 3D model (`mesh_path`); Nuclear Laws near its center |
+| `vector_space` | PCA of the real embeddings: memories with similar meaning sit close together |
+
+`knowledge_tree` and `project_clusters` were retired in v1.32.0: themes that still use them load
+and are drawn as `galaxy`.
 
 What you can customize without code: layout, spacing/spread, virtual anchors, when semantic edges
 show, all colors, node size, camera. Users can also switch layout live with the layout switcher

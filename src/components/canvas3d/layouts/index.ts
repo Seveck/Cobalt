@@ -6,18 +6,15 @@ import {
   type CustomMeshData,
 } from "./customMesh";
 import { galaxyLayout } from "./galaxy";
-import { knowledgeTreeLayout } from "./knowledgeTree";
 import { neuralNetLayout } from "./neuralNet";
-import { projectClustersLayout } from "./projectClusters";
 import { projectIslandsLayout } from "./projectIslands";
 
 export const BUILTIN_LAYOUT_TYPES = [
   "galaxy",
   "brain",
   "neural_net",
-  "knowledge_tree",
-  "project_clusters",
   "project_islands",
+  "vector_space",
 ] as const;
 
 export type BuiltinLayoutType = (typeof BUILTIN_LAYOUT_TYPES)[number];
@@ -27,10 +24,13 @@ export const LAYOUT_REGISTRY: Record<LayoutType, LayoutFn> = {
   galaxy: galaxyLayout,
   brain: brainLayout,
   neural_net: neuralNetLayout,
-  knowledge_tree: knowledgeTreeLayout,
-  project_clusters: projectClustersLayout,
   project_islands: projectIslandsLayout,
   custom_mesh: customMeshFallbackLayout,
+  // Galaxy over the PCA positions BrainCanvas substitutes in (v1.32.0).
+  vector_space: galaxyLayout,
+  // Retired in v1.32.0: drawn as galaxy.
+  knowledge_tree: galaxyLayout,
+  project_clusters: galaxyLayout,
 };
 
 export function resolveLayoutFn(
@@ -47,8 +47,6 @@ export {
   galaxyLayout,
   brainLayout,
   neuralNetLayout,
-  knowledgeTreeLayout,
-  projectClustersLayout,
   projectIslandsLayout,
   createCustomMeshLayout,
   type CustomMeshData,

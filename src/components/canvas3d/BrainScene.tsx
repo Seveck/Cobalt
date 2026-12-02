@@ -1609,7 +1609,8 @@ export const BrainScene = memo(function BrainScene({
     worker.addEventListener("message", handleMessage);
     worker.addEventListener("error", handleError);
 
-    const includeCachedPositions = layoutPlan.layoutType === "galaxy";
+    const includeCachedPositions =
+      layoutPlan.layoutType === "galaxy" || layoutPlan.layoutType === "vector_space";
     if (layoutPlan.kind === "worker_incremental") {
       const currentBaseline = baselineLayoutRef.current;
       const { packed, transferables } = packNodesForWorker(

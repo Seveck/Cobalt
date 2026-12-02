@@ -18,7 +18,6 @@ import { galaxyLayout } from "./galaxy";
 
 const GLOBAL_KEY = "__global__";
 const GLOBAL_COLOR = GENERAL_FOLDER_COLOR;
-const MAX_TREE_LEAF_STRUCTURAL_EDGES = 1500;
 
 const CATEGORY_TO_INDEX = new Map<MemoryCategory, number>(
   MEMORY_CATEGORIES.map((cat, idx) => [cat, idx]),
@@ -152,7 +151,11 @@ export function computeNeuralLayerCounts(nodes: readonly GraphNode[]): number[] 
 export function fingerprintNodeHashForLayout(layoutType: LayoutType, node: GraphNode): number {
   let h = 2166136261;
   switch (layoutType) {
-    case "galaxy": {
+    // Retired layouts are drawn as `galaxy`; `vector_space` is galaxy over PCA positions.
+    case "galaxy":
+    case "vector_space":
+    case "knowledge_tree":
+    case "project_clusters": {
       const pos = node.position;
       if (!pos) return mixU32(h, 0);
       h = mixU32(h, 1);
@@ -167,17 +170,6 @@ export function fingerprintNodeHashForLayout(layoutType: LayoutType, node: Graph
     }
     case "neural_net":
       return classifyNeuralLayer(node) >>> 0;
-    case "knowledge_tree": {
-      const catIdx = CATEGORY_TO_INDEX.get(node.category) ?? 0;
-      h = node.project_id ? mixString(h, node.project_id) : mixU32(h, 0x9e3779b9);
-      h = mixU32(h, (catIdx << 1) | (node.is_core_pin ? 1 : 0));
-      return h;
-    }
-    case "project_clusters": {
-      h = node.project_id ? mixString(h, node.project_id) : mixU32(h, 0x9e3779b9);
-      h = mixU32(h, node.is_core_pin ? 1 : 0);
-      return h;
-    }
     case "project_islands": {
       const catIdx = CATEGORY_TO_INDEX.get(node.category) ?? 0;
       h = node.project_id ? mixString(h, node.project_id) : mixU32(h, 0x9e3779b9);
@@ -430,9 +422,14 @@ export function canApplyIncrementalLayout(params: {
   baseline: Pick<CompactLayoutBaseline, "projectContainers" | "virtualAnchors">;
   showVirtualAnchors: boolean;
 }): boolean {
-  const { layoutType, dirtyNodes, allNodes, projects, baseline, showVirtualAnchors } = params;
+  const { layoutType, allNodes, projects, baseline } = params;
 
-  if (layoutType === "galaxy" || layoutType === "brain" || layoutType === "neural_net") {
+  if (
+    layoutType === "galaxy" ||
+    layoutType === "vector_space" ||
+    layoutType === "brain" ||
+    layoutType === "neural_net"
+  ) {
     return true;
   }
 
@@ -467,40 +464,8 @@ export function canApplyIncrementalLayout(params: {
     return true;
   }
 
-  if (layoutType === "project_clusters") {
-    const containers = baseline.projectContainers;
-    if (!containers || containers.length === 0) return false;
-    const existingKeys = new Set<string>();
-    for (const c of containers) {
-      existingKeys.add(c.projectId ?? GLOBAL_KEY);
-    }
-    for (let i = 0; i < dirtyNodes.length; i += 1) {
-      const node = dirtyNodes[i];
-      if (!node) continue;
-      if (!existingKeys.has(node.project_id ?? GLOBAL_KEY)) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  // `knowledge_tree`: every dirty node needs an existing category branch anchor
-  if (!showVirtualAnchors || !baseline.virtualAnchors || baseline.virtualAnchors.length === 0) {
-    return dirtyNodes.length === 0;
-  }
-  const anchorIds = new Set<string>();
-  for (const anchor of baseline.virtualAnchors) {
-    anchorIds.add(anchor.id);
-  }
-  for (let i = 0; i < dirtyNodes.length; i += 1) {
-    const node = dirtyNodes[i];
-    if (!node) continue;
-    const pKey = node.project_id ?? GLOBAL_KEY;
-    if (!anchorIds.has(`anchor:tree:cat:${pKey}:${node.category}`)) {
-      return false;
-    }
-  }
-  return true;
+  // Retired layouts never reach here (normalized to `galaxy`): recompute fully.
+  return false;
 }
 
 /**
@@ -518,7 +483,6 @@ export function computeIncrementalLayoutDelta(
     params,
     sizeMetric,
     existingContainers,
-    existingAnchors,
     layerNodeCounts,
   } = input;
 
@@ -526,7 +490,7 @@ export function computeIncrementalLayoutDelta(
     return { deltaPositions: {} };
   }
 
-  if (layoutType === "galaxy") {
+  if (layoutType === "galaxy" || layoutType === "vector_space") {
     const res = galaxyLayout({
       nodes: dirtyNodes,
       edges: [],
@@ -618,77 +582,9 @@ export function computeIncrementalLayoutDelta(
     return { deltaPositions };
   }
 
-  if (layoutType === "project_clusters") {
-    const containerByKey = new Map<string, ProjectContainer>();
-    for (const c of existingContainers ?? []) {
-      containerByKey.set(c.projectId ?? GLOBAL_KEY, c);
-    }
-
-    for (let i = 0; i < dirtyNodes.length; i += 1) {
-      const node = dirtyNodes[i];
-      if (!node) continue;
-      const container = containerByKey.get(node.project_id ?? GLOBAL_KEY);
-      const center = container?.center ?? [0, 0, 0];
-      const radius = container?.radius ?? 14;
-
-      const u1 = hash01(node.id, 29);
-      const u2 = hash01(node.id, 67);
-      const u3 = hash01(node.id, 107);
-      const h4 = hashU32(node.id, 131);
-
-      const phi = Math.acos(1 - 2 * u1);
-      const theta = u2 * Math.PI * 2;
-      const rFactor = node.is_core_pin
-        ? 0.24 + (h4 % 4) * 0.07
-        : 0.35 + Math.cbrt(u3) * 0.54;
-      const r = radius * rFactor;
-      const sinPhi = Math.sin(phi);
-      deltaPositions[node.id] = [
-        center[0] + r * sinPhi * Math.cos(theta),
-        center[1] + r * Math.cos(phi),
-        center[2] + r * sinPhi * Math.sin(theta),
-      ];
-    }
-    return { deltaPositions };
-  }
-
-  // `knowledge_tree`
-  const anchorPosById = new Map<string, Vec3>();
-  for (const anchor of existingAnchors ?? []) {
-    anchorPosById.set(anchor.id, anchor.position);
-  }
-  const levelSpacing = Math.max(14, params.level_spacing * 1.45);
-  const includeLeafEdges =
-    params.show_virtual_anchors && totalNodeCount <= MAX_TREE_LEAF_STRUCTURAL_EDGES;
-  const appendedStructuralEdges: Array<[string, string]> | undefined = includeLeafEdges
-    ? []
-    : undefined;
-
-  for (let i = 0; i < dirtyNodes.length; i += 1) {
-    const node = dirtyNodes[i];
-    if (!node) continue;
-    const pKey = node.project_id ?? GLOBAL_KEY;
-    const catAnchorId = `anchor:tree:cat:${pKey}:${node.category}`;
-    const anchorPos = anchorPosById.get(catAnchorId) ?? [0, levelSpacing * 0.85, 0];
-
-    const u1 = hash01(node.id, 31);
-    const u2 = hash01(node.id, 71);
-    const canopyRadius = Math.min(24, 5 + Math.sqrt(Math.max(4, totalNodeCount / 6)) * 2.4);
-    const r = Math.sqrt(u1) * canopyRadius;
-    const theta = u2 * Math.PI * 2;
-    const crownLift = levelSpacing * (0.45 + (node.is_core_pin ? 0.55 : (1 - u1) * 0.42));
-
-    deltaPositions[node.id] = [
-      anchorPos[0] + Math.cos(theta) * r,
-      anchorPos[1] + crownLift,
-      anchorPos[2] + Math.sin(theta) * r,
-    ];
-    if (appendedStructuralEdges) {
-      appendedStructuralEdges.push([catAnchorId, node.id]);
-    }
-  }
-
-  return { deltaPositions, appendedStructuralEdges };
+  // Retired layouts (`knowledge_tree`, `project_clusters`) are drawn as `galaxy`.
+  const res = galaxyLayout({ nodes: dirtyNodes, edges: [], projects, params, sizeMetric });
+  return { deltaPositions: res.nodePositions };
 }
 
 /**
@@ -700,7 +596,7 @@ export function syncProjectContainersMetadata(
   baseline: Pick<CompactLayoutBaseline, "projectContainers" | "virtualAnchors">,
   projects: readonly ProjectStats[],
   nodes: readonly GraphNode[],
-  layoutType: LayoutType,
+  _layoutType: LayoutType,
 ): {
   projectContainers: ProjectContainer[] | undefined;
   virtualAnchors: VirtualAnchor[] | undefined;
@@ -742,10 +638,6 @@ export function syncProjectContainersMetadata(
       const acc = countsByKey.get(key);
       const vectorCount = acc?.count ?? 0;
       const totalTokens = acc?.tokens ?? 0;
-      if (layoutType === "project_clusters" && vectorCount === 0) {
-        containersChanged = true;
-        continue;
-      }
       const meta =
         c.projectId === null
           ? { label: "General", color: GLOBAL_COLOR }
