@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="src-tauri/icons/128x128.png" width="96" alt="Cobalt logo">
+  <img src="src-tauri/icons/128x128@2x.png" width="110" alt="Cobalt logo">
 </p>
 
 <h1 align="center">Cobalt</h1>
