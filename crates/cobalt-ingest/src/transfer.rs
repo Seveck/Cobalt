@@ -3,7 +3,7 @@ use std::io::{Cursor, Read, Write};
 use std::path::Path;
 
 use cobalt_core::catalog::Catalog;
-use cobalt_core::enums::{MemoryStatus, WriteAction};
+use cobalt_core::enums::{MemoryCategory, MemoryStatus, WriteAction};
 use cobalt_core::error::{CobaltError, Result};
 use cobalt_core::ids::{Id, MAIN_BRANCH_ID, now, timestamp_to_sql};
 use cobalt_core::model::{
@@ -26,6 +26,13 @@ const MANIFEST: &str = "manifest.json";
 const MAX_ARCHIVE: u64 = 256 * 1024 * 1024;
 const MAX_MANIFEST: u64 = 1024 * 1024;
 const IMPORT_CLIENT: &str = "cobalt-import";
+
+#[derive(Clone, Copy)]
+enum PortableOrigin {
+    Local,
+    Backup,
+    Capsule,
+}
 
 #[derive(Default, Serialize, Deserialize)]
 struct PortableData {
@@ -99,7 +106,7 @@ impl PortableData {
         Ok(())
     }
 
-    fn sanitize(&mut self, global: Option<&Path>, from_archive: bool) -> Result<()> {
+    fn sanitize(&mut self, global: Option<&Path>, origin: PortableOrigin) -> Result<()> {
         let roots: HashMap<_, _> = self
             .projects
             .iter()
@@ -147,7 +154,9 @@ impl PortableData {
             if row.is_encrypted || row.source_doc_id.is_some_and(|id| excluded.contains(&id)) {
                 continue;
             }
-            if from_archive && row.content_hash != digest(row.content.as_bytes()) {
+            if !matches!(origin, PortableOrigin::Local)
+                && row.content_hash != digest(row.content.as_bytes())
+            {
                 return Err(integrity(format!(
                     "memory {} has an inconsistent content hash",
                     row.id
@@ -160,7 +169,15 @@ impl PortableData {
             }
             row.version_reason = row.version_reason.map(|reason| scrub(&reason).text);
             row.reusable_snippet = row.reusable_snippet.map(|snippet| scrub(&snippet).text);
-            row.source_client = row.source_client.map(|client| scrub(&client).text);
+            if matches!(origin, PortableOrigin::Capsule) {
+                row.is_core_pin = false;
+                if row.category == MemoryCategory::Preference {
+                    row.category = MemoryCategory::Note;
+                }
+                row.source_client = Some(IMPORT_CLIENT.into());
+            } else {
+                row.source_client = row.source_client.map(|client| scrub(&client).text);
+            }
             retained.push(row);
         }
         self.memories = retained;
@@ -370,13 +387,16 @@ fn read_archive(
     if checksums != BTreeMap::from([(DATA.into(), digest(&data))]) {
         return Err(integrity("archive checksum mismatch"));
     }
-    let data: PortableData = serde_json::from_slice(&data)?;
+    let mut data: PortableData = serde_json::from_slice(&data)?;
     let actual = data.counts();
     if (backup && actual != counts)
         || actual.memories != counts.memories
         || actual.source_documents != counts.source_documents
     {
         return Err(integrity("archive manifest counts do not match contents"));
+    }
+    if !backup {
+        data.handoffs.clear();
     }
     data.validate()?;
     Ok((schema, model, data))
@@ -518,7 +538,7 @@ impl Context {
                     .push("Local SQLite snapshot files are excluded from portable backups".into());
             }
         }
-        data.sanitize(self.global_ignore.as_deref(), false)?;
+        data.sanitize(self.global_ignore.as_deref(), PortableOrigin::Local)?;
         Ok(data)
     }
 
@@ -616,7 +636,12 @@ impl Context {
         let (schema_version, model, mut data) = blocking(move || {
             let (schema_version, model, mut data) =
                 read_archive(&path, password.as_deref(), backup)?;
-            data.sanitize(global.as_deref(), true)?;
+            let origin = if backup {
+                PortableOrigin::Backup
+            } else {
+                PortableOrigin::Capsule
+            };
+            data.sanitize(global.as_deref(), origin)?;
             let mut skipped = 0;
             data.memories.retain(|row| {
                 let accepted = tokens.count(&row.content) <= max
@@ -656,6 +681,7 @@ impl Context {
             remapped: HashMap::new(),
             review: None,
             reembed: model != settings.embedding_model_id,
+            backup,
         };
         let mut versions = Vec::new();
         let mut collisions = HashSet::new();
@@ -758,7 +784,7 @@ impl Context {
                     .await?;
             } else {
                 store
-                    .insert_portable_history(edges, versions, data.handoffs, data.telemetry)
+                    .insert_portable_history(edges, versions, Vec::new(), data.telemetry)
                     .await?;
             }
             if let Err(error) = store.finish_bulk_job(state.report.inserted).await {
@@ -898,6 +924,7 @@ struct ImportState<'a> {
     remapped: HashMap<Id, Id>,
     review: Option<Id>,
     reembed: bool,
+    backup: bool,
 }
 
 impl ImportState<'_> {
@@ -968,7 +995,11 @@ impl ImportState<'_> {
                 self.remapped.insert(original, local.id);
                 return Ok(());
             }
-            if local.is_encrypted
+            let isolate_capsule = !self.backup
+                && (local.is_core_pin
+                    || (self.context.sqlite.is_none() && local.category != row.category));
+            if isolate_capsule
+                || local.is_encrypted
                 || local.branch_id != row.branch_id
                 || local.project_id != row.project_id
                 || local.updated_at == row.updated_at
