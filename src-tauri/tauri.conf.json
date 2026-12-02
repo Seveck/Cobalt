@@ -61,6 +61,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "createUpdaterArtifacts": true,
     "category": "Productivity",
     "shortDescription": "Local-first multi-AI second brain",
     "longDescription": "Cobalt is a local-first second brain shared by all your AIs through MCP, with hybrid search, honest token telemetry and a polymorphic 3D visualizer.",
