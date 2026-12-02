@@ -34,9 +34,9 @@ struct Handshake {
 fn socket_name(home: &Path) -> Result<Name<'static>> {
     #[cfg(windows)]
     {
-        let _ = home;
         use interprocess::local_socket::{GenericNamespaced, ToNsName};
-        "cobalt-daemon"
+        // One pipe per data directory (and so per user): never a name shared by every account.
+        format!("cobalt-daemon-{:016x}", path_hash(home))
             .to_ns_name::<GenericNamespaced>()
             .map(|n| n.into_owned())
             .map_err(CobaltError::Io)
@@ -51,21 +51,53 @@ fn socket_name(home: &Path) -> Result<Name<'static>> {
     }
 }
 
-/// Unix socket paths are limited to ~104-108 bytes. Very long homes fall back to a per-home
-/// socket in the system temp dir (access is still protected by the token).
+fn path_hash(home: &Path) -> u64 {
+    home.to_string_lossy()
+        .bytes()
+        .fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+            (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+        })
+}
+
+/// Unix socket paths are limited to ~104-108 bytes. Very long homes fall back to a per-user
+/// private directory: `$XDG_RUNTIME_DIR` (owner-only by spec) or a 0700 folder in the temp dir
+/// owned by the same user as the data directory. Never a guessable path another account could
+/// create first and use to receive the bridge token.
 #[cfg(not(windows))]
 fn unix_socket_path(home: &Path) -> PathBuf {
     let preferred = home.join(DAEMON_SOCKET_FILE);
     if preferred.as_os_str().len() < 100 {
         return preferred;
     }
-    let hash = home
-        .to_string_lossy()
-        .bytes()
-        .fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
-            (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
-        });
-    std::env::temp_dir().join(format!("cobalt-{hash:016x}.sock"))
+    let name = format!("cobalt-{:016x}.sock", path_hash(home));
+    if let Some(runtime) = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from)
+        && runtime.is_absolute()
+        && runtime.join(&name).as_os_str().len() < 100
+    {
+        return runtime.join(name);
+    }
+    private_temp_dir(home).join(name)
+}
+
+/// `<tmp>/cobalt-<hash>/`, created 0700. If it already exists but belongs to someone else (or
+/// others can write to it), the preferred path is returned instead so binding fails loudly
+/// rather than trusting a directory another account controls.
+#[cfg(not(windows))]
+fn private_temp_dir(home: &Path) -> PathBuf {
+    use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
+    let dir = std::env::temp_dir().join(format!("cobalt-{:016x}", path_hash(home)));
+    let _ = std::fs::DirBuilder::new().mode(0o700).create(&dir);
+    let owner = std::fs::metadata(home).map(|m| m.uid()).ok();
+    match std::fs::symlink_metadata(&dir) {
+        Ok(meta)
+            if meta.is_dir()
+                && Some(meta.uid()) == owner
+                && meta.permissions().mode() & 0o077 == 0 =>
+        {
+            dir
+        }
+        _ => home.to_path_buf(),
+    }
 }
 
 fn token_path(home: &Path) -> PathBuf {
@@ -81,6 +113,34 @@ fn write_token(home: &Path) -> Result<String> {
     {
         use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
         let _ = std::fs::set_permissions(home, std::fs::Permissions::from_mode(0o700));
+        let _ = std::fs::remove_file(&path);
+        let mut f = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&path)?;
+        std::io::Write::write_all(&mut f, token.as_bytes())?;
+    }
+    #[cfg(not(unix))]
+    std::fs::write(&path, &token)?;
+    Ok(token)
+}
+
+/// The persistent MCP-over-HTTP token (v1.32.0): created once (owner-only) and kept across
+/// restarts so HTTP clients can store it in their config.
+pub fn mcp_http_token(home: &Path) -> Result<String> {
+    let path = home.join(cobalt_core::paths::MCP_HTTP_TOKEN_FILE);
+    if let Ok(existing) = std::fs::read_to_string(&path) {
+        let existing = existing.trim();
+        if existing.len() == 64 && existing.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Ok(existing.to_owned());
+        }
+    }
+    let token = hex::encode(rand::random::<[u8; 32]>());
+    std::fs::create_dir_all(home)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
         let _ = std::fs::remove_file(&path);
         let mut f = std::fs::OpenOptions::new()
             .write(true)
