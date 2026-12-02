@@ -1,14 +1,24 @@
 /**
- * "Hay una versión nueva" (contract v1.26.0): shown when the startup check (or "Buscar ahora")
- * finds a newer release. "Actualizar" opens the download page (Phase 4: signed one-click
- * update); "Más tarde" hides this version for good.
+ * "Hay una versión nueva" (contracts v1.26.0 + v1.31.0): shown when the startup check (or
+ * "Buscar ahora") finds a newer release. Where the installation can replace itself (Windows
+ * installers, macOS, AppImage) "Actualizar" downloads, verifies and installs the signed update
+ * with eased progress, then offers "Reiniciar ahora". `.deb`/`.rpm` installs open the download
+ * page. "Más tarde" hides this version for good.
  */
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowDownToLine, Sparkles, X } from "lucide-react";
+import { ArrowDownToLine, Loader2, RotateCcw, Sparkles, X } from "lucide-react";
 import { backendCall, backendOn } from "@/lib/backend";
+import { toDisplayError } from "@/lib/friendlyError";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
-import type { UpdateInfo } from "@/types/contracts";
+import type { UpdateInfo, UpdateProgress } from "@/types/contracts";
+
+type InstallState =
+  | { kind: "idle" }
+  | { kind: "downloading"; percent: number | null }
+  | { kind: "installing" }
+  | { kind: "installed" }
+  | { kind: "failed"; message: string };
 
 /** Lets Ajustes' "Buscar ahora" show the same notice. */
 export const UPDATE_NOTICE_EVENT = "cobalt:update-notice";
@@ -18,6 +28,26 @@ export function UpdateNotice() {
   const reducedMotion = usePrefersReducedMotion();
   const [info, setInfo] = useState<UpdateInfo | null>(null);
   const [showNotes, setShowNotes] = useState(false);
+  const [install, setInstall] = useState<InstallState>({ kind: "idle" });
+
+  useEffect(() => {
+    let off: (() => void) | undefined;
+    void backendOn("cobalt://update-progress", (p: UpdateProgress) => {
+      if (p.phase === "downloading") {
+        setInstall({
+          kind: "downloading",
+          percent: p.total ? Math.min(100, Math.round((p.downloaded / p.total) * 100)) : null,
+        });
+      } else if (p.phase === "installing") {
+        setInstall({ kind: "installing" });
+      } else {
+        setInstall({ kind: "installed" });
+      }
+    }).then((u) => {
+      off = u;
+    });
+    return () => off?.();
+  }, []);
 
   useEffect(() => {
     let off: (() => void) | undefined;
@@ -39,9 +69,21 @@ export function UpdateNotice() {
     void backendCall("dismiss_update", { version: latest });
     setInfo(null);
   };
-  const update = () => {
-    void backendCall("open_update_page", { url: info.url });
-    setInfo(null);
+  const inApp = info.install_mode === "in_app";
+  const busy = install.kind === "downloading" || install.kind === "installing";
+  const update = async () => {
+    if (!inApp) {
+      void backendCall("open_update_page", { url: info.url });
+      setInfo(null);
+      return;
+    }
+    setInstall({ kind: "downloading", percent: 0 });
+    try {
+      await backendCall("install_update", {});
+      setInstall({ kind: "installed" });
+    } catch (err: unknown) {
+      setInstall({ kind: "failed", message: toDisplayError(err, t, "install_update").message });
+    }
   };
 
   return (
@@ -75,14 +117,59 @@ export function UpdateNotice() {
               {info.notes}
             </p>
           )}
+          {!inApp && (
+            <p className="mt-1.5 text-[11px] leading-relaxed text-bone-muted">
+              {t("updates.packageManagerHint")}
+            </p>
+          )}
+          {busy && (
+            <div className="mt-3" role="progressbar" aria-valuemin={0} aria-valuemax={100}
+              aria-valuenow={install.kind === "downloading" ? (install.percent ?? undefined) : undefined}>
+              <div className="flex items-center gap-1.5 font-mono text-[11px] text-bone-muted">
+                <Loader2 size={11} className="animate-spin" aria-hidden />
+                {install.kind === "downloading"
+                  ? install.percent === null
+                    ? t("updates.downloading")
+                    : t("updates.downloadingPercent", { percent: install.percent })
+                  : t("updates.installing")}
+              </div>
+              <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-void">
+                <div
+                  className="h-full rounded-full bg-cobalt-ink transition-[width] duration-500 ease-out"
+                  style={{
+                    width: `${install.kind === "downloading" ? (install.percent ?? 15) : 100}%`,
+                  }}
+                />
+              </div>
+            </div>
+          )}
+          {install.kind === "installed" && (
+            <div className="cobalt-panel-enter-up mt-3 space-y-2">
+              <p className="text-xs text-verdigris">{t("updates.installed")}</p>
+              <button
+                type="button"
+                onClick={() => void backendCall("restart_app", {})}
+                className="inline-flex items-center gap-1.5 rounded-[2px] border border-cobalt-rule bg-cobalt px-3 py-1.5 font-mono text-[11px] font-semibold text-on-accent transition-colors hover:bg-cobalt-bright focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none"
+              >
+                <RotateCcw size={12} aria-hidden />
+                {t("updates.restartNow")}
+              </button>
+            </div>
+          )}
+          {install.kind === "failed" && (
+            <p className="mt-2 text-[11px] leading-relaxed text-cinnabar">
+              {t("updates.failed")} {install.message}
+            </p>
+          )}
+          {!busy && install.kind !== "installed" && (
           <div className="mt-3 flex items-center gap-2">
             <button
               type="button"
-              onClick={update}
+              onClick={() => void update()}
               className="inline-flex items-center gap-1.5 rounded-[2px] border border-cobalt-rule bg-cobalt px-3 py-1.5 font-mono text-[11px] font-semibold text-on-accent transition-colors hover:bg-cobalt-bright focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none"
             >
               <ArrowDownToLine size={12} aria-hidden />
-              {t("updates.update")}
+              {inApp ? t("updates.update") : t("updates.download")}
             </button>
             <button
               type="button"
@@ -92,9 +179,11 @@ export function UpdateNotice() {
               {t("updates.later")}
             </button>
           </div>
+          )}
         </div>
         <button
           type="button"
+          disabled={busy}
           onClick={() => setInfo(null)}
           aria-label={t("updates.close")}
           className="shrink-0 rounded-[2px] p-0.5 text-bone-subtle transition-colors hover:text-bone"

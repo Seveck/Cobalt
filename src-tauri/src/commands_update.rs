@@ -2,13 +2,17 @@
 //! GitHub release page for the latest version. Only a version number is fetched; the request
 //! carries a generic client name and no user data.
 //!
-//! Phase 4 replaces "open the download page" with the signed Tauri updater (one click: download,
-//! verify the signature, install).
+//! One-click update (v1.31.0): `install_update` uses the Tauri updater, which reads `latest.json`
+//! from the latest release, verifies the package's minisign signature against the public key in
+//! `tauri.conf.json` and installs it. `.deb`/`.rpm` installs and dev builds only open the page.
 
 use std::time::Duration;
 
 use cobalt_core::CobaltError;
-use cobalt_core::events::{EVENT_UPDATE_AVAILABLE, UpdateInfo};
+use cobalt_core::events::{
+    EVENT_UPDATE_AVAILABLE, EVENT_UPDATE_PROGRESS, UpdateInfo, UpdateInstallMode, UpdatePhase,
+    UpdateProgress,
+};
 use serde::Deserialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 
@@ -84,6 +88,7 @@ async fn fetch_update() -> CmdResult<UpdateInfo> {
             url: None,
             notes: None,
             published_at: None,
+            install_mode: install_mode(),
         });
     }
     if !response.status().is_success() {
@@ -104,6 +109,7 @@ async fn fetch_update() -> CmdResult<UpdateInfo> {
             url: None,
             notes: None,
             published_at: None,
+            install_mode: install_mode(),
         });
     }
     let latest = release
@@ -126,7 +132,102 @@ async fn fetch_update() -> CmdResult<UpdateInfo> {
         url: Some(release.html_url.unwrap_or_else(|| RELEASES_PAGE.to_owned())),
         notes,
         published_at: release.published_at,
+        install_mode: install_mode(),
     })
+}
+
+/// Windows installers, macOS and the AppImage can replace themselves; files owned by the system
+/// package manager (`.deb`/`.rpm`) and development builds cannot.
+fn install_mode() -> UpdateInstallMode {
+    if cfg!(debug_assertions) {
+        return UpdateInstallMode::DownloadPage;
+    }
+    if cfg!(target_os = "linux") && std::env::var_os("APPIMAGE").is_none() {
+        return UpdateInstallMode::DownloadPage;
+    }
+    UpdateInstallMode::InApp
+}
+
+/// Progress events at most every ~1 % (or 512 KiB when the size is unknown).
+struct ProgressThrottle {
+    downloaded: u64,
+    last_sent: u64,
+}
+
+impl ProgressThrottle {
+    fn advance(&mut self, chunk: usize, total: Option<u64>) -> Option<UpdateProgress> {
+        self.downloaded += chunk as u64;
+        let step = total.map_or(512 * 1024, |t| (t / 100).max(64 * 1024));
+        if self.downloaded - self.last_sent < step && Some(self.downloaded) != total {
+            return None;
+        }
+        self.last_sent = self.downloaded;
+        Some(UpdateProgress {
+            phase: UpdatePhase::Downloading,
+            downloaded: self.downloaded,
+            total,
+        })
+    }
+}
+
+/// "Actualizar": download, verify and install the signed update (v1.31.0).
+#[tauri::command]
+pub async fn install_update(app: AppHandle) -> CmdResult<()> {
+    use tauri_plugin_updater::UpdaterExt;
+    if install_mode() != UpdateInstallMode::InApp {
+        return Err(CobaltError::InvalidInput(
+            "this installation is updated by downloading the new package".into(),
+        ));
+    }
+    let updater = app
+        .updater()
+        .map_err(|e| CobaltError::Internal(format!("updater unavailable: {e}")))?;
+    let update = updater
+        .check()
+        .await
+        .map_err(|e| CobaltError::Download(format!("could not check for the update: {e}")))?
+        .ok_or_else(|| CobaltError::Conflict("Cobalt is already up to date".into()))?;
+    let mut throttle = ProgressThrottle {
+        downloaded: 0,
+        last_sent: 0,
+    };
+    let progress_app = app.clone();
+    let finish_app = app.clone();
+    update
+        .download_and_install(
+            move |chunk, total| {
+                if let Some(p) = throttle.advance(chunk, total) {
+                    let _ = progress_app.emit(EVENT_UPDATE_PROGRESS, p);
+                }
+            },
+            move || {
+                let _ = finish_app.emit(
+                    EVENT_UPDATE_PROGRESS,
+                    UpdateProgress {
+                        phase: UpdatePhase::Installing,
+                        downloaded: 0,
+                        total: None,
+                    },
+                );
+            },
+        )
+        .await
+        .map_err(|e| CobaltError::Download(format!("the update could not be installed: {e}")))?;
+    let _ = app.emit(
+        EVENT_UPDATE_PROGRESS,
+        UpdateProgress {
+            phase: UpdatePhase::Installed,
+            downloaded: 0,
+            total: None,
+        },
+    );
+    Ok(())
+}
+
+/// "Reiniciar ahora" after an update (v1.31.0).
+#[tauri::command]
+pub fn restart_app(app: AppHandle) {
+    app.restart();
 }
 
 /// "Buscar ahora" in Ajustes.

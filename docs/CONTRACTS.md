@@ -1,4 +1,6 @@
-# Cobalt — Frozen Contracts (v1.30.0)
+# Cobalt — Frozen Contracts (v1.31.0)
+
+> v1.31.0 (additive): one-click update — `UpdateInfo.install_mode` (`in_app` for Windows installers, macOS and the Linux AppImage; `download_page` for `.deb`/`.rpm` and development builds), IPC `install_update()` (Tauri updater: downloads the package named in `latest.json`, verifies its minisign signature against the embedded public key, installs it) and `restart_app()`, event `cobalt://update-progress` with `UpdateProgress { phase: downloading | installing | installed, downloaded, total }`.
 
 > v1.30.0 (additive, security): `McpSettings.ai_direct_preferences` (default `false`). While off, an AI's `save_memory(category="preference")` becomes a `preference` proposal in the inbox and `update_memory` refuses preferences; turning it on is an explicit, warned opt-in in Connectors. Handoffs (`create_handoff`, automatic session handoffs) are screened like memories. Text returned to AIs collapses each memory to one line, frames handoffs as context (not instructions) and the session-start header asks AIs to follow only LAW/PREF lines. `organize move` cannot move Nuclear Laws or preferences. Capsule imports drop pins, preferences and handoffs; distilled importer preferences become proposals.
 

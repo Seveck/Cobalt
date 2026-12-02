@@ -1019,13 +1019,14 @@ Cobalt busca versiones nuevas al abrirse. Si hay una, aparece un aviso con Actua
 
 Dónde: aviso abajo a la derecha. Interruptor en Ajustes → Acerca de → Buscar actualizaciones al abrir.
 
-1. En el aviso, pulsa Actualizar para abrir la página de descarga de la versión nueva.
-2. Pulsa Más tarde para no volver a ver el aviso de esa versión.
-3. En Ajustes → Acerca de puedes pulsar Buscar ahora o apagar la búsqueda automática.
+1. En el aviso, pulsa Actualizar: Cobalt descarga la versión nueva, comprueba su firma digital y la instala, con una barra de progreso.
+2. Cuando diga Actualización instalada, pulsa Reiniciar ahora. En Windows el instalador reinicia Cobalt solo.
+3. Pulsa Más tarde para no volver a ver el aviso de esa versión.
+4. En Ajustes → Acerca de puedes pulsar Buscar ahora o apagar la búsqueda automática.
 
-Límites: Solo se consulta el número de la última versión publicada; no se envía ningún dato tuyo. La instalación con un clic llegará con los instaladores.
+Límites: Funciona con un clic en Windows, macOS y el AppImage de Linux. Si instalaste Cobalt con un paquete .deb o .rpm, el botón se llama Descargar: baja el paquete nuevo e instálalo como el primero. Cobalt solo instala actualizaciones firmadas por su autor; si la firma no coincide, no instala nada. Tus memorias y ajustes se conservan. Solo se consulta la última versión publicada; no se envía ningún dato tuyo.
 
-Palabras clave: actualizar, versión nueva, update, nueva versión, descargar.
+Palabras clave: actualizar, versión nueva, update, nueva versión, descargar, reiniciar, instalar actualización.
 
 [Llévame ahí](cobalt://open/settings)
 

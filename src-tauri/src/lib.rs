@@ -218,6 +218,7 @@ pub fn run() {
             }
         }))
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(
@@ -371,6 +372,8 @@ pub fn run() {
             commands_admin::list_memory_sources,
             commands_admin::delete_memory_source,
             commands_update::check_for_update,
+            commands_update::install_update,
+            commands_update::restart_app,
             commands_update::dismiss_update,
             commands_update::open_update_page,
             commands_memory::accept_proposal,

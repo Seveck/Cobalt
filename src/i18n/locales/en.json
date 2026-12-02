@@ -2154,6 +2154,14 @@
     "askChat": "Ask the chat"
   },
   "updates": {
+    "download": "Download",
+    "packageManagerHint": "You installed Cobalt with the package manager (.deb or .rpm): download the new package and install it like the first one. Your data is kept.",
+    "downloading": "Downloading…",
+    "downloadingPercent": "Downloading… {{percent}}%",
+    "installing": "Verifying the signature and installing…",
+    "installed": "Update installed. Restart Cobalt to use it.",
+    "restartNow": "Restart now",
+    "failed": "The update could not be installed. Your data was not touched.",
     "available": "A new version is available: {{version}}",
     "current": "You have version {{version}}.",
     "showNotes": "What's new",

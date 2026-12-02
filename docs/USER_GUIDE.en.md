@@ -1019,13 +1019,14 @@ Cobalt checks for new versions when it opens. If one is available, a notice show
 
 Where: notice in the bottom right. The switch is in Settings → About → Check for updates on startup.
 
-1. Click Update in the notice to open the download page for the new version.
-2. Click Later to dismiss the notice for that version.
-3. Under Settings → About, you can click Check now or turn off automatic checks.
+1. Click Update in the notice: Cobalt downloads the new version, checks its digital signature and installs it, with a progress bar.
+2. When it says Update installed, click Restart now. On Windows the installer restarts Cobalt by itself.
+3. Click Later to dismiss the notice for that version.
+4. Under Settings → About, you can click Check now or turn off automatic checks.
 
-Limits: Cobalt only checks the latest published version number. It sends no information about you. One-click installation is planned.
+Limits: One-click updates work on Windows, macOS and the Linux AppImage. If you installed Cobalt from a .deb or .rpm package, the button says Download: get the new package and install it like the first one. Cobalt only installs updates signed by its author; if the signature does not match, nothing is installed. Your memories and settings are kept. Cobalt only checks the latest published version; it sends no information about you.
 
-Keywords: update, new version, download.
+Keywords: update, new version, download, restart, install update.
 
 [Take me there](cobalt://open/settings)
 

@@ -2154,6 +2154,14 @@
     "askChat": "Preguntar al chat"
   },
   "updates": {
+    "download": "Descargar",
+    "packageManagerHint": "Instalaste Cobalt con el gestor de paquetes (.deb o .rpm): descarga el paquete nuevo e instálalo igual que el primero. Tus datos se conservan.",
+    "downloading": "Descargando…",
+    "downloadingPercent": "Descargando… {{percent}} %",
+    "installing": "Verificando la firma e instalando…",
+    "installed": "Actualización instalada. Reinicia Cobalt para usarla.",
+    "restartNow": "Reiniciar ahora",
+    "failed": "No se pudo actualizar. Tus datos no se tocaron.",
     "available": "Hay una versión nueva: {{version}}",
     "current": "Tienes la versión {{version}}.",
     "showNotes": "Ver novedades",
