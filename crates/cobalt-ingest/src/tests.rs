@@ -7,8 +7,8 @@ use std::time::{Duration, Instant};
 use async_trait::async_trait;
 use cobalt_core::engine::EmbeddingModelSpec;
 use cobalt_core::enums::{
-    HardwareTier, MemoryCategory, MemoryChangeKind, MemoryStatus, PastLifeSource, SourceType,
-    TelemetryOperation, TokenEncoding,
+    HardwareTier, MemoryCategory, MemoryChangeKind, MemoryStatus, PastLifeSource, ProposalKind,
+    ProposalStatus, SourceType, TelemetryOperation, TokenEncoding,
 };
 use cobalt_core::error::{CobaltError, Result};
 use cobalt_core::model::{
@@ -939,42 +939,73 @@ async fn past_life_accepts_each_supported_source_and_omits_assistant_speculation
         .unwrap();
     std::io::Write::write_all(&mut archive, json!([{"chat_messages":[{"sender":"human","content":[{"type":"text","text":"I prefer local search."}]}]}]).to_string().as_bytes()).unwrap();
     archive.finish().unwrap();
-    std::fs::write(&cursor, "- Use atomic releases.\n").unwrap();
-    std::fs::write(&instructions, "# Testing\n- Always test recovery.\n").unwrap();
+    let long_preference = format!("Always include {} in fixtures.", "é".repeat(340));
+    std::fs::write(
+        &cursor,
+        format!("- We decided to use atomic releases.\n- {long_preference}\n"),
+    )
+    .unwrap();
+    std::fs::write(
+        &instructions,
+        "# Testing\n- Always test recovery.\n- We agreed to keep fixtures small.\n",
+    )
+    .unwrap();
     std::fs::write(folder.join("design.md"), "# API\n- Keep IDs stable.\n").unwrap();
-    for (kind, input) in [
-        (PastLifeSource::ChatgptExport, chatgpt),
-        (PastLifeSource::ClaudeExport, claude),
-        (PastLifeSource::CursorRules, cursor),
-        (PastLifeSource::ClaudeMd, instructions),
-        (PastLifeSource::MarkdownFolder, folder),
+    for (kind, input, expected_memories) in [
+        (PastLifeSource::ChatgptExport, chatgpt, 1),
+        (PastLifeSource::ClaudeExport, claude, 0),
+        (PastLifeSource::CursorRules, cursor, 0),
+        (PastLifeSource::ClaudeMd, instructions, 0),
+        (PastLifeSource::MarkdownFolder, folder, 1),
     ] {
+        let request = PastLifeImportRequest {
+            source: kind,
+            path: path(&input),
+            project_id: None,
+        };
         let report = ingest
-            .import_past_life(
-                PastLifeImportRequest {
-                    source: kind,
-                    path: path(&input),
-                    project_id: None,
-                },
-                quiet_progress(),
-            )
+            .import_past_life(request.clone(), quiet_progress())
             .await
             .unwrap();
         assert!(report.errors.is_empty(), "{:?}", report.errors);
-        assert_eq!(report.memories_created, 1);
+        assert_eq!(report.memories_created, expected_memories);
+        let repeated = ingest
+            .import_past_life(request, quiet_progress())
+            .await
+            .unwrap();
+        assert!(repeated.errors.is_empty(), "{:?}", repeated.errors);
+        assert_eq!(repeated.memories_created, 0);
     }
     let nodes = store.graph(GraphQuery::default()).await.unwrap().nodes;
-    assert_eq!(nodes.len(), 5);
+    assert_eq!(nodes.len(), 2);
     assert!(
         nodes.iter().any(
             |node| node.category == MemoryCategory::Decision && node.preview.contains("SQLite")
         )
     );
-    assert!(
-        nodes
-            .iter()
-            .all(|node| !node.preview.contains("speculation"))
-    );
+    assert!(nodes.iter().any(|node| {
+        node.category == MemoryCategory::Doc && node.preview.contains("Keep IDs stable")
+    }));
+    let proposals = store
+        .list_proposals(Some(ProposalStatus::Pending), 20)
+        .await
+        .unwrap();
+    assert_eq!(proposals.len(), 5);
+    let truncated: String = long_preference.chars().take(320).collect();
+    for (content, evidence) in [
+        ("I prefer local search.", "claude.zip"),
+        ("We decided to use atomic releases.", ".cursorrules"),
+        (truncated.as_str(), ".cursorrules"),
+        ("Testing: Always test recovery.", "CLAUDE.md"),
+        ("Testing: We agreed to keep fixtures small.", "CLAUDE.md"),
+    ] {
+        assert!(proposals.iter().any(|proposal| {
+            proposal.content == content
+                && proposal.evidence.as_deref() == Some(evidence)
+                && proposal.client_name == "cobalt-past-life"
+                && proposal.kind == ProposalKind::Preference
+        }));
+    }
 }
 
 fn build_pdf(path: &Path, page_text: &[&str]) {
@@ -1821,6 +1852,135 @@ async fn portable_roundtrip_preserves_identity_isolates_collisions_and_reembeds(
             .branch_id,
         local.branch_id
     );
+}
+
+#[tokio::test]
+async fn capsule_drops_trusted_metadata_and_handoffs_preserved_by_backup() {
+    let source = tempfile::tempdir().unwrap();
+    let target = tempfile::tempdir().unwrap();
+    let (origin, exporter, _) = setup(source.path(), "test").await;
+    let (dest, importer, _) = setup(target.path(), "test").await;
+    let original = origin
+        .save_memory(NewMemory {
+            category: MemoryCategory::Preference,
+            is_core_pin: true,
+            source_client: Some("local-client".into()),
+            ..memory("Prefer local search.")
+        })
+        .await
+        .unwrap()
+        .memory;
+    let handoff = origin
+        .create_handoff(NewHandoff {
+            project_id: None,
+            source_client: "local-client".into(),
+            summary: "Review the search design.".into(),
+            last_error: None,
+            open_files: vec![],
+            ttl_hours: None,
+        })
+        .await
+        .unwrap();
+
+    let backup = source.path().join("history.cobalt-backup");
+    exporter
+        .export_backup(BackupExportRequest {
+            dest_path: path(&backup),
+            password: None,
+            include_history: true,
+        })
+        .await
+        .unwrap();
+    let capsule = source.path().join("shared.cbrain");
+    let mut manifest = exporter
+        .export_capsule(CapsuleExportRequest {
+            project_id: None,
+            memory_ids: vec![original.id],
+            dest_path: path(&capsule),
+        })
+        .await
+        .unwrap();
+    // Use the same data in both archives to cover capsules that include handoffs.
+    let mut backup_zip = zip::ZipArchive::new(std::fs::File::open(&backup).unwrap()).unwrap();
+    let mut data = Vec::new();
+    backup_zip
+        .by_name("data.json")
+        .unwrap()
+        .read_to_end(&mut data)
+        .unwrap();
+    manifest.checksums.insert("data.json".into(), digest(&data));
+    let mut archive = zip::ZipWriter::new(std::fs::File::create(&capsule).unwrap());
+    let options = zip::write::SimpleFileOptions::default();
+    archive.start_file("manifest.json", options).unwrap();
+    serde_json::to_writer(&mut archive, &manifest).unwrap();
+    archive.start_file("data.json", options).unwrap();
+    std::io::Write::write_all(&mut archive, &data).unwrap();
+    archive.finish().unwrap();
+
+    assert_eq!(
+        importer
+            .import_capsule(&path(&capsule))
+            .await
+            .unwrap()
+            .inserted,
+        1
+    );
+    let shared = dest.get_memory(original.id).await.unwrap().unwrap();
+    assert_eq!(shared.category, MemoryCategory::Note);
+    assert!(!shared.is_core_pin);
+    assert_eq!(shared.source_client.as_deref(), Some("cobalt-import"));
+    assert!(dest.portable_handoffs().await.unwrap().is_empty());
+
+    let restored = tempfile::tempdir().unwrap();
+    let (dest, importer, _) = setup(restored.path(), "test").await;
+    importer
+        .import_backup(BackupImportRequest {
+            path: path(&backup),
+            password: None,
+        })
+        .await
+        .unwrap();
+    let restored = dest.get_memory(original.id).await.unwrap().unwrap();
+    assert_eq!(restored.category, MemoryCategory::Preference);
+    assert!(restored.is_core_pin);
+    assert_eq!(restored.source_client.as_deref(), Some("local-client"));
+    assert_eq!(dest.portable_handoffs().await.unwrap(), vec![handoff]);
+
+    let collision = tempfile::tempdir().unwrap();
+    let (dest, importer, _) = setup(collision.path(), "test").await;
+    let mut older = original.clone();
+    older.content = "Prefer the existing search configuration.".into();
+    older.content_hash = digest(older.content.as_bytes());
+    older.updated_at -= Duration::from_secs(2);
+    dest.insert_portable_memory(older, None).await.unwrap();
+
+    let report = importer.import_capsule(&path(&capsule)).await.unwrap();
+    assert_eq!(
+        (report.inserted, report.isolated, report.superseded),
+        (1, 1, 0)
+    );
+    let local = dest.get_memory(original.id).await.unwrap().unwrap();
+    assert_eq!(local.content, "Prefer the existing search configuration.");
+    assert_eq!(local.status, MemoryStatus::Active);
+    assert!(local.is_core_pin);
+    let review = dest
+        .list_branches()
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|branch| Some(&branch.name) == report.review_branch.as_ref())
+        .unwrap();
+    let nodes = dest
+        .graph(GraphQuery {
+            branch_id: Some(review.id),
+            ..Default::default()
+        })
+        .await
+        .unwrap()
+        .nodes;
+    assert_eq!(nodes.len(), 1);
+    assert_eq!(nodes[0].category, MemoryCategory::Note);
+    assert!(!nodes[0].is_core_pin);
 }
 
 #[tokio::test]
