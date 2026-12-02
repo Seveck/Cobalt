@@ -76,7 +76,7 @@ jobs:
             Descarga el instalador para tu sistema / Download the installer for your system:
             - Windows: `.msi` o/or `-setup.exe`
             - macOS (Apple Silicon): `.dmg`
-            - Linux: `.AppImage` (se actualiza solo / self-updating), `.deb` o/or `.rpm`
+            - Linux: `.AppImage`, `.deb` o/or `.rpm`
           releaseDraft: true
           prerelease: false
           includeUpdaterJson: true

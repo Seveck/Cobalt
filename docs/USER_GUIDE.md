@@ -1108,6 +1108,9 @@ Palabras clave: dónde se guardan mis datos, excluir archivos, omitir secretos.
 
 ## ¿Puedo…?
 
+**¿Puedo usar Cobalt en mi empresa o venderlo?**
+Para uso personal es gratis (estudio, proyectos propios, productividad personal), y también para ONG, centros educativos y entidades públicas. Usarlo en o para una empresa necesita una licencia comercial de pago. Nadie salvo su autor puede vender Cobalt ni una versión modificada. Para una licencia comercial, contacta al autor en GitHub (github.com/Seveck).
+
 **¿Puedo borrar todo lo que guardó una IA concreta?**
 Sí. En Limpiar Cerebro → Por origen, pulsa Borrar todo en esa IA. Antes se guarda un punto de restauración.
 

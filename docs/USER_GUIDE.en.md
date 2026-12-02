@@ -1108,6 +1108,9 @@ Keywords: where my data is stored, exclude files, skip secrets.
 
 ## Can I…?
 
+**Can I use Cobalt at my company or sell it?**
+Personal use is free (study, your own projects, personal productivity), and so is use by charities, schools and public institutions. Using it in or for a company requires a paid commercial license. Nobody except its author may sell Cobalt or a modified version of it. For a commercial license, contact the author on GitHub (github.com/Seveck).
+
 **Can I delete everything one AI saved?**
 Yes. In Clean Brain → By origin, press Delete all on that AI. A restore point is saved first.
 

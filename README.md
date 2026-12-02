@@ -1,0 +1,139 @@
+<p align="center">
+  <img src="src-tauri/icons/128x128.png" width="96" alt="Cobalt logo">
+</p>
+
+<h1 align="center">Cobalt</h1>
+
+<p align="center">
+  <strong>Your private memory for notes, study and work, shared across all your AIs.</strong><br>
+  Local-first · works with any AI tool through MCP · Windows, macOS and Linux
+</p>
+
+---
+
+## What is Cobalt?
+
+Every AI assistant you use starts each conversation from zero. You explain your project to Claude,
+then again to Cursor, then again to a local model. Decisions, fixes and preferences get lost
+between sessions and between tools.
+
+**Cobalt is one shared, persistent memory for all of them.** It runs on your computer as a
+desktop app plus a small background service. Your AI tools connect to it, look up what is already
+known before they work, and save what they learn: decisions, bug fixes (root cause and fix),
+preferences and project rules. The next session, or a different AI, picks up exactly where the
+last one stopped.
+
+Everything stays on your device. There is no account, no cloud sync and no telemetry.
+
+## How it works
+
+```
+  Claude · Codex · Gemini · Cursor · Windsurf · Cline · local models · your scripts
+                                    │
+                     MCP (stdio / HTTP) · REST API · hooks
+                                    │
+                 ┌──────────────────▼──────────────────┐
+                 │            Cobalt daemon             │
+                 │  safety filters · hybrid search ·   │
+                 │  file watcher · versioning          │
+                 └──────────────────┬──────────────────┘
+                                    │
+                   SQLite + full-text index + vectors
+                          (~/.cobalt, on your disk)
+                                    │
+                 ┌──────────────────▼──────────────────┐
+                 │   Desktop app: 3D brain, library,   │
+                 │   assistant, connectors, settings   │
+                 └─────────────────────────────────────┘
+```
+
+1. **Memories.** A memory is a short, atomic fact (1–4 lines), for example *"Auth uses JWT with
+   refresh rotation. Reason: stateless API."* Each memory belongs to a project (a folder) or is
+   global. Rules you mark as absolute are given to every AI at the start of a session.
+2. **Connecting your AIs.** In *Connectors*, one switch sets up Claude Desktop, Claude Code,
+   Cursor, Windsurf, Cline, Gemini CLI or Codex CLI, after backing up their configuration. Any other
+   tool can use MCP over HTTP, the local REST API, or function calling for local models.
+3. **Search.** Cobalt combines meaning-based search (local embedding models, Spanish and English)
+   with exact full-text search, then ranks the results together. A project's own memories come
+   before global ones. Memories whose source file has changed since they were saved are flagged.
+4. **Automatic capture.** Cobalt can index your project folders and keep them current as files
+   change. Optional session hooks give an AI the project rules and the last handoff when it starts.
+   Things an AI said it decided can show up as proposals for you to accept or reject.
+5. **Nothing is lost.** Changes are versioned. An AI cannot delete memories: archiving needs your
+   explicit consent, and restore points let you go back.
+6. **The app.** A 3D map of your memories that you can filter and explore, a library of reusable
+   material, a chat assistant that answers from your memory with sources (using your own model
+   provider key or a local model), token-savings statistics, themes, backups and an importer for
+   files, PDFs (with optional OCR) and exported chats.
+
+## Privacy
+
+- All data lives in `~/.cobalt` on your computer. The local API only listens on `127.0.0.1`.
+- Secrets such as API keys, tokens, private keys and passwords are detected and redacted before
+  anything is saved.
+- Read-only mode blocks every change, and individual memories can be encrypted.
+- The only network requests are the ones you trigger: model downloads, the optional update check,
+  the community theme catalog, and the chat provider you configure. The app shows exactly what the
+  chat provider receives.
+
+## Install
+
+Download the installer for your system from
+[Releases](https://github.com/Seveck/Cobalt/releases):
+
+| System | File |
+|---|---|
+| Windows 10/11 (x64) | `.msi` or `-setup.exe` |
+| macOS (Apple Silicon) | `.dmg` |
+| Linux (x64) | `.AppImage`, `.deb` or `.rpm` |
+
+The installers are not yet signed with an Apple or Microsoft certificate. On first launch, macOS
+may say the developer cannot be verified (right-click the app → *Open*), and Windows SmartScreen
+may ask you to confirm (*More info* → *Run anyway*).
+
+## Build from source
+
+Requirements: [Rust](https://rustup.rs) (stable), Node.js 22, pnpm 10, and the
+[Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your system.
+
+```bash
+pnpm install
+pnpm tauri dev           # run the desktop app in development mode
+cargo test --workspace   # Rust tests
+pnpm typecheck           # TypeScript checks
+```
+
+| Path | What it contains |
+|---|---|
+| `src/` | Desktop interface (React, TypeScript, React Three Fiber) |
+| `src-tauri/` | Desktop shell, commands and packaging (Tauri 2) |
+| `crates/cobalt-core` | Shared types, contracts, safety filters |
+| `crates/cobalt-store` | SQLite storage, hybrid search, versioning |
+| `crates/cobalt-embeddings` | Local embedding models and token counting |
+| `crates/cobalt-ingest` | File indexing, watcher, PDF/OCR, importers, backups |
+| `crates/cobalt-mcp` | Daemon, MCP server, REST API, connectors, hooks |
+| `crates/cobalt-assistant` | The built-in chat assistant |
+
+## Documentation
+
+- [User guide](docs/USER_GUIDE.en.md) ([español](docs/USER_GUIDE.md))
+- [Guide for AI assistants and integrations](docs/AI_GUIDE.md)
+- [MCP server](docs/MCP_SPEC.md) · [Contracts](docs/CONTRACTS.md) ·
+  [Automatic capture](docs/CLI_CAPTURE.md) · [Themes](docs/THEME_SPEC.md)
+
+## License
+
+Cobalt is **source-available**, not open source. It is licensed under the
+[PolyForm Noncommercial License 1.0.0](LICENSE).
+
+- **Free** for personal, non-commercial use: study, research, hobby projects and personal
+  productivity. Charities, schools, public research and government institutions can use it free
+  of charge as well.
+- **Commercial use requires a paid commercial license.** This includes using Cobalt in or for a
+  company, offering it as part of a product or service, and selling it in any form.
+- Nobody may sell Cobalt, or a modified version of it, except its author.
+
+To ask about a commercial license, contact the author through
+[GitHub](https://github.com/Seveck).
+
+Copyright © 2026 Seveck. All rights not expressly granted are reserved.

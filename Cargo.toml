@@ -14,7 +14,7 @@ members = [
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.95"
-license = "MIT"
+license = "PolyForm-Noncommercial-1.0.0"
 publish = false
 
 # Shared dependency versions. Agents may add crate-specific dependencies directly
