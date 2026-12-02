@@ -137,7 +137,7 @@ fn every_event_is_in_the_typescript_map() {
             .filter(|c| c.starts_with("cobalt://")),
     );
     assert!(events.iter().all(|e| e.starts_with("cobalt://")));
-    assert_eq!(events.len(), 16);
+    assert_eq!(events.len(), 17);
     for ev in events {
         assert!(
             TS.contains(&format!("\"{ev}\": ")),

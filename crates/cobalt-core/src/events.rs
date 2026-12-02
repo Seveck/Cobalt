@@ -45,6 +45,42 @@ pub struct UpdateInfo {
     /// Release notes (plain text, shortened).
     pub notes: Option<String>,
     pub published_at: Option<String>,
+    /// How this installation can update (v1.31.0).
+    pub install_mode: UpdateInstallMode,
+}
+
+/// How an installation updates (v1.31.0).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UpdateInstallMode {
+    /// Signed one-click update inside the app (Windows installers, macOS, Linux AppImage).
+    InApp,
+    /// The system package manager owns the files (`.deb`/`.rpm`) or this is a development
+    /// build: the app only opens the download page.
+    DownloadPage,
+}
+
+/// Progress of `install_update` (v1.31.0). Payload of `cobalt://update-progress`.
+pub const EVENT_UPDATE_PROGRESS: &str = "cobalt://update-progress";
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UpdateProgress {
+    pub phase: UpdatePhase,
+    /// Bytes downloaded so far.
+    pub downloaded: u64,
+    /// Total size when the server reports it.
+    pub total: Option<u64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UpdatePhase {
+    /// Downloading the signed package.
+    Downloading,
+    /// Signature verified; the new version is being installed.
+    Installing,
+    /// Installed: restart to use it (Windows installers restart by themselves).
+    Installed,
 }
 
 /// Show a custom graph (v1.25.0). Payload `GraphShow`.

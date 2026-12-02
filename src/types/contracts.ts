@@ -12,7 +12,7 @@
  *  - i64/u64 counters are JS numbers (safe below 2^53).
  */
 
-export const CONTRACT_VERSION = "1.30.0";
+export const CONTRACT_VERSION = "1.31.0";
 export const SCHEMA_VERSION = 8;
 
 export type Uuid = string;
@@ -731,6 +731,18 @@ export interface UpdateInfo {
   url: string | null;
   notes: string | null;
   published_at: string | null;
+  /** How this installation updates (v1.31.0). */
+  install_mode: UpdateInstallMode;
+}
+
+/** `in_app`: signed one-click update; `download_page`: .deb/.rpm or dev build (v1.31.0). */
+export type UpdateInstallMode = "in_app" | "download_page";
+
+/** Payload of `cobalt://update-progress` while `install_update` runs (v1.31.0). */
+export interface UpdateProgress {
+  phase: "downloading" | "installing" | "installed";
+  downloaded: number;
+  total: number | null;
 }
 
 export interface UpdateSettings {
@@ -1825,6 +1837,7 @@ export interface EventPayloadMap {
   "cobalt://proposals-changed": ProposalsChanged;
   "cobalt://graph-show": GraphShow;
   "cobalt://update-available": UpdateInfo;
+  "cobalt://update-progress": UpdateProgress;
 }
 export type EventName = keyof EventPayloadMap;
 
@@ -1970,6 +1983,10 @@ export interface IpcCommandMap {
   delete_memory_source: { args: { source_client: string | null }; result: DeleteSourceReport };
   dismiss_update: { args: { version: string }; result: null };
   open_update_page: { args: { url: string | null }; result: null };
+  /** Download, verify and install the signed update (v1.31.0, `in_app` only). */
+  install_update: { args: Record<string, never>; result: null };
+  /** Restart into the freshly installed version (v1.31.0). */
+  restart_app: { args: Record<string, never>; result: null };
   /** Saves it as a memory (optionally edited) through the normal write path. */
   accept_proposal: { args: AcceptProposalArgs; result: MemoryProposal };
   reject_proposal: { args: IdArgs; result: MemoryProposal };
