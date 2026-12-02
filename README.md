@@ -85,7 +85,7 @@ Download the installer for your system from
 |---|---|
 | Windows 10/11 (x64) | `.msi` or `-setup.exe` |
 | macOS (Apple Silicon) | `.dmg` |
-| Linux (x64) | `.AppImage`, `.deb` or `.rpm` |
+| Linux (x64): Ubuntu 24.04+, Debian 13+, Fedora 40+ or similar | `.AppImage`, `.deb` or `.rpm` |
 
 The installers are not yet signed with an Apple or Microsoft certificate. On first launch, macOS
 may say the developer cannot be verified (right-click the app → *Open*), and Windows SmartScreen
