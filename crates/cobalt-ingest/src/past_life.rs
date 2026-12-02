@@ -111,6 +111,10 @@ pub(crate) fn messages(source: PastLifeSource, text: &str) -> Result<Vec<String>
 }
 
 pub(crate) fn distill(source: PastLifeSource, text: &str) -> Vec<(MemoryCategory, String)> {
+    let instructional = matches!(
+        source,
+        PastLifeSource::CursorRules | PastLifeSource::ClaudeMd
+    );
     let mut result = Vec::new();
     let mut heading = "";
     let mut code = false;
@@ -161,14 +165,9 @@ pub(crate) fn distill(source: PastLifeSource, text: &str) -> Vec<(MemoryCategory
             ]
             .iter()
             .any(|term| lower.contains(term));
-            let category = if decision {
+            let category = if decision && !instructional {
                 MemoryCategory::Decision
-            } else if preference
-                || matches!(
-                    source,
-                    PastLifeSource::CursorRules | PastLifeSource::ClaudeMd
-                )
-            {
+            } else if preference || instructional {
                 MemoryCategory::Preference
             } else if bullet.is_some()
                 || (!heading.is_empty() && matches!(source, PastLifeSource::MarkdownFolder))

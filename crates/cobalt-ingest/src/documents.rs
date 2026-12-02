@@ -6,13 +6,15 @@ use std::sync::Arc;
 
 use cobalt_core::config::AppSettings;
 use cobalt_core::enums::{
-    MemoryCategory, MemoryChangeKind, MemoryStatus, PastLifeSource, SourceType, WriteAction,
+    MemoryCategory, MemoryChangeKind, MemoryStatus, PastLifeSource, ProposalKind, SourceType,
+    WriteAction,
 };
 use cobalt_core::error::{CobaltError, Result};
 use cobalt_core::ids::Id;
 use cobalt_core::memoryignore::MemoryIgnore;
 use cobalt_core::model::{
-    GraphQuery, Memory, MemoryPatch, NewMemory, NewSourceDocument, SourceDocument, SourceLocation,
+    GraphQuery, Memory, MemoryPatch, NewMemory, NewMemoryProposal, NewSourceDocument,
+    SourceDocument, SourceLocation,
 };
 use cobalt_core::scrubber::scrub;
 use cobalt_core::traits::{OcrEngine, ProgressSink, SnapshotRepository, TokenCounter};
@@ -803,6 +805,7 @@ struct FileInput {
     total_tokens: usize,
     redactions: u64,
     contents: Vec<PreparedChunk>,
+    preferences: Vec<String>,
 }
 
 #[derive(Clone, Default)]
@@ -1498,6 +1501,7 @@ impl Context {
             cancellation.check()?;
             let mut redactions = 0;
             let mut contents = Vec::new();
+            let mut preferences = Vec::new();
             let mut witnesses = BTreeMap::new();
             if let Some(source) = source {
                 for message in past_life::messages(source, &extracted.text)? {
@@ -1506,6 +1510,10 @@ impl Context {
                     redactions += u64::from(clean.count());
                     check_document_text(&clean.text)?;
                     for (category, atom) in past_life::distill(source, &clean.text) {
+                        if category == MemoryCategory::Preference {
+                            preferences.push(atom.chars().take(320).collect());
+                            continue;
+                        }
                         contents.extend(
                             chunks(tokens.as_ref(), &atom, max, 0, &cancellation)?
                                 .into_iter()
@@ -1566,7 +1574,12 @@ impl Context {
                 })
                 .collect();
             Ok(Ok(Some((
-                file_hash, total, redactions, contents, witnesses,
+                file_hash,
+                total,
+                redactions,
+                contents,
+                preferences,
+                witnesses,
             ))))
         };
         let result = tokio::select! {
@@ -1574,7 +1587,7 @@ impl Context {
             _ = work.run.cancellation.cancelled() => return Err(CobaltError::Cancelled),
             result = self.prepare_document(work.run.from_watcher || work.repair.is_some(), uses_ocr, prepared) => result,
         };
-        let (file_hash, total_tokens, redactions, contents, witnesses) = match result {
+        let (file_hash, total_tokens, redactions, contents, preferences, witnesses) = match result {
             Ok(Ok(Some(prepared))) => prepared,
             Ok(Ok(None)) => {
                 if work.run.from_watcher
@@ -1664,6 +1677,7 @@ impl Context {
                     total_tokens,
                     redactions,
                     contents,
+                    preferences,
                 },
                 prior,
                 work.run,
@@ -1698,13 +1712,32 @@ impl Context {
     ) -> Result<Option<Id>> {
         run.cancellation.check()?;
         run.progress.stage(INGEST_STAGE_SAVING);
-        if input.contents.is_empty() && input.client == PAST_LIFE_CLIENT {
+        if input.contents.is_empty()
+            && input.preferences.is_empty()
+            && input.client == PAST_LIFE_CLIENT
+        {
             return Err(CobaltError::InvalidInput(
                 "no atomic memories identified in this document".into(),
             ));
         }
         let total_tokens = i64::try_from(input.total_tokens)
             .map_err(|_| CobaltError::InvalidInput("file token count is too large".into()))?;
+        let evidence = Path::new(&input.path)
+            .file_name()
+            .and_then(|name| name.to_str())
+            .map(str::to_owned);
+        for content in input.preferences {
+            run.cancellation.check()?;
+            self.store
+                .add_proposal(NewMemoryProposal {
+                    project_id: input.project_id,
+                    client_name: input.client.into(),
+                    kind: ProposalKind::Preference,
+                    content,
+                    evidence: evidence.clone(),
+                })
+                .await?;
+        }
         let chunks = input.contents;
         let mut doc = NewSourceDocument {
             project_id: input.project_id,
