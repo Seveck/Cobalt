@@ -1152,6 +1152,7 @@ mod governance_timing;
 mod memory_sources;
 mod project_move;
 mod stage4;
+mod vector_map;
 
 #[tokio::test]
 async fn sqlite_vec_bulk_reads_match_point_reads_across_chunks() {
