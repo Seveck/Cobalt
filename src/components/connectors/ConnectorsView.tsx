@@ -32,6 +32,7 @@ import {
 } from "@/types/contracts";
 import { AiToolsSection } from "./AiToolsSection";
 import { AutoCaptureSection } from "./AutoCaptureSection";
+import { HttpTokenCopy } from "./HttpTokenCopy";
 import { ContextCostSection } from "./ContextCostSection";
 import { McpDoctorSection } from "./McpDoctorSection";
 import { ProModePanel } from "./ProModePanel";
@@ -797,6 +798,7 @@ export function ConnectorsView() {
               {t("connectors.httpEndpointHint", {
                 url: `http://127.0.0.1:${settings.mcp.http_port}/mcp`,
               })}
+              <HttpTokenCopy />
             </p>
           )}
         </section>

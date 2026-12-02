@@ -16,6 +16,8 @@ pub const LOGS_DIR: &str = "logs";
 pub const VECTOR_INDEX_DIR: &str = "index";
 /// Ephemeral token authenticating `cobalt --mcp-stdio` bridges against the daemon.
 pub const DAEMON_TOKEN_FILE: &str = "daemon.token";
+/// Persistent token for MCP over HTTP (`/mcp`, `/sse`, `/messages`), owner-only (v1.32.0).
+pub const MCP_HTTP_TOKEN_FILE: &str = "mcp-http.token";
 /// Unix domain socket file name (Linux / macOS), created inside the Cobalt home.
 pub const DAEMON_SOCKET_FILE: &str = "daemon.sock";
 /// Windows named pipe.

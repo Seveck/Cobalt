@@ -46,6 +46,8 @@ type SseSessions = HashMap<String, (SharedSession, mpsc::Sender<Value>)>;
 struct AppCtx {
     daemon: Arc<Daemon>,
     token: Arc<String>,
+    /// Persistent token required by MCP over HTTP (v1.32.0).
+    mcp_token: Arc<String>,
     sessions: Arc<Mutex<HashMap<String, Arc<Mutex<Session>>>>>,
     sse: Arc<Mutex<SseSessions>>,
 }
@@ -67,9 +69,11 @@ impl HttpServer {
         let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
         let addr = listener.local_addr()?;
         daemon.set_http_port(Some(addr.port()));
+        let mcp_token = crate::socket::mcp_http_token(&daemon.home)?;
         let app = router(AppCtx {
             daemon,
             token: Arc::new(token),
+            mcp_token: Arc::new(mcp_token),
             sessions: Arc::default(),
             sse: Arc::default(),
         });
@@ -150,19 +154,33 @@ fn forbidden() -> Response {
     (StatusCode::FORBIDDEN, "forbidden origin").into_response()
 }
 
-fn authorized(ctx: &AppCtx, headers: &HeaderMap, query_token: Option<&str>) -> bool {
+fn token_matches(expected: &str, headers: &HeaderMap, query_token: Option<&str>) -> bool {
     let bearer = headers
         .get("authorization")
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.strip_prefix("Bearer "));
     let given = bearer.or(query_token).unwrap_or_default();
-    given.len() == ctx.token.len()
+    given.len() == expected.len()
         && given
             .bytes()
-            .zip(ctx.token.bytes())
+            .zip(expected.bytes())
             .fold(0u8, |acc, (a, b)| acc | (a ^ b))
             == 0
 }
+
+fn authorized(ctx: &AppCtx, headers: &HeaderMap, query_token: Option<&str>) -> bool {
+    token_matches(&ctx.token, headers, query_token)
+}
+
+/// MCP over HTTP needs the persistent token (v1.32.0): loopback alone does not keep other
+/// accounts on the same computer out.
+fn mcp_authorized(ctx: &AppCtx, headers: &HeaderMap, query_token: Option<&str>) -> bool {
+    token_matches(&ctx.mcp_token, headers, query_token)
+}
+
+/// Upper bounds on open MCP sessions, so abandoned clients cannot grow memory forever.
+const MAX_HTTP_SESSIONS: usize = 256;
+const MAX_SSE_SESSIONS: usize = 64;
 
 fn api_error(err: CobaltError) -> Response {
     let status = match err.kind() {
@@ -194,6 +212,9 @@ async fn mcp_delete(State(ctx): State<AppCtx>, headers: HeaderMap) -> Response {
     if !origin_allowed(&headers) {
         return forbidden();
     }
+    if !mcp_authorized(&ctx, &headers, None) {
+        return unauthorized();
+    }
     match headers.get(SESSION_HEADER).and_then(|v| v.to_str().ok()) {
         Some(id) if ctx.sessions.lock().await.remove(id).is_some() => {
             StatusCode::OK.into_response()
@@ -205,6 +226,9 @@ async fn mcp_delete(State(ctx): State<AppCtx>, headers: HeaderMap) -> Response {
 async fn mcp_post(State(ctx): State<AppCtx>, headers: HeaderMap, body: String) -> Response {
     if !origin_allowed(&headers) {
         return forbidden();
+    }
+    if !mcp_authorized(&ctx, &headers, None) {
+        return unauthorized();
     }
     let msg = match validate_envelope(&body) {
         Ok(v) => v,
@@ -222,10 +246,14 @@ async fn mcp_post(State(ctx): State<AppCtx>, headers: HeaderMap, body: String) -
             ctx.daemon.clone(),
             ClientContext::new(McpTransport::StreamableHttp),
         )));
-        ctx.sessions
-            .lock()
-            .await
-            .insert(sid.clone(), session.clone());
+        let mut sessions = ctx.sessions.lock().await;
+        if sessions.len() >= MAX_HTTP_SESSIONS
+            && let Some(stale) = sessions.keys().next().cloned()
+        {
+            sessions.remove(&stale);
+        }
+        sessions.insert(sid.clone(), session.clone());
+        drop(sessions);
         (sid, session)
     } else {
         let Some(sid) = session_id else {
@@ -267,11 +295,41 @@ async fn mcp_post(State(ctx): State<AppCtx>, headers: HeaderMap, body: String) -
 struct SessionQuery {
     #[serde(rename = "sessionId")]
     session_id: String,
+    /// For SSE clients that cannot send an `Authorization` header.
+    token: Option<String>,
 }
 
-async fn sse_open(State(ctx): State<AppCtx>, headers: HeaderMap) -> Response {
+#[derive(Deserialize)]
+struct TokenQuery {
+    token: Option<String>,
+}
+
+/// Forgets an SSE session as soon as its event stream is dropped (client gone).
+struct SseGuard {
+    sse: Arc<Mutex<SseSessions>>,
+    sid: String,
+}
+
+impl Drop for SseGuard {
+    fn drop(&mut self) {
+        let sse = self.sse.clone();
+        let sid = std::mem::take(&mut self.sid);
+        tokio::spawn(async move {
+            sse.lock().await.remove(&sid);
+        });
+    }
+}
+
+async fn sse_open(
+    State(ctx): State<AppCtx>,
+    headers: HeaderMap,
+    Query(q): Query<TokenQuery>,
+) -> Response {
     if !origin_allowed(&headers) {
         return forbidden();
+    }
+    if !mcp_authorized(&ctx, &headers, q.token.as_deref()) {
+        return unauthorized();
     }
     let sid = uuid::Uuid::new_v4().to_string();
     let (tx, rx) = mpsc::channel::<Value>(64);
@@ -279,12 +337,28 @@ async fn sse_open(State(ctx): State<AppCtx>, headers: HeaderMap) -> Response {
         ctx.daemon.clone(),
         ClientContext::new(McpTransport::Sse),
     )));
-    ctx.sse.lock().await.insert(sid.clone(), (session, tx));
-    let endpoint = Event::default()
-        .event("endpoint")
-        .data(format!("/messages?sessionId={sid}"));
-    let messages = ReceiverStream::new(rx)
-        .map(|v| Ok::<_, Infallible>(Event::default().event("message").data(v.to_string())));
+    {
+        let mut sse = ctx.sse.lock().await;
+        if sse.len() >= MAX_SSE_SESSIONS
+            && let Some(stale) = sse.keys().next().cloned()
+        {
+            sse.remove(&stale);
+        }
+        sse.insert(sid.clone(), (session, tx));
+    }
+    // A client that authenticated through the query string needs it on its posts too.
+    let endpoint = Event::default().event("endpoint").data(match &q.token {
+        Some(token) => format!("/messages?sessionId={sid}&token={token}"),
+        None => format!("/messages?sessionId={sid}"),
+    });
+    let guard = SseGuard {
+        sse: ctx.sse.clone(),
+        sid: sid.clone(),
+    };
+    let messages = ReceiverStream::new(rx).map(move |v| {
+        let _ = &guard;
+        Ok::<_, Infallible>(Event::default().event("message").data(v.to_string()))
+    });
     let stream = tokio_stream::once(Ok(endpoint)).chain(messages);
     Sse::new(stream)
         .keep_alive(KeepAlive::default())
@@ -299,6 +373,9 @@ async fn sse_message(
 ) -> Response {
     if !origin_allowed(&headers) {
         return forbidden();
+    }
+    if !mcp_authorized(&ctx, &headers, q.token.as_deref()) {
+        return unauthorized();
     }
     let Some((session, tx)) = ctx.sse.lock().await.get(&q.session_id).cloned() else {
         return (StatusCode::NOT_FOUND, "unknown session").into_response();

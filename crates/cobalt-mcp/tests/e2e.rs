@@ -569,7 +569,26 @@ async fn mcp_end_to_end_over_socket_and_http() {
         .await
         .unwrap();
     let init_body = json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": { "name": "cursor" } } }).to_string();
-    let (status, head, body) = http(server.addr, "POST", "/mcp", &[], &init_body).await;
+    // v1.32.0: MCP over HTTP needs the persistent token (other accounts share loopback).
+    let (status, _, _) = http(server.addr, "POST", "/mcp", &[], &init_body).await;
+    assert_eq!(status, 401, "MCP over HTTP without the token");
+    let (status, _, _) = http(server.addr, "GET", "/sse", &[], "").await;
+    assert_eq!(status, 401, "legacy SSE without the token");
+    let mcp_token = cobalt_mcp::socket::mcp_http_token(home.path()).unwrap();
+    assert_eq!(
+        mcp_token,
+        cobalt_mcp::socket::mcp_http_token(home.path()).unwrap(),
+        "the HTTP token survives restarts"
+    );
+    let mcp_bearer = format!("Bearer {mcp_token}");
+    let (status, head, body) = http(
+        server.addr,
+        "POST",
+        "/mcp",
+        &[("Authorization", &mcp_bearer)],
+        &init_body,
+    )
+    .await;
     assert_eq!(status, 200, "{body}");
     let sid = head
         .lines()
@@ -582,7 +601,7 @@ async fn mcp_end_to_end_over_socket_and_http() {
         server.addr,
         "POST",
         "/mcp",
-        &[("Mcp-Session-Id", &sid)],
+        &[("Mcp-Session-Id", &sid), ("Authorization", &mcp_bearer)],
         &list_body,
     )
     .await;
