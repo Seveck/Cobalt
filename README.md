@@ -121,6 +121,12 @@ pnpm typecheck           # TypeScript checks
 - [MCP server](docs/MCP_SPEC.md) · [Contracts](docs/CONTRACTS.md) ·
   [Automatic capture](docs/CLI_CAPTURE.md) · [Themes](docs/THEME_SPEC.md)
 
+## Contributing
+
+Bug reports and ideas are welcome as issues. Code and documentation contributions require
+agreeing to the Contributor License Agreement; see [CONTRIBUTING.md](CONTRIBUTING.md). Report
+security problems privately through **Security → Report a vulnerability**.
+
 ## License
 
 Cobalt is **source-available**, not open source. It is licensed under the
