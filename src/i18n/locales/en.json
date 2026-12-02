@@ -1800,7 +1800,8 @@
       "typeNamePrompt": "To confirm, type the exact folder name:",
       "confirmMoveContents": "Delete folder & move",
       "confirmDeleteContents": "Delete folder & contents",
-      "deleting": "Deleting…"
+      "deleting": "Deleting…",
+      "slowNotice": "This is taking a bit longer than usual because the folder is large ({{formattedCount}} nodes). It is still working; keep Cobalt open and it will finish on its own."
     },
     "deleteReport": {
       "deletedEmpty": "Folder \"{{name}}\" deleted.",

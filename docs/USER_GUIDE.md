@@ -903,9 +903,9 @@ Dónde: barra lateral Carpetas → Opciones de la carpeta → Eliminar carpeta�
 3. Escribe el nombre exacto si se solicita y confirma.
 4. Para recuperar el estado, busca el punto en Cerebro 3D → Snapshots.
 
-Límites: Conserva los originales. Si una IA vuelve a trabajar en la ruta, la carpeta vinculada puede reaparecer.
+Límites: Conserva los originales. Si una IA vuelve a trabajar en la ruta, la carpeta vinculada puede reaparecer. Una carpeta grande (miles de nodos) puede tardar un rato: si pasan 5 segundos, el diálogo avisa que sigue trabajando; no cierres Cobalt.
 
-Palabras clave: borrar carpeta, conservar notas, quitar proyecto.
+Palabras clave: borrar carpeta, conservar notas, quitar proyecto, tarda mucho, carpeta grande.
 
 ## Propuestas
 

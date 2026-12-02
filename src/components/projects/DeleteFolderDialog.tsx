@@ -41,6 +41,9 @@ import type {
   Uuid,
 } from "@/types/contracts";
 
+/** After this long, a running delete explains that a large folder simply takes a while. */
+const SLOW_DELETE_NOTICE_MS = 5_000;
+
 export interface DeleteFolderDialogProps {
   target: ProjectStats;
   /** Other known projects available as move targets (excluding `target`). */
@@ -75,6 +78,16 @@ export function DeleteFolderDialog({
   const [confirmName, setConfirmName] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<DisplayError | null>(null);
+  const [slowDelete, setSlowDelete] = useState(false);
+
+  useEffect(() => {
+    if (!deleting) {
+      setSlowDelete(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setSlowDelete(true), SLOW_DELETE_NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [deleting]);
 
   useEffect(() => {
     let active = true;
@@ -457,6 +470,22 @@ export function DeleteFolderDialog({
               </div>
             </div>
           </div>
+
+          {/* Large folders can take a while: say so instead of looking stuck */}
+          {deleting && slowDelete && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="cobalt-panel-enter-up flex items-start gap-2 border-t border-cobalt-rule/60 bg-cobalt-wash/45 px-4 py-2.5 text-[11px] leading-relaxed text-bone-muted"
+            >
+              <Clock size={13} className="mt-0.5 shrink-0 text-cobalt-ink" aria-hidden />
+              <span>
+                {t("folders.deleteDialog.slowNotice", {
+                  formattedCount: formatCount(memoriesCount, currentLanguage),
+                })}
+              </span>
+            </div>
+          )}
 
           {/* Footer */}
           <div className="flex items-center justify-end gap-2 border-t border-rule bg-surface-2 px-4 py-3">

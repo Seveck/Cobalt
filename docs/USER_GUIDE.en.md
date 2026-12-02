@@ -903,9 +903,9 @@ Where: sidebar → Folders → Options for folder (followed by its name) → Del
 3. If asked, type the exact folder name and confirm.
 4. To recover the folder, find its restore point in 3D Brain → Snapshots.
 
-Limits: Original files stay in place. A linked folder may reappear if an AI works in that location again.
+Limits: Original files stay in place. A linked folder may reappear if an AI works in that location again. A large folder (thousands of nodes) can take a while: after 5 seconds the dialog says it is still working; keep Cobalt open.
 
-Keywords: delete a folder, keep notes, remove a project.
+Keywords: delete a folder, keep notes, remove a project, takes long, large folder.
 
 ## Proposals
 

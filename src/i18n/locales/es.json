@@ -1800,7 +1800,8 @@
       "typeNamePrompt": "Para confirmar, escribe el nombre exacto de la carpeta:",
       "confirmMoveContents": "Eliminar carpeta y mover",
       "confirmDeleteContents": "Eliminar carpeta y contenido",
-      "deleting": "Eliminando…"
+      "deleting": "Eliminando…",
+      "slowNotice": "Está tardando un poco más de lo normal porque la carpeta es grande ({{formattedCount}} nodos). Sigue trabajando; no cierres Cobalt, terminará solo."
     },
     "deleteReport": {
       "deletedEmpty": "Carpeta «{{name}}» eliminada.",
