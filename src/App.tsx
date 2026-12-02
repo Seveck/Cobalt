@@ -85,11 +85,11 @@ function RouteLoadingFallback() {
   const { t } = useTranslation();
   return (
     <div
-      className="cobalt-view-fade flex h-full w-full flex-col items-center justify-center gap-3 bg-void p-6"
+      className="cobalt-view-fade flex h-full w-full flex-col items-center justify-center gap-6 bg-void p-6"
       aria-busy="true"
       aria-label={t("shell.loading")}
     >
-      <CobaltMark size={22} />
+      <CobaltMark size={96} />
       <Skeleton className="h-1.5 w-36" />
     </div>
   );
@@ -494,8 +494,8 @@ function DesktopApp() {
 
   if (!settingsLoaded) {
     return (
-      <div className="cobalt-grid-bg cobalt-view-fade flex h-full w-full flex-col items-center justify-center gap-4 text-xs text-bone-muted">
-        <CobaltMark size={26} />
+      <div className="cobalt-view-fade flex h-full w-full flex-col items-center justify-center gap-6 bg-void text-xs text-bone-muted">
+        <CobaltMark size={96} />
         <div className="w-44 space-y-2 text-center">
           <Skeleton className="h-1.5 w-full" />
           <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-bone-muted">
