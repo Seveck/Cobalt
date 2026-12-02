@@ -387,6 +387,8 @@ pub fn run() {
             commands_admin::doctor_fix,
             commands_admin::get_context_cost,
             commands_admin::get_mcp_tool_docs,
+            commands_admin::get_mcp_http_token,
+            commands_memory::get_vector_map,
             commands_admin::search_theme_registry,
             commands_admin::install_theme,
             commands_admin::install_theme_file,

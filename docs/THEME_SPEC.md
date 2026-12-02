@@ -91,7 +91,7 @@ the filesystem or network. Assets are served through Tauri's asset protocol scop
 | `id` | `^[a-z0-9][a-z0-9-]{1,63}$`; folder name; must not be `cobalt-minimal` for third parties. |
 | `version` | SemVer. |
 | `hardware_tier` | `eco` \| `balanced` \| `ultra` — minimum recommended tier. |
-| `layout_type` | `galaxy` \| `brain` \| `neural_net` \| `knowledge_tree` \| `project_clusters` \| `custom_mesh`. |
+| `layout_type` | `galaxy` \| `brain` \| `neural_net` \| `project_islands` \| `vector_space` \| `custom_mesh` (`knowledge_tree` and `project_clusters` are retired: drawn as `galaxy`). |
 | `layout_params` | Optional; defaults `level_spacing 18`, `radial_spread 40`, `show_virtual_anchors true`, `semantic_edges_mode "hover_only"`. |
 | `palette` | Optional; every color `#RRGGBB`; defaults shown above. |
 | `node_geometry.shape` | `sphere` \| `icosahedron` \| `octahedron` \| `box` \| `point` \| `mesh`. |

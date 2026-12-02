@@ -30,12 +30,14 @@ A layout changes how the dots are arranged on the map.
 Where: 3D Brain → 3D Layouts.
 
 1. Click Expand layouts panel if needed.
-2. Choose Galaxy, Brain, Neural Net, Tree, Projects, or Islands.
-3. In Projects, set Cluster size metric to Vectors or Tokens.
+2. Choose Galaxy, Brain, Neural Net, Islands, or Vector space.
+3. In Islands, set Cluster size metric to Vectors or Tokens.
 
-Limits: Custom requires a shape supplied by the active theme.
+Vector space shows your notes as they would look in a real vector database: each dot is a note's vector, reduced to 3 dimensions. Notes with similar meaning sit close together. The card at the top left says how much information those 3 dimensions keep.
 
-Keywords: map layout, galaxy, tree.
+Limits: Custom requires a shape supplied by the active theme. Vector space needs an installed search model and does not show encrypted notes. Themes that used Tree or Projects now show as Galaxy.
+
+Keywords: map layout, galaxy, vector space, vector database.
 
 [Take me there](cobalt://open/brain)
 
@@ -349,7 +351,7 @@ Where: Connectors → Supported AI assistants (1-click) or Other detected AIs.
 2. Choose Read and write, Read only, or No access.
 3. Check the confirmation message.
 
-Limits: When Read-Only Mode is on, it takes priority over each app's write permission.
+Limits: When Read-Only Mode is on, it takes priority over each app's write permission. Cobalt recognizes each AI by the name it sends itself, so these permissions organize trusted AIs; they do not protect against a malicious program already running on your computer.
 
 Keywords: permissions, block AI, remove access.
 
@@ -449,7 +451,7 @@ Where: Connectors → Pro Mode.
 3. Under Live Engine & Model Swap, choose an engine and model. Click Swap engine & re-embed.
 4. To adjust search results, use Save thresholds. To change tool descriptions, use Save overrides or Reset default.
 
-Limits: The service accepts connections from this device. If an engine change fails, Cobalt switches back. Sign-in details for remote Qdrant and Chroma are planned.
+Limits: The service accepts connections from this device. MCP over HTTP needs a key: click Copy key next to the HTTP address and set it in your AI as `Authorization: Bearer <key>`. If an engine change fails, Cobalt switches back. Sign-in details for remote Qdrant and Chroma are planned.
 
 Keywords: local API, Swagger, port.
 

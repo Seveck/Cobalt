@@ -1,4 +1,6 @@
-# Cobalt — Frozen Contracts (v1.31.0)
+# Cobalt — Frozen Contracts (v1.32.0)
+
+> v1.32.0: vector map — `graph::{VectorMap, VectorPoint}`, `GraphRepository::vector_map(branch_id)` (PCA to 3 axes of the real embeddings of active, non-encrypted memories; deterministic signs; scaled to radius ~100; `explained_variance` 0..1, `dimensions`), IPC `get_vector_map()`, layout `vector_space`. Layouts `knowledge_tree` and `project_clusters` are retired: still parsed, drawn as `galaxy`. Security: the MCP HTTP endpoint (`/mcp`, `/sse`, `/messages`) requires `Authorization: Bearer <token>` (or `?token=` for SSE clients that cannot send headers); the token lives in `~/.cobalt/mcp-http.token` (owner-only, persistent), IPC `get_mcp_http_token()`. Sessions are capped (256 HTTP, 64 SSE). The Windows pipe name includes a hash of the data home; the Unix socket falls back to a private runtime dir when the home path is too long.
 
 > v1.31.0 (additive): one-click update — `UpdateInfo.install_mode` (`in_app` for Windows installers, macOS and the Linux AppImage; `download_page` for `.deb`/`.rpm` and development builds), IPC `install_update()` (Tauri updater: downloads the package named in `latest.json`, verifies its minisign signature against the embedded public key, installs it) and `restart_app()`, event `cobalt://update-progress` with `UpdateProgress { phase: downloading | installing | installed, downloaded, total }`.
 
@@ -575,17 +577,20 @@ selectable only in Pro mode (`PRO_ENGLISH_MODELS`). Defaults come from
   OS app-data dir, so MCP connectors and the `--mcp-stdio` bridge always find the DB and socket
   at a predictable path. The bundle identifier `app.cobalt.brain` is used only for OS
   integration (installers, WebView data, notifications). `$COBALT_HOME` overrides it (tests): `cobalt.db`, `models/`, `engines/`,
-  `index/`, `themes/`, `snapshots/`, `backups/`, `logs/`, `daemon.token`, `daemon.sock`.
+  `index/`, `themes/`, `snapshots/`, `backups/`, `logs/`, `daemon.token`, `daemon.sock`,
+  `mcp-http.token` (persistent bearer token for MCP over HTTP, v1.32.0).
 - Single daemon hosted by the Tauri process. `cobalt --mcp-stdio` = thin stdio⇄daemon bridge over
   a Unix domain socket (`~/.cobalt/daemon.sock`) or Windows named pipe (`\\.\pipe\cobalt-daemon`),
   authenticated with the ephemeral token in `daemon.token`; it starts `cobalt --headless` if the
   daemon is not running.
-- HTTP (127.0.0.1 only, default port `7437`): MCP streamable HTTP at `/mcp` (+ legacy SSE),
+- HTTP (127.0.0.1 only, default port `7437`): MCP streamable HTTP at `/mcp` (+ legacy SSE;
+  both need `Authorization: Bearer <mcp-http.token>`, SSE also accepts `?token=`),
   REST at `/api/v1`, WebSocket at `/api/v1/ws`, OpenAPI at `/api/v1/openapi.json` + Swagger UI.
 
 ## 8. 3D layout contract (frontend-only)
 
-`LayoutType = galaxy | brain | neural_net | knowledge_tree | project_clusters | project_islands | custom_mesh`.
+`LayoutType = galaxy | brain | neural_net | project_islands | custom_mesh | vector_space`
+(`knowledge_tree` and `project_clusters` are retired since v1.32.0: parsed, drawn as `galaxy`).
 A layout is a pure `LayoutFn` returning `LayoutResult { nodePositions, virtualAnchors?,
 structuralEdges?, projectContainers? }`; `ProjectContainer = { id, projectId, label, center,
 radius, vectorCount, totalTokens, color }`. Data ⟂ layout math ⟂ materials/shaders; switching

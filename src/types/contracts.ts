@@ -12,7 +12,7 @@
  *  - i64/u64 counters are JS numbers (safe below 2^53).
  */
 
-export const CONTRACT_VERSION = "1.31.0";
+export const CONTRACT_VERSION = "1.32.0";
 export const SCHEMA_VERSION = 8;
 
 export type Uuid = string;
@@ -62,7 +62,10 @@ export type FileAvailability = "available" | "modified" | "snippet_only" | "miss
 
 export const LAYOUT_TYPES = [
   "galaxy", "brain", "neural_net", "knowledge_tree", "project_clusters", "project_islands", "custom_mesh",
+  "vector_space",
 ] as const;
+/** Retired in v1.32.0: still parsed (old themes), drawn as `galaxy`. */
+export const RETIRED_LAYOUT_TYPES: readonly LayoutType[] = ["knowledge_tree", "project_clusters"];
 export type LayoutType = (typeof LAYOUT_TYPES)[number];
 
 export type WriteAction = "inserted" | "updated_existing" | "superseded" | "duplicate";
@@ -322,6 +325,22 @@ export interface InstalledTheme {
 // ============================================================================ graph / governance
 
 export type Vec3 = [number, number, number];
+
+/** One memory placed by the PCA of its real embedding (v1.32.0). */
+export interface VectorPoint {
+  memory_id: Uuid;
+  /** Inside a sphere of radius ~100. */
+  position: Vec3;
+}
+
+/** Result of `get_vector_map` (v1.32.0): the 3 main axes of the embedding space. */
+export interface VectorMap {
+  points: VectorPoint[];
+  /** Share (0..1) of the original variance the 3 axes keep. */
+  explained_variance: number;
+  /** Dimensions of the original embeddings (e.g. 384). */
+  dimensions: number;
+}
 
 export interface GraphNode {
   id: Uuid;
@@ -1987,6 +2006,10 @@ export interface IpcCommandMap {
   install_update: { args: Record<string, never>; result: null };
   /** Restart into the freshly installed version (v1.31.0). */
   restart_app: { args: Record<string, never>; result: null };
+  /** Bearer token for the local MCP HTTP endpoint (v1.32.0). */
+  get_mcp_http_token: { args: Record<string, never>; result: string };
+  /** PCA of the active branch's real embeddings (v1.32.0). */
+  get_vector_map: { args: Record<string, never>; result: VectorMap };
   /** Saves it as a memory (optionally edited) through the normal write path. */
   accept_proposal: { args: AcceptProposalArgs; result: MemoryProposal };
   reject_proposal: { args: IdArgs; result: MemoryProposal };

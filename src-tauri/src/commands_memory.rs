@@ -42,6 +42,14 @@ pub async fn get_graph(state: State<'_, AppState>, args: GraphQuery) -> CmdResul
     state.store().graph(args).await
 }
 
+/// PCA of the real embeddings of the active branch (v1.32.0, "vector space" layout).
+#[tauri::command]
+pub async fn get_vector_map(
+    state: State<'_, AppState>,
+) -> CmdResult<cobalt_core::graph::VectorMap> {
+    state.store().vector_map(None).await
+}
+
 #[tauri::command]
 pub async fn get_memory(state: State<'_, AppState>, args: IdArgs) -> CmdResult<Memory> {
     state
