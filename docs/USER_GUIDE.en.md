@@ -1,0 +1,1184 @@
+# Cobalt User Guide
+
+Cobalt saves notes, decisions, and parts of files on your device. Each saved item is a memory and appears as a dot in the 3D Brain.
+
+When you first open Cobalt, check the download size and choose Accept & Install or Customize. You can leave your display name blank. Get started with a quick note, a file, or a connected AI assistant.
+
+## 3D Brain
+
+### Explore memories and move the camera
+
+The map shows your memories as dots. Zoom in to find the ones you want to read.
+
+Where: 3D Brain.
+
+1. Drag to rotate the map. Use the scroll wheel to zoom in.
+2. Hover over a dot, or click it to open the Node Inspector.
+3. Use Pause rotation, Resume rotation, or Reset camera. In Islands, use Center view.
+4. Click Show connections to see how memories are related.
+
+Limits: Reduced motion stops rotation. The map requires 3D graphics. After 3 minutes without using Cobalt, rotation and orbits ease to a stop to save memory, CPU and battery; they resume when you move the mouse or press a key.
+
+Keywords: rotate, zoom, move camera.
+
+[Take me there](cobalt://open/brain)
+
+### Change the shape of the brain
+
+A layout changes how the dots are arranged on the map.
+
+Where: 3D Brain → 3D Layouts.
+
+1. Click Expand layouts panel if needed.
+2. Choose Galaxy, Brain, Neural Net, Tree, Projects, or Islands.
+3. In Projects, set Cluster size metric to Vectors or Tokens.
+
+Limits: Custom requires a shape supplied by the active theme.
+
+Keywords: map layout, galaxy, tree.
+
+[Take me there](cobalt://open/brain)
+
+### Filter and isolate dots
+
+Filters let you focus on part of the map.
+
+Where: 3D Brain → Filters.
+
+1. Type in Filter preview… or open Filters.
+2. Choose Folders, Categories, Status, Types, or Reusable only.
+3. Use Shift+click or Solo isolate. Click Reset to clear the filters. If a result is hidden, use Clear filter and show.
+
+Limits: Filters only affect what you see. Shift+clicking a dot adds it to or removes it from your selection.
+
+Keywords: find dots, show one folder, hide nodes.
+
+[Take me there](cobalt://open/brain)
+
+### Read, edit, and review versions
+
+The inspector shows the text, where it came from, its history, and which AI tools have used it.
+
+Where: 3D Brain → click a memory → Node Inspector.
+
+1. Read Content and AI tools using this memory.
+2. Click Edit and update the text. Fill in Version reason if you want.
+3. Click Save version. Check Version History to see earlier versions.
+4. Under Governance, adjust Category, Confidence, or Nuclear Law.
+
+Limits: Read-only blocks edits. Unpin a Nuclear Law before archiving it.
+
+Keywords: edit note, correct text, history.
+
+### Check a memory's original file
+
+The inspector shows which file a passage came from. It also shows the page or line numbers when known.
+
+Where: 3D Brain → Node Inspector → Source file.
+
+1. Check the path and any page or line numbers shown.
+2. Use Copy path, or choose Relink file if the file has moved.
+3. Turn on Watch changes if you want. If you see File changed since saved, check the original.
+
+Limits: Watching a file updates the passages imported from it. Notes saved by you or an AI are kept.
+
+Keywords: source, original document, page.
+
+### Archive, restore, or delete a memory
+
+You can hide a memory from searches or delete it permanently.
+
+Where: 3D Brain → click a memory → Node Inspector.
+
+1. Check which AI tools use the memory, then click Archive.
+2. To bring it back, find it with Status and click Restore memory.
+3. To delete it, click Delete and review the Permanent deletion prompt.
+4. Type DELETE and click Delete permanently.
+
+Limits: Deletion is permanent in the active brain. Earlier restore points may still contain copies.
+
+Keywords: hide note, unarchive, recover memory.
+
+### Review duplicates and contradictions
+
+Clean Brain finds similar memories and statements that might disagree.
+
+Where: 3D Brain → Clean (Clean Brain button).
+
+1. Under Duplicates, click Set keep on the memory you want to keep. Then click Merge … into keeper.
+2. Under Contradictions, click Keep A or Keep B to archive the other memory. If both are useful, click Both are correct.
+3. To check again, click Rescan duplicates and contradictions.
+
+Limits: The results can be wrong. Read-only blocks changes.
+
+Keywords: clean brain, duplicates, merge notes.
+
+### Delete everything one AI saved (by origin)
+
+Shows what each AI or tool saved and lets you delete all of it at once, for example test data or an AI you no longer use.
+
+Where: 3D Brain → Clean (Clean Brain button) → By origin.
+
+1. Check the list: each origin shows how many memories and documents it saved, and its latest date.
+2. Press Delete all on the origin you want to remove.
+3. Read the warning and press Yes, delete.
+
+Limits: Deletion is permanent, but a restore point is saved first so you can undo it. It deletes across all branches. Documents other AIs also use are kept.
+
+Keywords: delete by origin, test data, remove an AI's memories, clean everything.
+
+[Take me there](cobalt://open/brain)
+
+### Test a memory search
+
+The RAG Debugger shows which memories Cobalt finds and how it ranks them.
+
+Where: 3D Brain → RAG (RAG Debugger button).
+
+1. Type a question and choose the Scope.
+2. Turn on Include archived or Expand graph (1-hop) if needed.
+3. Click Run and review the order and scores.
+
+Limits: Ranking settings and the number of results apply only to this test.
+
+Keywords: search all notes, test a search, why a result appears.
+
+### Save and restore a checkpoint
+
+A checkpoint saves the current state of your brain so you can return to it later.
+
+Where: 3D Brain → Snapshots (Time-Travel Snapshots button).
+
+1. Enter a label and click Snapshot.
+2. Move the slider to the checkpoint and check its date.
+3. Click Restore and then Confirm restore. To remove the checkpoint, click Delete snapshot.
+
+Limits: Restoring changes the state of the brain. Checkpoints stay on your device.
+
+Keywords: time travel, undo folder deletion, snapshot.
+
+### Work in a memory branch
+
+A branch lets you try changes in a separate version of your memories.
+
+Where: 3D Brain → branch selector → Memory Branches.
+
+1. Type a name in the selector and click Create.
+2. Choose a branch. The Active badge shows which one is in use.
+3. Click Merge into parent branch to keep the changes in the parent branch. To remove the branch, click Discard branch and confirm with Discard?.
+
+Limits: The active branch determines which memories appear on the map and in searches.
+
+Keywords: test branch, separate changes, working version.
+
+### See what your AI assistants look up live
+
+The map lights up memories your AI assistants use and shows recent activity.
+
+Where: 3D Brain → Toggle recent activity feed when there is activity.
+
+1. Watch for dots to light up when an AI searches Cobalt.
+2. Click an item under Matched memories or click the notice about nodes out of view.
+3. Use Replay to see an activity again.
+
+Limits: The flashes come from AI searches. Check any notices about memories that may be out of date.
+
+Keywords: live activity, pulses, lights.
+
+[Take me there](cobalt://open/brain)
+
+## Library
+
+### Add reusable material
+
+The Reusable Library holds notes, templates, and files you can use in more than one project.
+
+Where: Library → Add a file to your Reusable Library.
+
+1. Choose an Origin project if you want and click Add file. You can also drop a file here.
+2. For a memory you already saved, turn on Mark Reusable in Node Inspector → Governance.
+3. If you want to add a Reusable snippet, enter it and click Save snippet.
+
+Limits: For AI assistants to search the Library directly, turn on Search reusable code in Connectors.
+
+Keywords: save a template, reuse, add to library.
+
+[Take me there](cobalt://open/library)
+
+### Find and use an item in the Library
+
+Search for reusable material, then copy it or find it on the map.
+
+Where: Library → Reusable Library.
+
+1. Type what you are looking for and click Search.
+2. Filter by Folders, Disk status, or Types. Click Reset to clear your filters.
+3. Click Copy snippet, Copy path, or Locate in 3D.
+
+Limits: Copy path requires a linked file. Snippet only items contain the saved text.
+
+Keywords: find a template, find a reusable document, copy text.
+
+[Take me there](cobalt://open/library)
+
+### Verify, relink, or retire an item
+
+Check whether a file is still in the same place, or remove an item from the Library.
+
+Where: Library → item card.
+
+1. Click Verify file on disk and read the status.
+2. If the file moved, click Relink file and choose its new location.
+3. Click Retire to remove the reusable mark.
+
+Limits: Retire keeps the memory and the file.
+
+Keywords: missing file, update path, fix link.
+
+[Take me there](cobalt://open/library)
+
+## Telemetry
+
+### Check savings and activity by AI
+
+This view measures how much text you avoided sending again by looking up memories. Tokens are the small units of text that AI models count.
+
+Where: Telemetry → Savings & Activity.
+
+1. Choose All time, Session, 7 days, or 30 days.
+2. Check Compression ratio, Ranking by AI client, Reads vs Reusable Assets, or Most valuable memories.
+3. For estimated time and money saved, go to Settings → Savings.
+
+Limits: Cobalt counts up to 2,000 tokens per file and counts each file once every 30 minutes per AI. Saving a memory counts as zero.
+
+Keywords: token savings, usage, spending.
+
+[Take me there](cobalt://open/telemetry)
+
+### Review a request and replay it on the map
+
+The history shows what an AI asked for and which memories it received in a recorded request.
+
+Where: Telemetry → Request History.
+
+1. Search by request or AI. Use All AI clients and All projects to filter the list.
+2. Open a record and read any available passages.
+3. Click Replay in 3D to see the request on the map.
+
+Limits: Older records may keep the numbers after their passages expire.
+
+Keywords: AI history, review requests, replay a search.
+
+[Take me there](cobalt://open/telemetry)
+
+## Statistics
+
+### See the activity calendar
+
+The calendar shows when your assistants used Cobalt and how much activity was recorded.
+
+Where: Statistics → Yearly activity.
+
+1. Check Today, This week, and This year.
+2. Use Change year to see another available year.
+3. Hover over a day or select it with the keyboard.
+
+Limits: The calendar needs recorded activity to show results.
+
+Keywords: calendar, heat map, daily requests.
+
+[Take me there](cobalt://open/stats)
+
+### Check streaks, times, and projects
+
+See a summary of when and how you use Cobalt.
+
+Where: Statistics → Your usage highlights.
+
+1. Check Current streak, Best streak, and Most active day.
+2. Review Most active AI app, Most used project, Busiest hour of day, and Favorite day of the week.
+3. To compare actions, see Breakdown by type.
+
+Limits: This view identifies the AI app. Project stats require activity tied to a project.
+
+Keywords: usage streak, favorite day, most used app.
+
+[Take me there](cobalt://open/stats)
+
+## Connectors
+
+### Connect or disconnect an AI assistant
+
+Connect a supported assistant so it can look up your memories from its own app.
+
+Where: Connectors → Supported AI assistants (1-click).
+
+1. Find Claude Desktop, Claude Code, Cursor, Windsurf, Cline, Gemini CLI, Codex CLI, or Antigravity.
+2. Turn on its switch and restart the assistant. Ask it to find a saved note.
+3. Turn off the switch to disconnect it.
+
+Limits: Cobalt backs up the settings and protects invalid settings files. Use MCP Doctor if the connection fails.
+
+Keywords: connect Claude, Codex, Gemini.
+
+[Take me there](cobalt://open/connectors)
+
+### Set up a connection manually
+
+Cobalt shows the settings to copy and where to paste them.
+
+Where: Connectors → Manual setup.
+
+1. Choose an assistant.
+2. Use Copy path and Copy snippet.
+3. Follow the instructions for the file format. Save the file and restart the assistant.
+
+Limits: The path and settings depend on the assistant and how it was installed.
+
+Keywords: manual setup, copy settings, settings file path.
+
+[Take me there](cobalt://open/connectors)
+
+### Choose what each AI can do
+
+Set which apps can read or change your memories.
+
+Where: Connectors → Supported AI assistants (1-click) or Other detected AIs.
+
+1. Find the app and open Access.
+2. Choose Read and write, Read only, or No access.
+3. Check the confirmation message.
+
+Limits: When Read-Only Mode is on, it takes priority over each app's write permission.
+
+Keywords: permissions, block AI, remove access.
+
+[Take me there](cobalt://open/connectors)
+
+### Turn on optional tools
+
+Choose which extra tasks your connected AI assistants can do.
+
+Where: Connectors → Tools for your AIs.
+
+1. Review Core tools.
+2. Under Optional tools, choose Search reusable code, Archive memories, Create themes, Organize into folders, or Create graphs.
+3. Reconnect the assistant.
+
+Limits: An AI needs your permission to archive a memory. If you ask it to move something, name the files and where they should go.
+
+Keywords: enable tool, create graph with AI, generate theme.
+
+[Take me there](cobalt://open/connectors/ai_tools)
+
+### Measure how much text a session starts with
+
+The report estimates how much room Cobalt's instructions and tools take at the start of a session.
+
+Where: Connectors → Fixed session context.
+
+1. Choose the Measured project.
+2. Compare Tool tokens, Initial context tokens, and Total.
+3. In Tools for your AIs, turn off anything you do not use.
+
+Limits: The report measures what Cobalt makes available. Automatic startup and read permission determine what an assistant receives at the start.
+
+Keywords: startup context, fixed cost, instruction tokens.
+
+[Take me there](cobalt://open/connectors)
+
+### Turn on instructions, activity, and session handoffs
+
+Automatic capture can keep Cobalt up to date while you work with a supported assistant.
+
+Where: Connectors → Automatic capture.
+
+1. Turn on the assistant under Global instructions for your AIs.
+2. Turn it on under Live session activity & handoffs if needed.
+3. Under Saved project changes (Git), turn on the project you want to track.
+4. In the top bar, use Show recent activity to see what Cobalt received.
+5. Turn off each switch to disconnect that feature.
+
+Limits: Codex CLI sends handoffs at the end of its turn. Claude Code, Gemini CLI, and Antigravity also send activity when they start. Read-only pauses saving captured information.
+
+Keywords: save automatically, hooks, connect command-line assistant.
+
+[Take me there](cobalt://open/connectors)
+
+### Diagnose a connection
+
+MCP Doctor checks whether Cobalt's local service, database, search model, vault, and connectors are responding.
+
+Where: Connectors → MCP Doctor.
+
+1. Click Run checkup.
+2. Read the results and click Fix if it appears.
+3. Under Other memory systems, click Disable next to the entry you want to turn off, if available.
+4. Run the checkup again.
+
+Limits: Some fixes require manual steps. Cobalt backs up the settings when you disable another system.
+
+Keywords: AI won't connect, fix MCP, checkup.
+
+[Take me there](cobalt://open/connectors)
+
+### Adjust advanced connection and search settings
+
+Pro Mode lets you change the search engine, fine-tune results, and set up your own connections.
+
+Where: Connectors → Pro Mode.
+
+1. Turn on Pro Mode.
+2. Under Local REST API & Swagger docs, adjust MCP HTTP, REST API, or Port. Use Open Swagger UI to see the documentation.
+3. Under Live Engine & Model Swap, choose an engine and model. Click Swap engine & re-embed.
+4. To adjust search results, use Save thresholds. To change tool descriptions, use Save overrides or Reset default.
+
+Limits: The service accepts connections from this device. If an engine change fails, Cobalt switches back. Sign-in details for remote Qdrant and Chroma are planned.
+
+Keywords: local API, Swagger, port.
+
+[Take me there](cobalt://open/connectors)
+
+## Tools
+
+### Folders & projects — create, edit, or archive
+
+This tab lists your Cobalt folders and projects linked to files on your device.
+
+Where: Tools → Folders & projects.
+
+1. Under Create a folder or project, enter a Name and choose a Color.
+2. Use Choose project folder if you want to link a folder on your device. Click Create.
+3. Use the controls on the row to edit or archive it. Use Show archived to restore it.
+
+Limits: You can create folders without linking a path. You can reuse existing names.
+
+Keywords: create project, notes folder, change color.
+
+[Take me there](cobalt://open/tools/projects)
+
+### Folders & projects — watch files
+
+Watching a project keeps its imported passages up to date when linked files change.
+
+Where: Tools → Folders & projects → Your folders & projects.
+
+1. Link a folder on your device to the project.
+2. On the project row, turn on Watch this project.
+3. Check Import activity for updates.
+
+Limits: When you delete a file, Cobalt archives its imported passages. Notes saved by you or an AI are kept.
+
+Keywords: follow changes, sync folders, background updates.
+
+[Take me there](cobalt://open/tools/projects)
+
+### Web AI Bridge — take context to your browser
+
+Cobalt puts relevant rules and memories into text you can paste into a web chat.
+
+Where: Tools → Web AI Bridge → Take context to your web AI.
+
+1. Describe what you want to ask and choose a project or All projects.
+2. Set Max tokens and click Build context.
+3. Review the text. Click Copy for Web AI and paste it into the web chat.
+
+Limits: You can set a limit between 200 and 16,000 tokens. Pasting shares the text with the other AI.
+
+Keywords: ChatGPT in a browser, Claude web, Gemini web.
+
+[Take me there](cobalt://open/tools/web_bridge)
+
+### Web AI Bridge — bring back a conversation
+
+Cobalt looks for decisions, fixes, and preferences in text you paste. You decide what to save.
+
+Where: Tools → Web AI Bridge → Bring back.
+
+1. Paste the conversation or summary.
+2. Choose a Destination folder. You can also fill in Which AI it came from (optional).
+3. Click Find proposals and then Open proposals inbox.
+
+Limits: Proposals need your approval. Read-only blocks making proposals this way.
+
+Keywords: paste a ChatGPT reply, save chat decisions, bring back a conversation.
+
+[Take me there](cobalt://open/tools/web_bridge)
+
+### Importer — add files and folders
+
+Cobalt reads supported files and saves passages you can find later.
+
+Where: Tools → Importer → Import files & folders.
+
+1. Use Add files or Add folder and choose a destination.
+2. You can turn on Watch for changes, Mark as reusable, or Extract text (OCR).
+3. Click Import selected. If you dropped the files, choose a destination and click Save here.
+4. Read the Ingestion report.
+
+Limits: Cobalt skips excluded files, unsupported binary files, and text files over 2 MB. For scans, install OCR.
+
+Keywords: import notes, add a PDF, drop files.
+
+[Take me there](cobalt://open/tools/importer)
+
+### Importer — bring in exported chats and old notes
+
+You can bring in supported exports from other AIs and folders of Markdown notes.
+
+Where: Tools → Importer → Import from other AIs & note folders.
+
+1. In Source format, choose ChatGPT export (conversations.json), Claude export (JSON), Markdown notes folder (.md), Cursor rules (.cursorrules), or CLAUDE.md instructions.
+2. Choose the Target project. Click Browse to select the source.
+3. Click Import.
+
+Limits: Use files you already have. For Obsidian or Notion, use a folder exported in Markdown.
+
+Keywords: import conversations, ChatGPT history, Claude history.
+
+[Take me there](cobalt://open/tools/importer)
+
+### Importer — pause, cancel, and review results
+
+The import bar shows running, paused, and finished jobs from different screens.
+
+Where: Import activity bar.
+
+1. Click Expand import details.
+2. Use Pause, Resume, or Cancel as needed.
+3. For automatic updates, use Pause indexing or Resume.
+4. Use View report to see what was skipped and what went wrong.
+
+Limits: Pausing or canceling keeps what has already been saved. Resuming skips unchanged files.
+
+Keywords: stuck import, cancel import, pause.
+
+### Capsules — share or bring in memories
+
+A capsule is a file you can use to share a project's memories or take them to another copy of Cobalt.
+
+Where: Tools → Capsules.
+
+1. Under What to include, choose the project to share.
+2. Click Export capsule and choose where to save it.
+3. To bring a capsule in, click Choose .cbrain file and check the Import summary.
+
+Limits: Capsules skip vault memories. In this version, All projects exports only General. For a password-protected copy, use Backup.
+
+Keywords: share project, export study topic, .cbrain, capsule.
+
+[Take me there](cobalt://open/tools/capsules)
+
+### Backup — save a copy or move to another device
+
+A backup puts memories, projects, and branches in one file you can move.
+
+Where: Tools → Backup.
+
+1. To protect the file, enter an Encryption password (optional).
+2. Decide whether to select Include telemetry & activity history, then click Create backup.
+3. To open the backup, enter its password if it has one and click Restore .cobalt-backup.
+4. If a Review branch appears, open it to check for conflicts.
+
+Limits: Backups skip checkpoints, encrypted memories, and original files. Restoring may rebuild the search index.
+
+Keywords: backup copy, move data, switch computers.
+
+[Take me there](cobalt://open/tools/backup)
+
+## Theme Store
+
+### Apply an included theme
+
+Themes change how the app, the 3D map, or both look.
+
+Where: Theme Store → Included with Cobalt.
+
+1. Choose Cobalt Minimal, Grafito, Porcelana, Abisal, or Niebla.
+2. Check Whole app or 3D brain only, then click Apply.
+
+Limits: Included themes are ready to apply without a download.
+
+Keywords: dark mode, light theme, change colors.
+
+[Take me there](cobalt://open/store)
+
+### Customize your own theme
+
+The Theme editor shows your changes as you choose colors and sizes.
+
+Where: Theme Store → Customize or Settings → Appearance → Customize theme.
+
+1. Adjust Mode, Accent, Base hue, Base tint, and Contrast.
+2. Change Density, Corners, Interface size, and 3D brain colors.
+3. Click Save as theme, enter a name, and click Save theme.
+4. To undo the preview, use Reset or Discard.
+
+Limits: The size setting applies on this device. Use a new name to save your own version of a built-in theme.
+
+Keywords: create a theme, make text bigger, custom color.
+
+[Take me there](cobalt://open/store)
+
+### Install, export, or remove a theme
+
+You can save a theme to a file and take it to another copy of Cobalt.
+
+Where: Theme Store → Install from file or My themes.
+
+1. Click Install from file or drop a .cobalt-theme file in the Theme Store.
+2. Under My themes, use Apply, Edit, Export, or Delete.
+
+Limits: Cobalt checks the theme file. If the theme fails to apply, Cobalt switches back to Cobalt Minimal.
+
+Keywords: install a downloaded theme, share colors, export theme.
+
+[Take me there](cobalt://open/store)
+
+### Ask an AI for a theme
+
+A connected AI can make a theme based on your description.
+
+Where: Connectors → Tools for your AIs → Create themes and Theme Store → My themes.
+
+1. Turn on Create themes and reconnect the AI.
+2. Describe the look you want.
+3. Under My themes, use Apply, Edit, or Export.
+
+Limits: The theme is applied right away only if you ask.
+
+Keywords: design a theme with AI, colors, create a look.
+
+[Take me there](cobalt://open/connectors/ai_tools)
+
+### Browse the community catalog
+
+The store shows the themes from the catalog and how much space they take up.
+
+Where: Theme Store → Community registry.
+
+1. Use Search themes… if the catalog has results.
+2. Check Download, Unpacked, and compatibility.
+3. Click Install and apply the theme.
+
+Limits: You can browse before installing. Theme publishing and signing are planned.
+
+Keywords: community, empty catalog, online themes.
+
+[Take me there](cobalt://open/store)
+
+## Settings
+
+### Change your name and language
+
+Your name appears in the greeting. The language setting changes the app's labels.
+
+Where: Settings → General.
+
+1. Fill in Your name and click Save. You can also leave it blank.
+2. Choose the Interface language.
+
+Limits: The app offers Spanish and English. Your notes stay in their original language.
+
+Keywords: Spanish, English, name.
+
+[Take me there](cobalt://open/settings)
+
+### Adjust size and motion
+
+You can make controls larger and reduce motion and visual effects.
+
+Where: Settings → Appearance.
+
+1. Under Interface size, choose Small, Normal, or Large.
+2. Use Reduced motion or Disable theme shaders to reduce effects.
+3. Click Customize to change colors and contrast.
+
+Limits: Size and effects are set on this device.
+
+Keywords: larger text, motion sickness, animations.
+
+[Take me there](cobalt://open/settings)
+
+### Control automatic capture and updates
+
+These switches control what Cobalt can record and update in the background.
+
+Where: Settings → Automatic capture.
+
+1. Use Watch projects automatically or Pause indexing.
+2. Choose Context at session start, Automatic session handoffs, or Propose memories.
+3. Turn on Record saved project changes (Git) if you use that feature.
+
+Limits: Session features need automatic capture turned on in Connectors.
+
+Keywords: stop watching, pause everything, startup context.
+
+[Take me there](cobalt://open/settings)
+
+### Install OCR for images and scanned PDFs
+
+OCR reads text in images and scanned documents on your device.
+
+Where: Settings → Text in images (OCR).
+
+1. Click Install next to PaddleOCR or ocrs.
+2. Click Use this to select it and check for the In use label.
+3. In Importer, turn on Extract text (OCR).
+4. Click Remove on the option you no longer need, if available.
+
+Limits: PaddleOCR reads accented letters and ñ. ocrs reads basic letters. Check names and numbers against the original.
+
+Keywords: read a photo, screenshot text, scanned PDF.
+
+[Take me there](cobalt://open/settings/ocr)
+
+### Estimate money and time saved
+
+Cobalt uses the tokens you saved to estimate time and money savings. You can adjust the estimates for the AIs you use.
+
+Where: Settings → Savings.
+
+1. Set Global price (USD / 1M tokens) and Reference speed (tokens / second).
+2. If you want, set Price per AI (optional).
+3. Click Save savings.
+
+Limits: The price can be zero. The speed must be greater than zero. The results are estimates.
+
+Keywords: money saved, dollars, cost by model.
+
+[Take me there](cobalt://open/settings/savings)
+
+### Change the profile or search model
+
+The profile adjusts Cobalt to suit your device. The search model helps find text with a similar meaning.
+
+Where: Settings → Hardware profile & engine.
+
+1. Choose Eco, Balanced, or Ultra. Check the engine, model, and download size.
+2. Click Save preferences or Install & Apply Engine.
+3. To run setup and detection again, use Open onboarding. To see the version, open About.
+
+Limits: Changing models when you have saved memories rebuilds the search index. English-only models require Pro Mode.
+
+Keywords: low memory, Eco profile, reinstall engine.
+
+[Take me there](cobalt://open/settings)
+
+### Set up the assistant's model
+
+The provider you select answers in Cobalt's chat.
+
+Where: Settings → Assistant.
+
+1. Click Add provider and choose Ollama (local), Claude (Anthropic), OpenAI, Gemini (Google), OpenAI-compatible, or Custom.
+2. Fill in Name, Server address (base URL), and API Key as needed.
+3. Use Save key & load models if it appears. Choose a Model or use Type another model….
+4. Click Save provider, Test connection, and Use this as needed.
+5. On the provider card, you can use Edit, API Key, or Delete.
+
+Limits: The model needs to support tools to search. Changing the address or protocol unlinks the key. A remote API key requires HTTPS.
+
+Keywords: set up chat, connect Ollama, OpenRouter.
+
+[Take me there](cobalt://open/settings/assistant)
+
+### Uninstall Cobalt
+
+Removes everything Cobalt installed on your computer: connections to your AIs, global instructions, session and git hooks, autostart, launcher and, if you want, your data.
+
+Where: Settings → Uninstall Cobalt.
+
+1. Click Uninstall Cobalt… and review the list of what will be removed.
+2. Choose what to do with your memories: save a copy and then delete everything (recommended), delete everything, or keep your data on this computer.
+3. Type UNINSTALL to confirm and press the red button. If you chose to save a copy, you first pick where to save the .cobalt-backup file.
+4. When it finishes you see what was removed and how to delete the program on your system. Click Close Cobalt.
+
+Limits: It cannot be undone. If the backup fails, nothing is deleted. The program itself is removed with your system's software manager (or by deleting the AppImage). The copy can be imported in Tools on another computer.
+
+Keywords: uninstall, delete everything, remove Cobalt, remove connections, start over.
+
+[Take me there](cobalt://open/settings)
+
+## Assistant/chat
+
+### Ask a question and open its sources
+
+The Assistant searches saved memories, files, and activity. It can cite what it finds.
+
+Where: top bar → Assistant → Chat.
+
+1. Open Assistant and click New conversation if you want.
+2. Before sending, choose the Scope if it appears.
+3. Type your question and click Send. You can use Stop.
+4. Click one of the Cited memories to find it on the map.
+5. You can also click Ask chat about this memory in the inspector.
+
+Limits: Chat requires an active provider. It uses the active branch and skips encrypted memories. Cobalt remembers your scope.
+
+Keywords: ask my notes, summarize a PDF, what did I save.
+
+### Reopen and manage conversations
+
+Open a saved conversation to pick up where you left off.
+
+Where: top bar → Assistant → Conversations.
+
+1. Open Conversations and choose a chat.
+2. Use Rename or Delete as needed.
+3. Use Full-screen mode to make the chat larger. Use Return to side panel to shrink it again.
+
+Limits: Deleting a chat removes its messages and actions. Saved groups are kept.
+
+Keywords: chat history, reopen a conversation, chat name.
+
+### Confirm changes and open saved groups
+
+Chat can prepare a folder move, an archive action, or a group of related memories for you.
+
+Where: Assistant → Chat → Waiting for your confirmation or Assistant → Groups.
+
+1. Ask for a group, ask to move a memory to another folder, or ask to archive a note.
+2. Read the card and click Confirm or Reject. After applying a change, you can use Undo.
+3. To open a group, go to Groups and click View in 3D.
+
+Limits: Chat cannot move or archive Nuclear Laws. Later changes may prevent Undo. You can still reject changes in Read-only mode.
+
+Keywords: save a collection, group memories, move through chat.
+
+## Folders
+
+### Create a folder from the sidebar
+
+A folder groups notes, documents, and memories on the same topic.
+
+Where: sidebar → Folders → New.
+
+1. Click New.
+2. Enter a Folder name. You can use Link a code folder on disk (optional).
+3. Click Create folder.
+
+Limits: If the name is already in use, use the existing folder. General stays available.
+
+Keywords: add a folder, organize notes, project without code.
+
+### Move a memory or several documents
+
+Use the folder picker to choose where Cobalt keeps your memories.
+
+Where: 3D Brain → Node Inspector or Library → Move to folder….
+
+1. Click Move to folder…. For multiple items, use Shift+click and Move selection to folder….
+2. Choose a destination or use New folder.
+3. Check what will move and click Move here.
+
+Limits: All saved passages from each document move together. Original files stay where they are.
+
+Keywords: reclassify, reassign, change folder.
+
+### Review memories without a project
+
+The Sin clasificar list holds memories an AI saved without a known project.
+
+Where: Tools → Folders & projects → Sin clasificar.
+
+1. Click Review & move.
+2. Select memories or use Select all.
+3. Click Choose folder…, then click Move (the button shows how many memories you selected).
+
+Limits: This list is separate from your projects. Move items to General if you want to share them across folders.
+
+Keywords: missing notes, no project, unclassified memories.
+
+[Take me there](cobalt://open/tools/projects)
+
+### Delete a folder
+
+When you delete a folder, you can move its contents elsewhere or remove them from the brain.
+
+Where: sidebar → Folders → Options for folder (followed by its name) → Delete folder….
+
+1. Click Delete folder….
+2. Choose Move its contents to… or Delete its contents too.
+3. If asked, type the exact folder name and confirm.
+4. To recover the folder, find its restore point in 3D Brain → Snapshots.
+
+Limits: Original files stay in place. A linked folder may reappear if an AI works in that location again.
+
+Keywords: delete a folder, keep notes, remove a project.
+
+## Proposals
+
+### Review, edit, and respond to proposals
+
+The inbox collects possible decisions, fixes, and preferences. You decide what to save.
+
+Where: top bar → Open proposals inbox, or Tools → Web AI Bridge → Open proposals inbox after finding proposals.
+
+1. Open Pending. Click Show more to see the Context.
+2. Use Edit to change the text and Done when you finish.
+3. Click Accept or Discard. You can also confirm Accept all or Discard all.
+4. Check Accepted and Discarded.
+
+Limits: Pending proposals expire after 30 days. Read-only blocks accepting and discarding. Check any notices about instructions.
+
+Keywords: approve a memory, pending proposal, find decisions.
+
+## Custom graphs
+
+### See a temporary graph from an answer
+
+Cobalt chat can show a temporary view to explain an answer about your memories.
+
+Where: Assistant → Chat and 3D Brain → Answer graph.
+
+1. Ask for a view, such as “Show this week's notes by folder and day in 2D.”
+2. Look through the groups and click a dot to inspect it.
+3. Click Back to the brain.
+
+Limits: This view is temporary and has no export option. It closes when you switch sections. The 2D view stays still.
+
+Keywords: visualize an answer, temporary table, sort by date.
+
+### Create, open, export, or remove a saved graph
+
+A saved graph remembers how you want to see your memories. It gathers them again each time you open it.
+
+Where: 3D Brain → 3D Layouts → My graphs.
+
+1. Ask the chat for a graph and say “save it in My graphs.” Without that request, the chat just shows the graph. For an external AI, turn on Create graphs and reconnect it.
+2. Give the topic, dates, and how to group the memories. You can ask for tables, timelines, focus views, rings, trees, comparisons, pairs, shapes, a solar system with each project as a planet, constellations, or any other picture you imagine (a city with one building per folder, a tree, a map…): the AI builds it from shapes filled with your memories.
+3. Open the graph in My graphs. Click Export to share it.
+4. Click Delete graph and confirm with Delete?.
+
+Limits: The export contains only the graph settings. Dates like “this week” update each time. Encrypted memories are skipped. A graph draws up to 20,000 dots and makes them smaller in crowded groups. The selector has no import option.
+
+Keywords: my graphs, save a view, graph by day.
+
+### Return to the original graph view
+
+If you move the camera while viewing an AI graph, you can restore the original view.
+
+Where: 3D Brain → Reset camera button (top right).
+
+1. Click Reset camera.
+2. The camera returns to the original view for that graph.
+3. Click Back to the brain to return to the usual brain view.
+
+Keywords: camera moved, recenter, reset view, lost the graph.
+
+[Take me there](cobalt://open/brain)
+
+## Help
+
+### Read the guide
+
+You can read this guide in Cobalt. Search for a topic or use a Take me there button to open its screen.
+
+Where: sidebar → Help.
+
+1. Open Help in the sidebar.
+2. Type in Search help… or choose a topic in Contents.
+3. Click Take me there to go straight to the screen.
+
+Keywords: manual, guide, instructions, how it works, tutorial.
+
+[Take me there](cobalt://open/help)
+
+### Ask the chat how to use Cobalt
+
+Cobalt chat can use this guide. Ask “How do I…?” or “Can I…?” for a direct answer, steps, and a Take me there button.
+
+Where: Help → Ask the chat, or the Assistant button.
+
+1. Open the chat.
+2. Ask in your own words, for example, “Can I change the app colors?”
+3. Click Take me there in the answer to open the screen.
+
+Keywords: ask a question, help, support, assistant, how do I.
+
+### Updates
+
+Cobalt checks for new versions when it opens. If one is available, a notice shows Update and Later.
+
+Where: notice in the bottom right. The switch is in Settings → About → Check for updates on startup.
+
+1. Click Update in the notice to open the download page for the new version.
+2. Click Later to dismiss the notice for that version.
+3. Under Settings → About, you can click Check now or turn off automatic checks.
+
+Limits: Cobalt only checks the latest published version number. It sends no information about you. One-click installation is planned.
+
+Keywords: update, new version, download.
+
+[Take me there](cobalt://open/settings)
+
+## Shortcuts
+
+### Save a quick note
+
+Use the small quick note window to save a short idea in Cobalt.
+
+Where: quick note window, opened with Alt+Space.
+
+1. While Cobalt is running, press Alt+Space.
+2. Write your note and choose a folder or General.
+3. Press Enter to save or Esc to close.
+
+Limits: Your system must allow the shortcut. Read-only blocks saving.
+
+Keywords: jot down an idea, reminder, save without opening the main window.
+
+### Use the keyboard to get around
+
+Shortcuts let you open panels and switch modes from the keyboard.
+
+Where: main Cobalt window and the global Read-Only Mode shortcut.
+
+1. Press Ctrl+B or ⌘B to toggle the sidebar.
+2. Press Ctrl+J or ⌘J to toggle Assistant. Enter sends the message, and Shift+Enter adds a line.
+3. Press Esc to exit full-screen mode or close Conversations or the chat.
+4. Press Ctrl+Shift+M or ⌘+Shift+M to toggle Read-only.
+
+Limits: The sidebar and assistant shortcuts are disabled while you type in a field.
+
+Keywords: keyboard, shortcut, open chat.
+
+## Privacy and data
+
+### Prevent changes with read-only mode
+
+This setting protects your memories while you and your AI assistants look them up.
+
+Where: Settings → General → Read-Only Mode or 3D Brain → Writable / Read-only.
+
+1. Turn on Read-Only Mode. Look for the Read-only indicator.
+2. To change permissions for one AI, use its Access setting under Connectors.
+3. Turn off Read-Only Mode when you want to edit or import again.
+
+Limits: Chat and its history stay available. Automatic capture can still show activity.
+
+Keywords: incognito, freeze changes, protect memories.
+
+[Take me there](cobalt://open/settings)
+
+### Encrypt a memory in the vault
+
+Encrypting a memory in the vault protects its text from your AI assistants.
+
+Where: 3D Brain → Node Inspector → Content.
+
+1. Click Encrypt. Use Initialize Vault Passphrase or Unlock Vault if prompted.
+2. Use Reveal plaintext or Hide plaintext to show or hide the text.
+3. Click Decrypt to remove the protection.
+
+Limits: Encryption covers the saved memory. The original file stays as it was. Portable backups skip vault memories.
+
+Keywords: password, private note, protect text.
+
+### Check what the chat provider receives
+
+Chat shows which memories were included in the information sent to the model.
+
+Where: Assistant → Chat → Sent to provider and Settings → Assistant.
+
+1. Check whether your provider is marked Local or Remote.
+2. In chat, open Sent to provider to see which memories were included.
+3. Use Ollama on your device to keep processing there.
+
+Limits: A remote provider can receive messages, history, rules, preferences, and selected passages. Vault content is excluded.
+
+Keywords: what leaves my device, cloud, chat privacy.
+
+### Exclude files and save a local copy
+
+Choose which files Cobalt can read and keep a portable copy of supported memories.
+
+Where: Tools → Importer → Ingestion report and Tools → Backup.
+
+1. Check Skipped files.
+2. Add your own exclusions to a .memoryignore file in the project or installation.
+3. Click Create backup and choose an encryption password if you want.
+
+Limits: Local data is in the .cobalt folder in your home folder. Original files are managed separately.
+
+Keywords: where my data is stored, exclude files, skip secrets.
+
+[Take me there](cobalt://open/tools/backup)
+
+## Can I…?
+
+**Can I delete everything one AI saved?**
+Yes. In Clean Brain → By origin, press Delete all on that AI. A restore point is saved first.
+
+**Can I see if there's a new version of Cobalt?**
+Yes. Cobalt checks when it opens and tells you if there's one. You can also click Check now in Settings → About.
+
+**Can I ask the chat how to do something in Cobalt?**
+Yes. It gives you steps and a Take me there button. You can also open Help.
+
+- **Can I save an idea without opening the main window?** Yes. Press **Alt+Space**, type your note, and press **Enter**.
+- **Can I make a folder for class notes?** Yes. Use **Folders → New** and leave the code folder unlinked.
+- **Can I make a memory available in all my folders?** Yes. Save or move it directly to **General**.
+- **Can I find something my AI saved without a project?** Yes. Look for **Sin clasificar** in **Tools → Folders & projects**.
+- **Can I move several notes at once?** Yes. Use **Shift+click** and **Move selection to folder…**.
+- **Can I move just one page of a PDF to another folder?** **Move to folder…** moves the whole document.
+- **Can I delete a folder and keep its contents?** Yes. Choose **Move its contents to…** when deleting it.
+- **Can I recover a folder I deleted?** Yes. Look for its restore point in **3D Brain → Snapshots**.
+- **Can I import a PDF or text notes?** Yes. Use **Tools → Importer** or drag them into the **3D Brain**.
+- **Can I read text from a photo or scanned PDF?** Yes. Install OCR and turn on **Extract text (OCR)** when importing.
+- **Can I import notes from Obsidian?** Yes. Choose **Markdown notes folder (.md)**.
+- **Can I import directly from Notion?** Not yet. Direct import is planned. You can use a Markdown export.
+- **Can I import from Evernote, Apple Notes, Google Keep, or OneNote?** Not yet. Imports for those apps are planned.
+- **Can I import highlights from Kindle, Zotero, or email?** Not yet. Imports for those sources are planned.
+- **Can I bring in exported chats from ChatGPT or Claude?** Yes. Choose the matching format in **Importer**.
+- **Can I paste a web chat to save its decisions?** Yes. Use **Web AI Bridge → Bring back**.
+- **Can I save pages with a browser extension?** Not yet. A browser extension is planned.
+- **Can I extract text from a screenshot with a shortcut?** Not yet. It's planned. You can import a screenshot you already have.
+- **Can I pause an import?** Yes, when the job shows **Pause** in **Import activity**.
+- **Can I cancel an import and keep what's already saved?** Yes. Click **Cancel**. Cobalt keeps what it already saved.
+- **Can I keep a folder up to date?** Yes. Link it to a project and turn on **Watch this project**.
+- **Can I stop Cobalt from reading certain files?** Yes. Add exclusions to **.memoryignore**.
+- **Can I see what page or line a passage came from?** Yes, when the Node Inspector or Library shows the location.
+- **Can I relink a file I moved?** Yes. Use **Relink file**.
+- **Can I save a template for other projects?** Yes. Use **Library → Add file** or **Mark Reusable** in the Node Inspector.
+- **Can I take a template out of the Library and keep the note?** Yes. Click **Retire**.
+- **Can I pin a rule for my AI assistants?** Yes. Turn on **Nuclear Law** in **Node Inspector → Governance**.
+- **Can I hide a memory and get it back later?** Yes. Use **Archive**, then **Restore memory**.
+- **Can I delete all memories from one source with one button?** Not yet. Deleting by source is planned.
+- **Can I see which AI read a memory?** Yes. Check **AI tools using this memory** in the Node Inspector.
+- **Can I replay an AI search on the map?** Yes. Use **Replay in 3D** in **Request History**.
+- **Can I see how much money I saved?** Yes, as an estimate. Set your prices in **Settings → Savings**.
+- **Can I see which model my external AI used in Statistics?** Statistics only shows the name of the AI app.
+- **Can I connect several AI assistants to the same memory?** Yes. Turn on the supported assistants in **Connectors**.
+- **Can I let an AI read my memories without changing them?** Yes. Choose **Read only** under its **Access** setting.
+- **Can I use an AI I only have in my browser?** Yes. Copy information to and from it with **Web AI Bridge**.
+- **Can I pick up where I left off with another AI?** Yes. Ask a connected AI to save a handoff. Ask the next AI to resume it in the same project. A handoff is temporary.
+- **Can I review suggestions before they are saved?** Yes. In **Proposals**, you approve what gets saved.
+- **Can I recover a pending proposal after a month?** Pending proposals expire after 30 days.
+- **Can I chat with my notes without sending them over the internet?** Yes. Set up Ollama on your device.
+- **Can I use OpenRouter or an OpenAI-compatible server?** Yes. Set its address and model in **Settings → Assistant**.
+- **Can I switch providers and keep my conversations?** Yes. Select the new provider with **Use this**. It will answer your next messages.
+- **Can I ask chat to move a note to another folder?** Yes. Review the card and click **Confirm**.
+- **Can I ask chat to edit or tag a memory?** Not yet. Those actions are planned. You can edit the text and category in the Node Inspector.
+- **Can I speak to the assistant or hear its replies aloud?** Not yet. Voice mode is planned.
+- **Can I group notes on a topic and open them again later?** Yes. Ask for a group and confirm it. Then use **Groups → View in 3D**.
+- **Can I create memory profiles for people in my family?** Not yet. Profiles for different people are planned.
+- **Can I make flashcards or quizzes, or review at spaced intervals?** Not yet. Those features are planned for study mode.
+- **Can I export flashcards to Anki?** Not yet. It's planned for advanced study features.
+- **Can I turn on study, meeting, or journal tools?** Not yet. Those tools and profiles are planned.
+- **Can I stop the brain from spinning?** Yes. Use **Pause rotation** or turn on **Reduced motion**. It also stops on its own after 3 minutes without use and resumes when you move the mouse.
+- **Can I save a graph of my projects by day?** Yes. Ask chat to save the graph and open it in **My graphs**.
+- **Can I import a graph file from the selector?** Not yet. **My graphs** lets you open, export, and delete saved graphs.
+- **Can I share a theme with someone else?** Yes. Click **Export** in **My themes** and share the file.
+- **Can I publish my theme in the community catalog?** Not yet. Publishing is planned.
+- **Can I protect a note so my AI assistants can't read it?** Yes. Click **Encrypt** in **Node Inspector → Content**.
+- **Can I move encrypted notes and checkpoints to another device?** Not yet. Portable backups skip both. Support for moving them is planned.
+- **Can I protect a portable backup with a password?** Yes. Use **Tools → Backup** and enter a password for the file.
+- **Can I put a password on a capsule?** Not yet. Use **Backup** if you need a password-protected copy.
+- **Can I add sign-in details for a remote Qdrant or a Chroma server that requires them?** Not yet. It's planned.
+- **Can I install any search engine or model as an add-on?** Not yet. Add-ons and custom models are planned.
+- **Can I use Cobalt on a phone or sync it across my devices?** Not yet. A mobile app and encrypted sync are long-term plans.
+- **Can I share a live brain with my team?** Not yet. Shared brains are a long-term plan.
+- **Can I get signed automatic updates?** Not yet. It's planned.
+- **Can I uninstall Cobalt, its connections, and all its data from Settings?** Yes. Use **Settings → Uninstall Cobalt**; you can save a copy of your memories first.

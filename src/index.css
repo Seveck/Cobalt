@@ -1,0 +1,467 @@
+@import "tailwindcss";
+
+@theme {
+  /* Obsidian canvas & stepped architectural surfaces */
+  --color-void: #0b0c0e;
+  --color-sidebar: #111317;
+  --color-surface: #111317;
+  --color-surface-2: #171a21;
+  --color-surface-3: #1f232c;
+
+  /* Warm off-white ("bone") archival ink scale */
+  --color-bone: #ece9e1;
+  --color-bone-muted: #a4a096;
+  --color-bone-subtle: #6f6c65;
+
+  /* Structural hairline rules */
+  --color-rule: #23262f;
+  --color-rule-strong: #363c4a;
+
+  /* Mineral Cobalt pigment + dark-canvas legibility tokens */
+  --color-cobalt: #0047ab;
+  --color-cobalt-bright: #1c5ed6;
+  --color-cobalt-ink: #79a8ff;
+  --color-cobalt-wash: #0f1c35;
+  --color-cobalt-rule: #254d99;
+  --color-on-accent: #ffffff;
+
+  /* Single restrained accent: warm ochre / brass */
+  --color-ochre: #d4a359;
+  --color-ochre-wash: #231c10;
+  --color-ochre-rule: #664c22;
+
+  /* Semantic status colors */
+  --color-verdigris: #34b37e;
+  --color-verdigris-wash: #0e221a;
+  --color-verdigris-rule: #1f5c42;
+  --color-cinnabar: #e05252;
+  --color-cinnabar-wash: #261214;
+  --color-cinnabar-rule: #6e2729;
+
+  /* Bright live-activity pulse colors */
+  --color-pulse-read: #60a5fa;
+  --color-pulse-reuse: #a78bfa;
+  --color-pulse-write: #34d399;
+  --color-pulse-update: #fbbf24;
+  --color-pulse-blocked: #f87171;
+
+  /* Typography pairing (Geist + Geist Mono, bundled locally via @fontsource) */
+  --font-display: "Geist Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Geist Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --cobalt-font-scale: 100%;
+  --cobalt-radius: 2px;
+  --cobalt-radius-sm: 1px;
+  --cobalt-density: 1;
+  --cobalt-shadow-elevated: 0 14px 36px rgba(0, 0, 0, 0.78);
+
+  /* Default obsidian heatmap scale (overridden dynamically when a whole-app theme is active) */
+  --heatmap-0-fill: #171a21;
+  --heatmap-0-border: #23262f;
+  --heatmap-1-fill: #132a54;
+  --heatmap-1-border: #1d3d78;
+  --heatmap-2-fill: #0d47a1;
+  --heatmap-2-border: #1d5ec4;
+  --heatmap-3-fill: #2563eb;
+  --heatmap-3-border: #447ef5;
+  --heatmap-4-fill: #79a8ff;
+  --heatmap-4-border: #9ec0ff;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-void);
+    color: var(--color-bone);
+    font-size: var(--cobalt-font-scale, 100%);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-void);
+    color: var(--color-bone);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body.quicknote {
+    background-color: transparent;
+  }
+
+  /* Prevent WebKitGTK / GTK light-theme widget chrome from bleeding onto controls */
+  button,
+  input,
+  textarea,
+  select {
+    font-family: inherit;
+    color: inherit;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  button {
+    background-color: transparent;
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  /* Crisp cross-platform styling for range & color controls under appearance: none */
+  input[type="range"] {
+    height: 6px;
+    border-radius: 999px;
+    background-color: var(--color-surface-3);
+    border: 1px solid var(--color-rule);
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background-color: var(--color-cobalt);
+    border: 2px solid var(--color-surface);
+    box-shadow: 0 0 0 1px var(--color-cobalt-rule);
+    cursor: pointer;
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background-color: var(--color-cobalt);
+    border: 2px solid var(--color-surface);
+    box-shadow: 0 0 0 1px var(--color-cobalt-rule);
+    cursor: pointer;
+  }
+
+  input[type="color"] {
+    padding: 0;
+    cursor: pointer;
+  }
+
+  input[type="color"]::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+
+  input[type="color"]::-webkit-color-swatch {
+    border: none;
+    border-radius: 1px;
+  }
+
+  input[type="color"]::-moz-color-swatch {
+    border: none;
+    border-radius: 1px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-rule-strong) var(--color-void);
+  }
+
+  ::selection {
+    background-color: var(--color-cobalt);
+    color: var(--color-on-accent);
+  }
+}
+
+/* Whole-app theme dynamic corner radii (cobalt-minimal keeps exact 2px / 1px defaults) */
+:root[data-theme-ui="true"] .rounded-\[2px\] {
+  border-radius: var(--cobalt-radius, 2px);
+}
+
+:root[data-theme-ui="true"] .rounded-\[1px\] {
+  border-radius: var(--cobalt-radius-sm, 1px);
+}
+
+/* Ensure crisp text contrast on solid accent & destructive fills in light themes */
+:root[data-theme-mode="light"] .bg-cobalt.text-bone,
+:root[data-theme-mode="light"] .bg-cinnabar.text-bone,
+:root[data-theme-mode="light"] .hover\:bg-cobalt.hover\:text-bone:hover,
+:root[data-theme-mode="light"] .hover\:bg-cinnabar.hover\:text-bone:hover {
+  color: var(--color-on-accent, #ffffff);
+}
+
+/* Smooth ~300 ms color/background crossfade on theme switches (no layout/geometry transitions) */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme-transition="true"]:not([data-reduced-motion="true"]),
+  :root[data-theme-transition="true"]:not([data-reduced-motion="true"]) *,
+  :root[data-theme-transition="true"]:not([data-reduced-motion="true"]) *::before,
+  :root[data-theme-transition="true"]:not([data-reduced-motion="true"]) *::after {
+    transition-property: background-color, border-color, color, fill, stroke, outline-color, box-shadow !important;
+    transition-duration: 300ms !important;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+}
+
+/* Respect app-level & OS reduced motion preferences across CSS transitions & animations */
+:root[data-reduced-motion="true"] *,
+:root[data-reduced-motion="true"] *::before,
+:root[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.cobalt-grid-bg {
+  background-color: var(--color-void);
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in oklch, var(--color-bone) 4%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklch, var(--color-bone) 4%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 32px 32px;
+}
+
+/* Soft GPU-composited enter animations (transform & opacity only, zero layout thrash) */
+@keyframes cobalt-view-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cobalt-view-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cobalt-drawer-enter-right {
+  from {
+    opacity: 0;
+    transform: translate3d(20px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cobalt-panel-enter-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cobalt-panel-enter-down {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cobalt-modal-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes cobalt-stagger-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cobalt-skeleton-shimmer {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+.cobalt-view-enter {
+  animation: cobalt-view-enter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.cobalt-view-fade {
+  animation: cobalt-view-fade 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.cobalt-drawer-enter-right {
+  animation: cobalt-drawer-enter-right 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.cobalt-panel-enter-up {
+  animation: cobalt-panel-enter-up 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.cobalt-panel-enter-down {
+  animation: cobalt-panel-enter-down 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.cobalt-modal-enter {
+  animation: cobalt-modal-enter 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.cobalt-stagger-item {
+  animation: cobalt-stagger-enter 210ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--cobalt-stagger-delay, 0ms);
+}
+
+/* Skeleton shimmer using composited pseudo-element transform (no background-position repaints) */
+.cobalt-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-surface-2);
+}
+
+.cobalt-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translate3d(-100%, 0, 0);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in oklch, var(--color-bone) 9%, transparent) 50%,
+    transparent 100%
+  );
+  animation: cobalt-skeleton-shimmer 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
+:root[data-reduced-motion="true"] .cobalt-skeleton::after {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cobalt-skeleton::after {
+    display: none;
+  }
+}
+
+@keyframes cobalt-welcome-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes cobalt-synaptic-enter {
+  0% {
+    opacity: 0.35;
+    transform: translate3d(-10px, 12px, 0) scale(0.985);
+    box-shadow:
+      0 0 0 1px var(--synaptic-glow, #60a5fa),
+      0 0 28px var(--synaptic-glow-soft, rgba(96, 165, 250, 0.55)),
+      var(--cobalt-shadow-elevated);
+  }
+  28% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    box-shadow:
+      0 0 0 1px var(--synaptic-glow, #60a5fa),
+      0 0 26px var(--synaptic-glow-soft, rgba(96, 165, 250, 0.45)),
+      var(--cobalt-shadow-elevated);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    box-shadow: var(--cobalt-shadow-elevated);
+  }
+}
+
+.cobalt-synaptic-card-enter {
+  animation: cobalt-synaptic-enter 1.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cobalt-heatmap-col-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.76);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.cobalt-heatmap-col {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cobalt-heatmap-col-enter 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--cobalt-col-delay, 0ms);
+}
+
+/* Smooth eased height disclosure for collapsible chat metadata lists */
+.cobalt-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cobalt-collapse[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.cobalt-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+}

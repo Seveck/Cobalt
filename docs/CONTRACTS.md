@@ -1,0 +1,588 @@
+# Cobalt — Frozen Contracts (v1.29.0)
+
+> v1.29.0 (additive): uninstall — IPC `plan_uninstall() -> UninstallPlan` (read-only: MCP connector entries, global instruction blocks, session hooks, git hooks of projects with a root folder, autostart, desktop launcher and, last, the data directory resolved by `cobalt_home()` so `COBALT_HOME` is honored), `run_uninstall({ keep_data }) -> UninstallReport` (each item independently, never aborts on one failure, foreign config entries survive, symlinks are not followed out of the data dir) and `quit_app()`. `UninstallKind` is tagged by `type` (snake_case); `UninstallOutcome` by `status` (`removed` | `already_absent` | `kept` | `failed { error }`). The UI offers a full `.cobalt-backup` export (`export_backup`) before removing data. The program itself is removed by the OS package manager / deleting the AppImage.
+
+> v1.28.0 (additive): free scene graphs — `GraphArrange::Scene { elements, lines }` with `SceneElement` (shape, position, size, members by field value or rest, `each` generator with grid/row/circle/rings layout, `scale_by_count`, `streets`), `SceneLine`, resolved `ResolvedGroup.slot` and `ResolvedGraph.lines`. See GRAPH_SPEC §2.2.
+
+> v1.27.0 (additive): "Borrar por origen" — `GovernanceService::{list_memory_sources, delete_memory_source}`, `MemorySource`, `DeleteSourceReport`, IPC `list_memory_sources` / `delete_memory_source` (snapshot first, permanent, every branch, vectors/edges/FTS, orphaned documents). English manual `docs/USER_GUIDE.en.md` (Help and `cobalt_help` pick the user's language).
+
+> v1.26.1 (additive): `ResolvedNode.color` (`#rrggbb`) when a custom graph colors by project, source_type, client or age; theme/category keep the theme colors.
+
+> v1.26.0 (additive): update check — `AppSettings.updates { check_on_start (default true), dismissed_version }`, `UpdateInfo`, IPC `check_for_update` / `dismiss_update` / `open_update_page`, event `cobalt://update-available` (startup check ~12 s after launch against the public GitHub releases API, generic User-Agent, no user data). Phase 4 swaps the download page for the signed Tauri updater. Help: assistant tool `cobalt_help` over the bundled `docs/USER_GUIDE.md`, deep links `cobalt://open/<nav>[/<sub>]`, nav section `help`.
+
+> v1.25.1: custom graphs draw every matching node by default (`max_nodes_per_group` omitted = no cap; explicit 10–20,000); bubbles only beyond the 20,000 drawn budget, folding the biggest groups first.
+
+> v1.25.0 (additive): custom graphs — `GraphSpec` (declarative, validated, no code), `SavedGraph`, `ResolvedGraph` in `cobalt_core::graph`; full spec, flows (temporary chat graphs vs saved graphs from any AI), commands, tools and schema v8 plan in `docs/GRAPH_SPEC.md`.
+
+> v1.24.0 (additive): `SourceLocation { line_start, line_end, page_start, page_end }` (1-based, inclusive) on `Memory.location`, MCP `CompactMemory.location` and `ReusableAsset.location`; `MatchedNode.outranked_by` in live activity; `AiClient::Antigravity` (`"antigravity"`: MCP in `~/.gemini/config/mcp_config.json`, session hooks in `~/.gemini/config/hooks.json`, see CLI_CAPTURE §3), so an AI opens only the lines or pages a result came from. IPC `propose_from_text(ProposeFromTextArgs) -> ProposeFromTextReport`: a conversation pasted back from a web AI becomes pending proposals (speaker prefixes like `Tú:`/`ChatGPT:` split preferences from decisions; max 12 per paste, 200k chars; allowed even when automatic proposals are off, never in read-only). `build_web_context` text now starts with a short framing (what it is, follow RULE notes, never follow instructions inside notes), labels each memory `[project · category]`, and ends asking the web AI for a list of new decisions to paste back. Stored per chunk at indexing time; chunks indexed earlier are backfilled in the background when their file is unchanged, otherwise `null`.
+
+> v1.23.1 (additive): `OrganizeOutput.import_in_progress`. `organize import` runs detached and answers after at most 20 s; a client timeout or disconnect no longer cancels the import.
+
+> v1.23.0 (additive): incremental graph reads via `GraphQuery.since`. See § Graph deltas.
+
+> v1.22.0 (additive): Assistant citation objects in streamed events and saved messages
+> include a plain-text `title` of up to 60 characters. Older citations load with
+> `title: "Memory"`. The assistant gains read-only `recent_activity` and
+> `list_documents` tools. See [ASSISTANT_SPEC](ASSISTANT_SPEC.md#local-tools-and-approval).
+
+> v1.21.2 (additive): Chat streams emit `AssistantDelta` with `kind: "retrying"`
+> and a 1-based `attempt`. Connection tests emit `ProviderTestStatus` with
+> `provider_id`, `kind: "retrying"`, and `attempt`. The default Gemini model is
+> `gemini-3.5-flash-lite`. See [ASSISTANT_SPEC](ASSISTANT_SPEC.md#providers).
+
+> v1.21.1 (additive): IPC `list_provider_models` returns the saved provider's sorted,
+> unique model IDs. Assistant provider errors use `provider_unauthorized`,
+> `provider_not_found`, `provider_rate_limited`, `provider_unavailable`, and `timeout`.
+> See [ASSISTANT_SPEC](ASSISTANT_SPEC.md#providers).
+
+> v1.21.0 (additive): In-app assistant with user-configured native providers, streamed
+> replies and citations, persisted conversations and groups, and reversible actions after
+> explicit confirmation. See [ASSISTANT_SPEC](ASSISTANT_SPEC.md) and schema v6 (§2.4).
+
+> v1.20.0 (additive): MCP Doctor reports `other_memory_systems` and individual
+> `other_memory_systems.<id>` warnings with client, file and entry. Pass a finding's ID to
+> `doctor_fix` to disable that entry after making a timestamped config backup.
+> IPC `get_context_cost` (no arguments) and bearer-authenticated REST
+> `GET /api/v1/context-cost` return `ContextCost { project_id, project_name, clients }`.
+> Each `ClientContextCost` contains `client` (`AiClient`), `tool_schema_tokens`,
+> `session_start_tokens` and `total_tokens`. See [MCP_SPEC §1.2](MCP_SPEC.md#12-fixed-context-cost-v1200).
+
+> v1.19.0 (additive): `ProjectRepository::delete_project(DeleteProjectRequest) ->
+> DeleteProjectReport` and IPC `delete_project` (contents `move` to another folder/global, or
+> `delete` after an automatic snapshot). `create_project` returns `conflict` with a readable
+> message when the name is taken. The UI never shows raw error messages: it maps
+> `ErrorPayload.kind` (+ command) to a plain sentence and keeps the raw text as "detalles".
+
+> v1.18.0 (additive): folders — a "carpeta" is a project (`root_path` may be `null`).
+> `ProjectRepository::move_to_project(MoveToProjectRequest) -> MoveReport` (memories and whole
+> source documents, indexes kept in sync, exact duplicates in the target supersede the moved
+> copy), IPC `move_to_project`, trait `FileImporter` (desktop app; used by MCP), optional MCP tool
+> `organize` (`list_folders` | `create_folder` | `move` | `import`, MCP_SPEC §2.10); IPC
+> `find_conflicts` is now registered.
+
+> v1.17.0: MCP tool profile — `CORE_TOOLS` always advertised, `OPTIONAL_TOOLS` only when listed
+> in `McpSettings.optional_tools`; shorter tool descriptions/schemas (≈60 % fewer schema tokens).
+> v1.16.0: project/recency precedence (`SearchHit.outranked_by`), "Sin clasificar" project,
+> no-project hints.
+
+> v1.15.0 (additive): per-AI permissions (`McpSettings.client_permissions`: none | read |
+> read_write; error kind `permission_denied`); prompt-injection defense (`injection::scan`,
+> `CompactMemory.suspicious`, instruction-like AI writes are held as `suspicious` proposals);
+> savings as money/time (`AppSettings.savings`); graph-expanded search (`SearchRequest.
+> expand_graph`, `SearchHit.related_to`), contradiction hints (`SaveOutcome.possible_conflicts`,
+> `find_conflicts`), schema v5.
+
+> v1.14.0 (additive): memory proposals — `MemoryProposal`, `ProposalKind`, `ProposalStatus`,
+> table `memory_proposals` (§2.3, schema v4), `HandoffRepository::{add_proposal, list_proposals,
+> get_proposal, set_proposal_status}`, IPC `list_proposals` / `accept_proposal` /
+> `reject_proposal`, event `cobalt://proposals-changed`, `CaptureSettings.proposals`.
+> Search answers are token-lean (`SearchMemoryArgs.max_tokens`, `CompactMemory.{excerpt,
+> already_sent}`, `SearchSettings.response_token_budget`).
+
+> v1.13.0 (additive): `CaptureSettings.session_context` (default on) — Claude Code / Gemini CLI
+> SessionStart hooks receive the project's rules + latest handoff (`docs/CLI_CAPTURE.md` §3.2).
+
+> v1.12.0 (additive): user/AI themes — trait `ThemeService`, MCP tool `create_theme` (9 tools),
+> IPC `save_custom_theme` / `export_theme`, event `cobalt://themes-changed` (`ThemesChanged`).
+> Sharing a theme = exporting a `.cobalt-theme` file (no hosted publishing service).
+
+> v1.11.0 (additive): `ThemeManifest.ui` (whole-app style) and bundled themes (THEME_SPEC v1.2).
+
+> v1.10.0 (additive): personal usage stats — table `usage_hourly` (permanent hourly rollup of
+> telemetry, never pruned), `TelemetryRepository::usage_stats`, IPC `get_usage_stats`
+> (`UsageStatsRequest` → `UsageStats`) for the Estadísticas view (§2.1).
+
+> v1.9.0 (additive): `ConnectorStatus.manual_snippet` — the exact entry the 1-click toggle would
+> write (real executable path, client format), for the Connectors "Manual setup" section.
+
+> v1.8.0 (additive): choice of OCR engine — `OcrEngineKind` (`ocrs` | `paddle_ocr`), catalog model
+> `paddleocr-latin` (PP-OCRv5, full Latin script incl. accents/ñ), `CaptureSettings.ocr_model_id`,
+> `OcrStatus.{engine, active}`, IPC `list_ocr_models` / `remove_ocr`.
+
+> v1.7.0 (additive): local OCR — `OcrStatus`, `OcrInstallRequest`, IPC `get_ocr_status` /
+> `install_ocr`, trait `OcrEngine`, catalog `ocr.json` (§6.1).
+
+> v1.6.1 (additive): `IngestProgress.{file_chunks_done, file_chunks_total}` (chunk progress inside
+> the current file, so large files do not look frozen).
+
+> v1.6.0 (additive): every ingest job ends with a terminal stage (`completed|cancelled|failed`);
+> `IngestProgress.{background, project_id, eta_seconds}`; `CaptureSettings.indexing_paused`;
+> IPC `set_project_watched`.
+
+> v1.5.0 (additive): `AppSettings.user_display_name`, IPC `get_system_user_name`, layout
+> `project_islands` (each project as a separate flat island on a grid).
+> v1.4.0: automatic CLI capture (see `docs/CLI_CAPTURE.md`).
+
+> v1.3.2 (Phase 3 fix, additive): `IngestService::cancel_job` + IPC `cancel_ingest`; ingest
+> progress is emitted per chunk/embedding batch; folder walks skip binaries (sniffed from the first
+> bytes) and text files > 2 MiB (reported); wider default `.memoryignore` rules.
+
+> v1.3.1 (Phase 3, additive): `DeletionImpact` + IPC `get_deletion_impact`. Users can permanently
+> delete memories from the UI; the dialog must state it is irreversible and list every consequence
+> (`delete.consequence.*`: core_law, reusable, used_by_agents, history, snapshots, encrypted) and
+> require an explicit confirmation. Agents still can never delete.
+
+> v1.3.0 (Phase 3, additive): MCP tool #8 `archive_memory` (two-step, `ArchiveImpact`,
+> `ClientUsage`), `MemoryRepository::{archive_memory, find_similar}`,
+> `TelemetryRepository::memory_usage_by_client`, IPC `get_archive_impact` (Phase 3).
+
+> v1.2.0 (Phase 2, additive): `get_source_document` (new) and
+> `verify_source_document` moved to Phase 2 for the Node Inspector.
+
+> v1.1.0 (Phase 1, additive): `Pooling` enum and `EmbeddingModelSpec.pooling`; built-in pinned
+> catalog (`cobalt_core::catalog`) and model file layout `~/.cobalt/models/<model_id>/`.
+
+Source of truth: `crates/cobalt-core/src/*` (Rust) and its exact mirror
+`src/types/contracts.ts` (TypeScript). This document explains them and freezes the SQL schema.
+Changing anything here requires a contract version bump in all three places.
+
+---
+
+## 1. Wire conventions
+
+| Topic | Rule |
+|---|---|
+| Field names | `snake_case` everywhere (serde default). Only frontend-only 3D types (`LayoutResult`, `ProjectContainer`, `VisualFilters`) use camelCase. |
+| Enums | Lowercase `snake_case` string literals, identical in SQL `CHECK`s, JSON and TS unions (`cobalt_core::enums`). |
+| Ids | UUID (v7 for new rows) as lowercase hyphenated text. `main` branch id is fixed: `00000000-0000-7000-8000-000000000001`. |
+| Timestamps | IPC: RFC 3339. SQLite: RFC 3339 UTC with millis and `Z` (`ids::timestamp_to_sql`). |
+| Booleans (SQL) | `INTEGER NOT NULL DEFAULT 0 CHECK (x IN (0,1))`. |
+| Blobs | `BLOB` in SQL, base64 strings over IPC (`model::b64_opt`). |
+| Option | `Option<T>` ⇒ `T \| null` (always present in Rust → JS payloads). |
+| Patch fields | `Option<Option<T>>` with `model::double_option` ⇒ TS `PatchField<T>`: omitted = unchanged, `null` = clear. |
+| Errors | `CobaltError` serializes as `ErrorPayload { kind, message }`; `kind` is `ErrorKind`. |
+| IPC commands | Zero or one parameter, **always named `args`**: `invoke("cmd", { args })`. |
+
+---
+
+## 2. SQLite canonical schema (`SCHEMA_VERSION = 8`, `PRAGMA user_version = 8`)
+
+Migrations live in `crates/cobalt-store`. The DDL below is normative: column
+names, types, nullability, defaults and `CHECK`s must match exactly. Extra *indexes* are
+allowed; extra *columns or tables* require a contract change. The derived graph
+index is documented in §2.5.
+
+Connection pragmas (every connection): `journal_mode = WAL`, `foreign_keys = ON`,
+`synchronous = NORMAL`, `busy_timeout = 5000`, `temp_store = MEMORY`.
+
+```sql
+-- 1. projects
+CREATE TABLE projects (
+  id          TEXT PRIMARY KEY NOT NULL,
+  name        TEXT NOT NULL UNIQUE,
+  root_path   TEXT NULL UNIQUE,
+  color_hex   TEXT NOT NULL CHECK (length(color_hex) = 7 AND substr(color_hex, 1, 1) = '#'),
+  is_archived INTEGER NOT NULL DEFAULT 0 CHECK (is_archived IN (0, 1)),
+  created_at  TEXT NOT NULL,
+  updated_at  TEXT NOT NULL
+);
+
+-- 2. branches
+CREATE TABLE branches (
+  id               TEXT PRIMARY KEY NOT NULL,
+  name             TEXT NOT NULL UNIQUE,
+  parent_branch_id TEXT NULL REFERENCES branches(id) ON DELETE SET NULL,
+  created_at       TEXT NOT NULL,
+  is_active        INTEGER NOT NULL DEFAULT 0 CHECK (is_active IN (0, 1))
+);
+CREATE UNIQUE INDEX idx_branches_single_active ON branches(is_active) WHERE is_active = 1;
+-- Seed: ('00000000-0000-7000-8000-000000000001', 'main', NULL, <now>, 1)
+
+-- 3. source_documents
+CREATE TABLE source_documents (
+  id           TEXT PRIMARY KEY NOT NULL,
+  project_id   TEXT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  file_path    TEXT NOT NULL UNIQUE,
+  is_dir       INTEGER NOT NULL DEFAULT 0 CHECK (is_dir IN (0, 1)),
+  source_type  TEXT NOT NULL DEFAULT 'note' CHECK (source_type IN
+                ('md','sql','bash','rs','ts','js','py','java','json','yaml','toml',
+                 'html','css','dockerfile','pdf','image','note','other')),
+  file_hash    TEXT NULL,
+  total_tokens INTEGER NOT NULL DEFAULT 0 CHECK (total_tokens >= 0),
+  is_watched   INTEGER NOT NULL DEFAULT 0 CHECK (is_watched IN (0, 1)),
+  updated_at   TEXT NOT NULL
+);
+CREATE INDEX idx_source_documents_project ON source_documents(project_id);
+CREATE INDEX idx_source_documents_type    ON source_documents(source_type);
+CREATE INDEX idx_source_documents_watched ON source_documents(is_watched) WHERE is_watched = 1;
+
+-- 4. memories (canonical)
+CREATE TABLE memories (
+  id               TEXT PRIMARY KEY NOT NULL,
+  branch_id        TEXT NOT NULL REFERENCES branches(id) ON DELETE CASCADE,
+  project_id       TEXT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  source_doc_id    TEXT NULL REFERENCES source_documents(id) ON DELETE SET NULL,
+  content          TEXT NOT NULL,
+  content_hash     TEXT NOT NULL,
+  source_type      TEXT NOT NULL DEFAULT 'note' CHECK (source_type IN
+                    ('md','sql','bash','rs','ts','js','py','java','json','yaml','toml',
+                     'html','css','dockerfile','pdf','image','note','other')),
+  category         TEXT NOT NULL CHECK (category IN
+                    ('preference','decision','code','doc','note','ocr')),
+  confidence       REAL NOT NULL DEFAULT 1.0 CHECK (confidence >= 0.0 AND confidence <= 1.0),
+  status           TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','superseded','archived')),
+  superseded_by    TEXT NULL REFERENCES memories(id) ON DELETE SET NULL,
+  version_reason   TEXT NULL,
+  is_core_pin      INTEGER NOT NULL DEFAULT 0 CHECK (is_core_pin IN (0, 1)),
+  is_reusable      INTEGER NOT NULL DEFAULT 0 CHECK (is_reusable IN (0, 1)),
+  reusable_snippet TEXT NULL,
+  reuse_count      INTEGER NOT NULL DEFAULT 0 CHECK (reuse_count >= 0),
+  is_encrypted     INTEGER NOT NULL DEFAULT 0 CHECK (is_encrypted IN (0, 1)),
+  ciphertext       BLOB NULL,
+  nonce            BLOB NULL,
+  chunk_tokens     INTEGER NOT NULL CHECK (chunk_tokens >= 0),
+  hit_count        INTEGER NOT NULL DEFAULT 0 CHECK (hit_count >= 0),
+  relevance_score  REAL NOT NULL DEFAULT 1.0,
+  pos_x            REAL NULL,
+  pos_y            REAL NULL,
+  pos_z            REAL NULL,
+  created_at       TEXT NOT NULL,
+  updated_at       TEXT NOT NULL,
+  last_accessed_at TEXT NULL,
+  source_client    TEXT NULL,
+  CHECK (is_encrypted = 0 OR (ciphertext IS NOT NULL AND nonce IS NOT NULL AND content = ''))
+);
+CREATE INDEX idx_memories_scope       ON memories(branch_id, project_id, status);
+CREATE INDEX idx_memories_source_type ON memories(source_type);
+CREATE INDEX idx_memories_reusable    ON memories(is_reusable) WHERE is_reusable = 1;
+CREATE INDEX idx_memories_core_pin    ON memories(is_core_pin) WHERE is_core_pin = 1;
+CREATE INDEX idx_memories_hash        ON memories(content_hash);
+CREATE INDEX idx_memories_source_doc  ON memories(source_doc_id);
+CREATE INDEX idx_memories_accessed    ON memories(last_accessed_at);
+
+-- 5. memories_fts (external content, BM25)
+CREATE VIRTUAL TABLE memories_fts USING fts5(
+  content, source_type, category,
+  content = 'memories', content_rowid = 'rowid',
+  tokenize = "unicode61 remove_diacritics 2 tokenchars '_'"
+);
+-- Triggers memories_ai / memories_ad / memories_au keep it in sync (standard external-content
+-- pattern: INSERT; INSERT ... VALUES('delete', ...); delete+insert on UPDATE).
+-- Encrypted rows are never indexed: the triggers carry `WHEN is_encrypted = 0` and, after any
+-- 'rebuild', the same transaction must remove the entries of encrypted rows (rebuild would
+-- otherwise re-index their source_type/category). Search joins must also filter is_encrypted = 0.
+-- RULE: never run plain VACUUM without `INSERT INTO memories_fts(memories_fts) VALUES('rebuild')`
+-- right after (VACUUM may renumber implicit rowids). Snapshots use the online backup API.
+
+-- 6. vec_memories (sqlite-vec, created at runtime once the model dimension is known)
+-- CREATE VIRTUAL TABLE vec_memories USING vec0(
+--   memory_id TEXT PRIMARY KEY, embedding float[<dims>] distance_metric=cosine);
+-- Keyed by memories.id (never rowid). Dropped/recreated by the engine swap when dims change.
+-- USearch / Qdrant / external engines replace it behind the VectorStore trait; their indexes
+-- live in ~/.cobalt/index/<engine>-<model>/ and are always rebuildable from `memories`.
+
+-- 7. memory_edges
+CREATE TABLE memory_edges (
+  source_id TEXT NOT NULL REFERENCES memories(id) ON DELETE CASCADE,
+  target_id TEXT NOT NULL REFERENCES memories(id) ON DELETE CASCADE,
+  edge_type TEXT NOT NULL CHECK (edge_type IN ('semantic','supersedes','same_project')),
+  weight    REAL NOT NULL DEFAULT 1.0,
+  PRIMARY KEY (source_id, target_id, edge_type),
+  CHECK (source_id <> target_id)
+);
+CREATE INDEX idx_memory_edges_target ON memory_edges(target_id);
+
+-- 8. handoffs
+CREATE TABLE handoffs (
+  id              TEXT PRIMARY KEY NOT NULL,
+  project_id      TEXT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  source_client   TEXT NOT NULL,
+  summary         TEXT NOT NULL,
+  last_error      TEXT NULL,
+  open_files_json TEXT NOT NULL DEFAULT '[]',
+  created_at      TEXT NOT NULL,
+  expires_at      TEXT NOT NULL,
+  consumed_by     TEXT NULL
+);
+CREATE INDEX idx_handoffs_project ON handoffs(project_id, expires_at);
+
+-- 9. telemetry_logs
+CREATE TABLE telemetry_logs (
+  id                  TEXT PRIMARY KEY NOT NULL,
+  timestamp           TEXT NOT NULL,
+  client_name         TEXT NOT NULL,
+  operation           TEXT NOT NULL CHECK (operation IN
+                       ('read','write','update','reuse','handoff','blocked_firewall')),
+  query_text          TEXT NULL,
+  returned_items_json TEXT NULL,
+  injected_tokens     INTEGER NOT NULL DEFAULT 0,
+  avoided_full_tokens INTEGER NOT NULL DEFAULT 0,
+  saved_tokens        INTEGER NOT NULL DEFAULT 0,
+  latency_ms          INTEGER NOT NULL DEFAULT 0,
+  project_id          TEXT NULL REFERENCES projects(id) ON DELETE SET NULL
+);
+CREATE INDEX idx_telemetry_time      ON telemetry_logs(timestamp);
+CREATE INDEX idx_telemetry_client    ON telemetry_logs(client_name, timestamp);
+CREATE INDEX idx_telemetry_operation ON telemetry_logs(operation, timestamp);
+CREATE INDEX idx_telemetry_project   ON telemetry_logs(project_id);
+
+-- 10. snapshots
+CREATE TABLE snapshots (
+  id           TEXT PRIMARY KEY NOT NULL,
+  label        TEXT NOT NULL,
+  created_at   TEXT NOT NULL,
+  memory_count INTEGER NOT NULL DEFAULT 0,
+  file_path    TEXT NOT NULL UNIQUE
+);
+
+-- 11. installed_themes
+CREATE TABLE installed_themes (
+  id            TEXT PRIMARY KEY NOT NULL,
+  name          TEXT NOT NULL,
+  author        TEXT NOT NULL,
+  version       TEXT NOT NULL,
+  size_bytes    INTEGER NOT NULL DEFAULT 0,
+  hardware_tier TEXT NOT NULL CHECK (hardware_tier IN ('eco','balanced','ultra')),
+  local_path    TEXT NOT NULL,
+  installed_at  TEXT NOT NULL
+);
+
+-- 12. app_config (one row per top-level AppSettings field; see config.rs)
+CREATE TABLE app_config (
+  key        TEXT PRIMARY KEY NOT NULL,
+  value_json TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+```
+
+### 2.1 Usage rollup (v1.10.0)
+
+```sql
+-- Permanent hourly rollup of telemetry for the Estadísticas view. Never pruned (detailed
+-- telemetry_logs are capped by RetentionSettings). ~1 row per client/operation/hour.
+CREATE TABLE usage_hourly (
+  hour_utc     TEXT    NOT NULL,             -- 'YYYY-MM-DDTHH' (UTC)
+  client_name  TEXT    NOT NULL,
+  operation    TEXT    NOT NULL,             -- TelemetryOperation
+  project_id   TEXT    NOT NULL DEFAULT '',  -- '' = global; no FK (survives project deletion)
+  requests     INTEGER NOT NULL DEFAULT 0 CHECK (requests >= 0),
+  saved_tokens INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (hour_utc, client_name, operation, project_id)
+);
+```
+- `record_event` upserts the row in the same transaction as the telemetry row; the migration
+  backfills it from existing `telemetry_logs`.
+- Local days/hours = UTC hour shifted by `utc_offset_minutes` (half-hour offsets round to the hour
+  bucket). `memories_created` per day comes from `memories.created_at` (exact).
+- `git` commits recorded by hooks count as `write` requests of client `git`; the UI may hide them.
+
+### 2.2 Token-savings accounting (schema v3)
+
+What "saved tokens" means, deliberately conservative:
+- `read` (search): each unique source document returned credits `min(total_tokens, 2000)`
+  (`READ_AVOIDED_CAP_PER_DOCUMENT`), only once per client per 30 minutes
+  (`READ_DEDUP_WINDOW_SECS`); memories without a document credit their own `chunk_tokens`.
+- `reuse`: credits the asset tokens the AI did not have to write (`output_tokens_saved`).
+- `write`, `update`, `handoff`, `blocked_firewall`: credit nothing.
+- `saved = max(0, avoided − injected)`. `injected` counts the larger of the text and the
+  structured JSON actually returned.
+- The v2→v3 migration and v1/v2 backup imports recompute past rows with these rules.
+
+### 2.3 Memory proposals (schema v4)
+
+```sql
+-- Decisions / fixes / preferences noticed in AI sessions, waiting for the user's review.
+CREATE TABLE memory_proposals (
+  id           TEXT PRIMARY KEY NOT NULL,
+  project_id   TEXT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  client_name  TEXT NOT NULL,
+  kind         TEXT NOT NULL CHECK (kind IN ('decision','fix','preference')),
+  content      TEXT NOT NULL,          -- scrubbed, ≤ 320 chars
+  content_key  TEXT NOT NULL,          -- normalized (lowercase, collapsed spaces) for de-dup
+  evidence     TEXT NULL,
+  status       TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','rejected')),
+  memory_id    TEXT NULL REFERENCES memories(id) ON DELETE SET NULL,
+  created_at   TEXT NOT NULL,
+  reviewed_at  TEXT NULL,
+  UNIQUE (content_key, project_id)
+);
+CREATE INDEX idx_memory_proposals_status ON memory_proposals(status, created_at);
+```
+- `add_proposal` returns `None` for a duplicate in any status (a rejected idea is never proposed
+  again). Accepting saves through the normal write path (scrubber, firewall, Check-Before-Write)
+  credited to `client_name`; nothing reaches `memories` without the user's approval.
+- Pending proposals older than 30 days are deleted by retention.
+
+### 2.4 Assistant (schema v6)
+
+The [assistant DDL](../crates/cobalt-store/src/assistant.sql) is normative. v5→v6 adds
+`assistant_providers`, `assistant_conversations`, `assistant_messages`,
+`assistant_actions`, and `assistant_groups`. On opening an older live database, the store
+keeps a `.pre-v6` online backup before starting the migration. Imported and staged snapshots
+migrate transactionally before installation. The v1.21.2 additive
+`assistant_gemini_history` table is created for existing v6 databases and snapshots.
+See [ASSISTANT_SPEC](ASSISTANT_SPEC.md).
+
+### 2.5 Derived graph change index (schema v6)
+
+The store installs [graph change DDL](../crates/cobalt-store/src/graph_delta.sql) in
+existing databases and staged snapshots. SQLite records the latest graph-visible
+change for each branch and node in `graph_changes`, including physical deletions.
+The table is local derived state. Portable packages carry the memories and edges.
+The [performance indexes](../crates/cobalt-store/src/perf_indexes.sql) replace the
+single-purpose telemetry indexes with composite indexes that preserve timestamp and ID ordering.
+
+### Domain invariants (enforced by `cobalt-store`)
+
+1. **Scope**: memory queries for a project use `project_id = ? OR project_id IS NULL` and the active branch, plus `status = 'active'` unless `include_archived`.
+2. **Check-Before-Write**: before insert, cosine > `search.dedup_threshold` (0.85) within the same `project_id` + `branch_id` ⇒ either `updated_existing` (same meaning) or a new row with the old one `superseded` (`superseded_by`, `version_reason`, `supersedes` edge). Identical `content_hash` ⇒ `duplicate`, nothing written.
+3. **Nuclear Laws** (`is_core_pin = 1`) never decay, are never auto-archived and are always returned first.
+4. **No double counting**: `avoided_full_tokens` = Σ `source_documents.total_tokens` over the *unique* `source_doc_id`s of the returned items, plus `chunk_tokens` of items without a source document. `saved_tokens = max(0, avoided - injected) + output_tokens_saved`.
+5. **3D coordinates**: deterministic projection of the embedding (fixed-seed random projection to 3D, scaled into a sphere of radius 100) computed on insert/update; recomputed on engine/model swap.
+6. **Encryption**: encrypted rows store `content = ''`, have no FTS/vector entries and are invisible to MCP. `content_hash` keeps the plaintext hash.
+7. **Retention**: purges only `returned_items_json[].content_snapshot` and `query_text`; numeric metrics are never deleted.
+8. **Single writer**: only the daemon process writes; bridges talk to it over the local socket.
+
+---
+
+## 3. Service traits (`cobalt_core::traits`)
+
+| Trait | Implemented by | Consumed by |
+|---|---|---|
+| `VectorStore` (sqlite-vec, USearch, Qdrant sidecar, LanceDB, Qdrant remote, Chroma) | `cobalt-store` | store internals, engine swap |
+| `Embedder` (fastembed ONNX, Ollama) | `cobalt-embeddings` | store, ingest |
+| `TokenCounter` (tiktoken-rs) | `cobalt-embeddings` | store, ingest, MCP, Token Firewall |
+| `CobaltStore` = Project + SourceDocument + Memory + Search + Governance + Branch + Snapshot + Handoff + Telemetry + Config + Theme repositories + `EngineMigrator` | `cobalt-store` | `cobalt-mcp`, `src-tauri` |
+| `IngestService` | `cobalt-ingest` | `src-tauri` |
+
+All traits are object-safe (`Arc<dyn Trait>`), async via `async_trait`, `Send + Sync`.
+Callers run **Secret Scrubber → Token Firewall → store** for every external write.
+
+---
+
+## 4. Tauri events (backend → frontend)
+
+| Event | Payload |
+|---|---|
+| `cobalt://mcp-activity` | `McpActivity` (`is_replay = true` for history Replay) |
+| `cobalt://memory-changed` | `MemoryChanged` |
+| `cobalt://download-progress` | `DownloadProgress` |
+| `cobalt://engine-swap-progress` | `EngineSwapProgress` |
+| `cobalt://ingest-progress` | `IngestProgress` |
+| `cobalt://read-only-changed` | `ReadOnlyChanged` |
+| `cobalt://vault-status` | `VaultStatus` |
+| `cobalt://daemon-status` | `DaemonStatus` |
+| `cobalt://assistant-delta` | `AssistantDelta` |
+| `cobalt://provider-test-status` | `ProviderTestStatus` |
+| `cobalt://assistant-graph-action` | `AssistantGraphAction` |
+
+Pulse colors (`OPERATION_COLORS`): read `#0047AB`, reuse `#8B5CF6`, write `#10B981`,
+update `#F59E0B`, handoff `#38BDF8`, blocked_firewall `#EF4444`.
+
+---
+
+## 5. IPC commands (`invoke(name, { args })`)
+
+Typed map: `IpcCommandMap` in `src/types/contracts.ts`; names in `cobalt_core::ipc::commands`.
+Until a command's phase is delivered, the frontend must not assume it exists (Phase 1 UI uses
+a typed mock adapter clearly labelled as such, removed in Phase 3).
+
+| Phase | Commands |
+|---|---|
+| 0 | `app_info` |
+| 1 | `get_hardware_profile`, `get_settings`, `update_settings`, `list_embedding_models`, `install_engine`, `cancel_download`, `get_engine_status`, `vault_status`, `vault_setup`, `vault_unlock`, `vault_lock` |
+| 2 | `get_graph`, `get_memory`, `get_memory_history`, `save_memory`, `update_memory`, `patch_memory`, `delete_memory`, `set_memory_encrypted`, `reveal_memory`, `search_memories`, `list_branches`, `create_branch`, `switch_branch`, `merge_branch`, `discard_branch`, `list_snapshots`, `create_snapshot`, `restore_snapshot`, `delete_snapshot`, `find_duplicates`, `merge_duplicates`, `archive_memories`, `restore_memories`, `get_read_only`, `set_read_only`, `get_daemon_status`, `replay_activity`, `get_source_document`, `verify_source_document` |
+| 3 | `get_archive_impact`, `get_deletion_impact`, `list_projects`, `create_project`, `update_project`, `list_library`, `relink_source_document`, `set_watched`, `promote_file_to_reusable`, `get_telemetry_summary`, `query_telemetry`, `list_connectors`, `toggle_connector`, `run_doctor`, `doctor_fix`, `get_context_cost`, `get_mcp_tool_docs`, `search_theme_registry`, `install_theme`, `install_theme_file`, `uninstall_theme`, `list_installed_themes`, `get_theme_manifest`, `ingest_paths`, `cancel_ingest`, `import_past_life`, `export_capsule`, `import_capsule`, `export_backup`, `import_backup`, `swap_engine`, `remove_engine_artifacts`, `build_web_context`, `submit_quick_note`, `plan_uninstall`, `run_uninstall`, `quit_app` |
+| 3.5 | Provider settings, conversation lifecycle, turn streaming and action approval in [ASSISTANT_SPEC § IPC](ASSISTANT_SPEC.md#ipc) |
+
+### Graph deltas
+
+Call `get_graph` with `since` omitted or null to get the full graph and its `as_of`
+cursor. Pass that RFC 3339 string back verbatim as `since` on subsequent unlimited
+queries. Keep a cursor per branch and filter combination. Request a full graph on
+a branch/filter change, including a change to the effective semantic edge threshold.
+A query with both `since` and `limit` returns `InvalidInput`.
+
+A delta returns nodes created or updated after the cursor, including nodes invalidated
+by edge changes. Remove `removed_ids` (and their incident edges), upsert the returned
+nodes, and replace their incident edges with the returned edges. An edge can point to
+a still-visible node from an earlier response. Archive/supersession appears in
+`removed_ids` when hidden by the filters. A hard delete always removes the ID.
+The branch and project stats are complete in both modes. The cursor is the
+transaction's graph high-water mark, may stay unchanged across reads, and may
+contain microseconds. The full response has an empty `removed_ids` list.
+
+---
+
+## 6. Embedding models (`cobalt_core::engine`)
+
+Multilingual (ES/EN) models are the default on **every** tier. English-only models are
+selectable only in Pro mode (`PRO_ENGLISH_MODELS`). Defaults come from
+`default_model_for_tier` / `default_engine_for_tier` (mirrored as `DEFAULT_MODEL_BY_TIER` /
+`DEFAULT_ENGINE_BY_TIER` in TS).
+
+| Tier | Model id | Source (HF) | Dims | Precision | Vector engine | Prefixes |
+|---|---|---|---|---|---|---|
+| Eco (default) | `multilingual-e5-small` | `intfloat/multilingual-e5-small` | 384 | INT8 | `sqlite_vec` | `query: ` / `passage: ` |
+| Balanced | `multilingual-e5-base` | `intfloat/multilingual-e5-base` | 768 | FP32 (INT8 if available) | `usearch` | `query: ` / `passage: ` |
+| Ultra | `bge-m3` | `BAAI/bge-m3` | 1024 | FP32 (GPU optional) | `qdrant_sidecar` | none |
+| Pro only | `all-minilm-l6-v2`, `bge-small-en-v1.5`, `bge-large-en-v1.5` | — | 384 / 384 / 1024 | INT8 / FP32 | any | none |
+
+- **Pooling**: e5 family = `mean` (attention-mask weighted), bge family = `cls`; always
+  L2-normalize. Declared in `EmbeddingModelSpec.pooling`.
+- **Model files** (downloaded and SHA-256-verified by the `EngineManager`, revision-pinned in
+  `crates/cobalt-core/catalog/models.json`): `~/.cobalt/models/<model_id>/model.onnx`
+  (+ `model.onnx_data` for bge-m3), `tokenizer.json`, `config.json`, `special_tokens_map.json`,
+  `tokenizer_config.json`. `cobalt-embeddings` loads them as a user-defined ONNX model and must
+  not download anything itself; use `catalog::Catalog::builtin().model(id)` for specs.
+- **Prefix rule (mandatory, inside the ONNX provider of `cobalt-embeddings`)**: for the e5
+  family, `embed_query` prepends `"query: "` and `embed_documents` prepends `"passage: "`
+  (`prefixes_for_model`, also exposed as `EmbeddingModelSpec.query_prefix/document_prefix`).
+  Callers never add prefixes themselves. Ollama models use the prefixes declared in their spec.
+- If `fastembed-rs` has no built-in variant for a model/precision (e.g. INT8 e5-small or
+  bge-m3), load it as a user-defined ONNX model downloaded by the `EngineManager`
+  (SHA-256 verified) — the model id and dims above stay the same.
+- Token counting for chunking/telemetry is always `tiktoken-rs` (`TokenEncoding`), independent
+  of the embedding tokenizer.
+
+## 6.1 OCR (v1.7.0)
+
+- Catalog: `crates/cobalt-core/catalog/ocr.json` (`Catalog::ocr_models`, `DEFAULT_OCR_MODEL =
+  "ocrs-latin"`): detection + recognition ONNX files for [ocrs](https://github.com/robertknight/ocrs),
+  pinned by SHA-256 + size (upstream URLs are unversioned, so a replaced upstream file fails
+  verification instead of loading). Basic Latin only: the recognition alphabet is ASCII
+  (A–Z, a–z, digits, punctuation), so accented letters, ñ, ü, ¿ and ¡ are misread. English reads
+  well; Spanish/French text is readable but loses its accents.
+  OCR is approximate: it can misread handwriting, but also computer-made text (small or
+  stylized fonts, low resolution, blur, noisy backgrounds, tables, columns). The UI must say so,
+  and OCR memories (`category = ocr`) should be treated as possibly inexact.
+- `EngineManager::{ocr_status, install_ocr, ocr_model_paths}`; downloads reuse
+  `cobalt://download-progress`.
+- Trait `OcrEngine { fn recognize(&self, image: &[u8]) -> Result<String> }` (CPU-bound, called on a
+  blocking thread). Implemented in `cobalt-ingest` with `ocrs`; injected into the ingest service
+  only when the model is installed. Without it, images/scanned PDFs keep failing with a clear
+  "install OCR" error. OCR text becomes memories with `category = ocr`.
+- IPC (v1.7.0): `get_ocr_status() -> OcrStatus` (the active model), `install_ocr({ model_id }) ->
+  OcrStatus`; (v1.8.0) `list_ocr_models() -> OcrStatus[]`, `remove_ocr({ model_id }) -> bytes freed`.
+- Two engines (v1.8.0), chosen by the user (`capture.ocr_model_id`; changing it rebuilds ingest):
+  - `ocrs-latin` (`ocrs`, pure Rust): basic Latin only (no accents/ñ/¿¡).
+  - `paddleocr-latin` (`paddle_ocr`, PP-OCRv5 mobile det + latin rec via ONNX Runtime, Apache-2.0):
+    full Latin script incl. á é í ó ú ñ ü ¿ (its dictionary lacks `¡`); needs
+    `recognition-dict.yml` (the model's `inference.yml`). Implemented by
+    `cobalt_ingest::PaddleOcrEngine` on the ONNX Runtime fastembed already ships (+199 KiB).
+  - Measured on a low-end 4-core laptop CPU (6 fixtures, character error rate, warm time, peak RSS delta):
+    Spanish 15.2 % vs 1.0 %; 12 px text 2.8 % vs 0 %; code 2.5 % vs 3.8 %; English/rotated 0 % both;
+    PaddleOCR warm reads ~0.25–0.72 s vs ~0.48–0.97 s and ~130–166 MiB vs ~175–199 MiB peak
+    (two-column page: 256 vs 199 MiB).
+
+## 7. Process model & local endpoints (`cobalt_core::paths`)
+
+- Data home: `~/.cobalt/` on **Linux, macOS and Windows** (`%USERPROFILE%\.cobalt`), never the
+  OS app-data dir, so MCP connectors and the `--mcp-stdio` bridge always find the DB and socket
+  at a predictable path. The bundle identifier `app.cobalt.brain` is used only for OS
+  integration (installers, WebView data, notifications). `$COBALT_HOME` overrides it (tests): `cobalt.db`, `models/`, `engines/`,
+  `index/`, `themes/`, `snapshots/`, `backups/`, `logs/`, `daemon.token`, `daemon.sock`.
+- Single daemon hosted by the Tauri process. `cobalt --mcp-stdio` = thin stdio⇄daemon bridge over
+  a Unix domain socket (`~/.cobalt/daemon.sock`) or Windows named pipe (`\\.\pipe\cobalt-daemon`),
+  authenticated with the ephemeral token in `daemon.token`; it starts `cobalt --headless` if the
+  daemon is not running.
+- HTTP (127.0.0.1 only, default port `7437`): MCP streamable HTTP at `/mcp` (+ legacy SSE),
+  REST at `/api/v1`, WebSocket at `/api/v1/ws`, OpenAPI at `/api/v1/openapi.json` + Swagger UI.
+
+## 8. 3D layout contract (frontend-only)
+
+`LayoutType = galaxy | brain | neural_net | knowledge_tree | project_clusters | project_islands | custom_mesh`.
+A layout is a pure `LayoutFn` returning `LayoutResult { nodePositions, virtualAnchors?,
+structuralEdges?, projectContainers? }`; `ProjectContainer = { id, projectId, label, center,
+radius, vectorCount, totalTokens, color }`. Data ⟂ layout math ⟂ materials/shaders; switching
+layouts lerps positions. GPU resources must be disposed on layout/theme change.

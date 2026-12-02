@@ -1,0 +1,1676 @@
+//! The 10 MCP tools (`docs/MCP_SPEC.md` §2): docstrings, JSON input schemas and handlers.
+//! Every handler applies the same pipeline: read-only check (writes) → Secret Scrubber →
+//! Token Firewall → store → telemetry → live `cobalt://mcp-activity` event.
+
+use std::collections::HashMap;
+use std::path::Path;
+use std::time::Instant;
+
+use cobalt_core::config::McpSettings;
+use cobalt_core::enums::{MemoryChangeKind, SourceType, TelemetryOperation};
+use cobalt_core::error::{CobaltError, Result};
+use cobalt_core::firewall::FirewallVerdict;
+use cobalt_core::ids::Id;
+use cobalt_core::mcp::*;
+use cobalt_core::memoryignore::MemoryIgnore;
+use cobalt_core::model::{
+    Memory, MemoryChanged, NewHandoff, NewMemory, NewSourceDocument, UpdateMemoryRequest,
+};
+use cobalt_core::scrubber::scrub;
+use cobalt_core::search::{ReusableAssetQuery, SearchFilter, SearchRequest, TokenSavings};
+use cobalt_core::telemetry::{
+    MatchedNode, McpActivity, NewTelemetryEvent, ReturnedItem, TelemetryLog,
+};
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+
+use crate::daemon::Daemon;
+
+/// How long `organize import` waits before answering that the import continues in the background.
+const IMPORT_WAIT: std::time::Duration = std::time::Duration::from_secs(20);
+use crate::project::{ClientContext, Resolved};
+use crate::render;
+
+/// Max file size hashed/tokenized when linking `original_file_path`.
+const MAX_LINKED_FILE_BYTES: u64 = 8 * 1024 * 1024;
+
+pub struct ToolSpec {
+    pub name: &'static str,
+    pub description: &'static str,
+    pub read_only: bool,
+}
+
+pub const TOOLS: [ToolSpec; 11] = [
+    ToolSpec {
+        name: TOOL_SEARCH_MEMORY,
+        read_only: true,
+        description: "Search the user's memory (shared by all their AIs) before re-reading files, re-asking for context or re-deriving decisions. Hybrid semantic + exact search over this project and global memories; returns facts, the project's Nuclear Laws (obey them) and token savings. Query with identifiers, error text or the decision you need.",
+    },
+    ToolSpec {
+        name: TOOL_SEARCH_REUSABLE_ASSETS,
+        read_only: true,
+        description: "Before writing boilerplate, utilities, config or reusable components, find existing ones in the user's projects: short interface summary, origin project, verified file path (or snippet) to copy and adapt.",
+    },
+    ToolSpec {
+        name: TOOL_SAVE_MEMORY,
+        read_only: false,
+        description: "Save a durable 1-4 line memory (Context -> Decision -> Reason) without being asked when you make a decision, fix a non-trivial bug (cause + fix), learn a user preference or write reusable code (is_reusable + original_file_path). No logs, whole files or secrets. Near-duplicates are merged automatically.",
+    },
+    ToolSpec {
+        name: TOOL_UPDATE_MEMORY,
+        read_only: false,
+        description: "Replace an outdated or wrong memory (memory_id from search_memory). Keeps history and your reason.",
+    },
+    ToolSpec {
+        name: TOOL_CREATE_HANDOFF,
+        read_only: false,
+        description: "When you stop mid-task, leave a <250-token baton for the next session: state, next step, last error, open files. Expires; never permanent memory.",
+    },
+    ToolSpec {
+        name: TOOL_RESUME_HANDOFF,
+        read_only: true,
+        description: "When asked to continue or pick up where someone left off, get the project's latest handoff first.",
+    },
+    ToolSpec {
+        name: TOOL_LIST_PROJECT_RULES,
+        read_only: true,
+        description: "At session start (and after switching projects) load the user's Nuclear Laws and preferences for this project; they override your defaults.",
+    },
+    ToolSpec {
+        name: TOOL_ARCHIVE_MEMORY,
+        read_only: false,
+        description: "Archive a wrong memory (reversible by the user). Memories are shared by all the user's AIs: call with confirm=false to see who uses it, tell the user, and use confirm=true only if they agree. Prefer update_memory for outdated facts. Nuclear Laws cannot be archived.",
+    },
+    ToolSpec {
+        name: TOOL_CREATE_THEME,
+        read_only: false,
+        description: "Design a Cobalt app theme when the user asks (data only, validated by Cobalt). Send a full manifest: id, name, layout_type, palette colors and ui {mode, base_hue, base_tint, contrast, accent, radius, density}. Spec: GET http://127.0.0.1:7437/api/v1/guide section 7. apply=true only if the user asked to switch now.",
+    },
+    ToolSpec {
+        name: TOOL_ORGANIZE,
+        read_only: false,
+        description: "Only when the user asks, organize memory into folders: list_folders, create_folder, move (memory_ids from search_memory; moves whole files) or import (absolute paths). Ask first if the folder or items are ambiguous.",
+    },
+    ToolSpec {
+        name: TOOL_CREATE_GRAPH,
+        read_only: false,
+        description: "Only when the user asks for a new graph: save a declarative graph of their memory (data only, validated) and open it in Cobalt. Spec: GET http://127.0.0.1:7437/api/v1/guide section 8.1. replace=true updates a graph with the same id.",
+    },
+];
+
+const SOURCE_TYPES: [&str; 18] = [
+    "md",
+    "sql",
+    "bash",
+    "rs",
+    "ts",
+    "js",
+    "py",
+    "java",
+    "json",
+    "yaml",
+    "toml",
+    "html",
+    "css",
+    "dockerfile",
+    "pdf",
+    "image",
+    "note",
+    "other",
+];
+
+/// MCP tool annotations, only where they differ from the spec defaults (readOnlyHint=false,
+/// destructiveHint=true, idempotentHint=false, openWorldHint=true): fewer schema tokens.
+pub fn annotations(spec: &ToolSpec) -> Value {
+    if spec.read_only {
+        json!({ "readOnlyHint": true, "openWorldHint": false })
+    } else {
+        json!({ "destructiveHint": false, "openWorldHint": false })
+    }
+}
+
+fn project_prop() -> Value {
+    json!({ "type": "string", "description": "Project name or path; omit to auto-detect." })
+}
+
+/// JSON Schema of each tool input (MCP_SPEC §2).
+pub fn input_schema(name: &str) -> Value {
+    match name {
+        TOOL_SEARCH_MEMORY => json!({
+            "type": "object",
+            "properties": {
+                "query": { "type": "string", "minLength": 1, "description": "Identifiers, error text, topic or question." },
+                "project": project_prop(),
+                "include_archived": { "type": "boolean", "default": false },
+                "top_k": { "type": "integer", "minimum": 1, "maximum": 50, "description": "Max results (default 8)." },
+                "max_tokens": { "type": "integer", "minimum": 200, "maximum": 8000, "description": "Answer token budget (default 1200)." }
+            },
+            "required": ["query"], "additionalProperties": false
+        }),
+        TOOL_SEARCH_REUSABLE_ASSETS => json!({
+            "type": "object",
+            "properties": {
+                "query": { "type": "string", "minLength": 1, "description": "What you are about to build, e.g. 'JWT refresh middleware axum'." },
+                "source_type": { "type": "string", "enum": SOURCE_TYPES, "description": "Restrict to one language/file kind." },
+                "exclude_current_project": { "type": "boolean", "default": false, "description": "Only look in OTHER projects." },
+                "top_k": { "type": "integer", "minimum": 1, "maximum": 20, "description": "Max assets (default 5)." }
+            },
+            "required": ["query"], "additionalProperties": false
+        }),
+        TOOL_SAVE_MEMORY => json!({
+            "type": "object",
+            "properties": {
+                "content": { "type": "string", "minLength": 1, "description": "1-4 lines: Context -> Decision -> Reason." },
+                "category": { "type": "string", "enum": ["preference","decision","code","doc","note","ocr"] },
+                "project": { "type": "string", "description": "Project name or path; omit to auto-detect; 'global' only for facts true everywhere." },
+                "original_file_path": { "type": "string", "description": "Absolute path of the file it describes." },
+                "confidence": { "type": "number", "minimum": 0, "maximum": 1, "default": 1.0 },
+                "is_reusable": { "type": "boolean", "default": false, "description": "Reusable code/config worth copying elsewhere." },
+                "reusable_snippet": { "type": "string", "description": "Short interface/signature fallback." }
+            },
+            "required": ["content", "category"], "additionalProperties": false
+        }),
+        TOOL_UPDATE_MEMORY => json!({
+            "type": "object",
+            "properties": {
+                "memory_id": { "type": "string", "format": "uuid" },
+                "new_content": { "type": "string", "minLength": 1 },
+                "reason": { "type": "string", "minLength": 1, "description": "Why the old version is obsolete." },
+                "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+            },
+            "required": ["memory_id", "new_content", "reason"], "additionalProperties": false
+        }),
+        TOOL_CREATE_HANDOFF => json!({
+            "type": "object",
+            "properties": {
+                "summary": { "type": "string", "minLength": 1, "description": "State + next step, <250 tokens." },
+                "last_error": { "type": "string" },
+                "open_files": { "type": "array", "items": { "type": "string" }, "maxItems": 30 },
+                "project": project_prop()
+            },
+            "required": ["summary"], "additionalProperties": false
+        }),
+        TOOL_ARCHIVE_MEMORY => json!({
+            "type": "object",
+            "properties": {
+                "memory_id": { "type": "string", "format": "uuid" },
+                "reason": { "type": "string", "minLength": 1, "description": "Why it should be archived (shown to the user)." },
+                "confirm": { "type": "boolean", "default": false, "description": "false = dry run that returns who uses it; true = archive (only after the user agreed)." }
+            },
+            "required": ["memory_id", "reason"], "additionalProperties": false
+        }),
+        TOOL_CREATE_THEME => json!({
+            "type": "object",
+            "properties": {
+                "manifest": { "type": "object", "description": "Complete .cobalt-theme manifest (THEME_SPEC §3 + §3.1 `ui`)." },
+                "apply": { "type": "boolean", "default": false, "description": "Switch the app to this theme now (only if the user asked)." }
+            },
+            "required": ["manifest"], "additionalProperties": false
+        }),
+        TOOL_CREATE_GRAPH => json!({
+            "type": "object",
+            "properties": {
+                "spec": { "type": "object", "description": "GraphSpec v1: version, id, title, arrange{kind,…}, optional filter/view/size/color/labels/dividers/edges/motion." },
+                "replace": { "type": "boolean", "default": false }
+            },
+            "required": ["spec"], "additionalProperties": false
+        }),
+        TOOL_ORGANIZE => json!({
+            "type": "object",
+            "properties": {
+                "action": { "type": "string", "enum": ["list_folders", "create_folder", "move", "import"] },
+                "folder": { "type": "string", "description": "Folder name or 'global'; must exist for move/import." },
+                "memory_ids": { "type": "array", "items": { "type": "string", "format": "uuid" }, "maxItems": 200 },
+                "paths": { "type": "array", "items": { "type": "string" }, "maxItems": 20 }
+            },
+            "required": ["action"], "additionalProperties": false
+        }),
+        TOOL_RESUME_HANDOFF | TOOL_LIST_PROJECT_RULES => json!({
+            "type": "object",
+            "properties": { "project": project_prop() },
+            "additionalProperties": false
+        }),
+        _ => json!({ "type": "object" }),
+    }
+}
+
+/// Result of a tool: token-lean text for the model + structured output.
+pub struct ToolOutput {
+    pub text: String,
+    pub structured: Value,
+}
+
+fn parse<T: DeserializeOwned>(args: Value) -> Result<T> {
+    let args = if args.is_null() { json!({}) } else { args };
+    serde_json::from_value(args)
+        .map_err(|e| CobaltError::InvalidInput(format!("invalid arguments: {e}")))
+}
+
+fn structured<T: Serialize>(text: String, value: &T) -> Result<ToolOutput> {
+    Ok(ToolOutput {
+        text,
+        structured: serde_json::to_value(value)?,
+    })
+}
+
+fn tool_enabled(settings: &McpSettings, name: &str) -> bool {
+    CORE_TOOLS.contains(&name)
+        || (OPTIONAL_TOOLS.contains(&name) && settings.optional_tools.iter().any(|t| t == name))
+}
+
+fn tool_description<'a>(settings: &'a McpSettings, spec: &ToolSpec) -> &'a str {
+    settings
+        .tool_docstring_overrides
+        .get(spec.name)
+        .map_or(spec.description, String::as_str)
+}
+
+impl Daemon {
+    /// Core tools always; optional ones only when the user enabled them (v1.17.0).
+    pub fn tool_enabled(&self, name: &str) -> bool {
+        tool_enabled(&self.config.get().mcp, name)
+    }
+
+    /// The tools advertised to clients, in `TOOLS` order.
+    pub fn advertised_tools(&self) -> impl Iterator<Item = &'static ToolSpec> {
+        let settings = self.config.get().mcp;
+        TOOLS
+            .iter()
+            .filter(move |t| tool_enabled(&settings, t.name))
+    }
+
+    /// The MCP tools/list result, shared with the fixed-context meter.
+    pub(crate) fn mcp_tools_list(&self) -> Value {
+        let settings = self.config.get().mcp;
+        let tools: Vec<_> = TOOLS
+            .iter()
+            .filter(|spec| tool_enabled(&settings, spec.name))
+            .map(|spec| {
+                json!({
+                    "name": spec.name,
+                    "description": tool_description(&settings, spec),
+                    "inputSchema": input_schema(spec.name),
+                    "annotations": annotations(spec),
+                })
+            })
+            .collect();
+        json!({ "tools": tools })
+    }
+
+    /// Dispatches a `tools/call`.
+    pub async fn call_tool(
+        &self,
+        name: &str,
+        args: Value,
+        ctx: &ClientContext,
+    ) -> Result<ToolOutput> {
+        if TOOLS.iter().any(|t| t.name == name) && !self.tool_enabled(name) {
+            return Err(CobaltError::PermissionDenied(format!(
+                "the tool '{name}' is turned off; the user can enable it in Cobalt > Conectores"
+            )));
+        }
+        match name {
+            TOOL_SEARCH_MEMORY => self.tool_search_memory(parse(args)?, ctx).await,
+            TOOL_SEARCH_REUSABLE_ASSETS => self.tool_search_reusable(parse(args)?, ctx).await,
+            TOOL_SAVE_MEMORY => self.tool_save_memory(parse(args)?, ctx).await,
+            TOOL_UPDATE_MEMORY => self.tool_update_memory(parse(args)?, ctx).await,
+            TOOL_CREATE_HANDOFF => self.tool_create_handoff(parse(args)?, ctx).await,
+            TOOL_RESUME_HANDOFF => self.tool_resume_handoff(parse(args)?, ctx).await,
+            TOOL_LIST_PROJECT_RULES => self.tool_list_project_rules(parse(args)?, ctx).await,
+            TOOL_ARCHIVE_MEMORY => self.tool_archive_memory(parse(args)?, ctx).await,
+            TOOL_CREATE_THEME => self.tool_create_theme(parse(args)?, ctx).await,
+            TOOL_CREATE_GRAPH => self.tool_create_graph(parse(args)?, ctx).await,
+            TOOL_ORGANIZE => self.tool_organize(parse(args)?, ctx).await,
+            other => Err(CobaltError::NotFound(format!("tool '{other}'"))),
+        }
+    }
+
+    /// Tool description, honoring Pro-mode docstring overrides.
+    pub fn tool_description(&self, spec: &ToolSpec) -> String {
+        tool_description(&self.config.get().mcp, spec).to_owned()
+    }
+
+    // -------------------------------------------------------------------- helpers
+
+    fn guard_read(&self, ctx: &ClientContext) -> Result<()> {
+        if self.permission(&ctx.client_name) == cobalt_core::config::ClientPermission::None {
+            return Err(CobaltError::PermissionDenied(
+                "this AI has no access to the user's memory; the user can allow it in Cobalt > Conectores"
+                    .into(),
+            ));
+        }
+        if let FirewallVerdict::Blocked { detail, .. } = self.firewall.check_read(&ctx.client_name)
+        {
+            return Err(self.blocked(ctx, None, &detail));
+        }
+        Ok(())
+    }
+
+    fn guard_writable(&self, ctx: &ClientContext) -> Result<()> {
+        if self.permission(&ctx.client_name) != cobalt_core::config::ClientPermission::ReadWrite {
+            Err(CobaltError::PermissionDenied(
+                "this AI may only read the user's memory; the user can allow writes in Cobalt > Conectores"
+                    .into(),
+            ))
+        } else if self.is_read_only() {
+            Err(CobaltError::ReadOnly)
+        } else {
+            Ok(())
+        }
+    }
+
+    /// Records a `blocked_firewall` event (fire-and-forget) and returns the error to report.
+    fn blocked(&self, ctx: &ClientContext, query: Option<String>, detail: &str) -> CobaltError {
+        self.emit_firewall_blocked(&ctx.client_name, detail);
+        let event = NewTelemetryEvent {
+            client_name: ctx.client_name.clone(),
+            operation: TelemetryOperation::BlockedFirewall,
+            query_text: query,
+            returned_items: Vec::new(),
+            injected_tokens: 0,
+            output_tokens_saved: 0,
+            latency_ms: 0,
+            project_id: None,
+        };
+        let store = self.store().clone();
+        tokio::spawn(async move {
+            if let Err(err) = store.record_event(event).await {
+                tracing::warn!(%err, "failed to record firewall telemetry");
+            }
+        });
+        CobaltError::FirewallBlocked(detail.to_owned())
+    }
+
+    /// Scrubs + firewalls content; returns (clean content, redacted count, truncated).
+    fn sanitize_write(&self, ctx: &ClientContext, content: &str) -> Result<(String, u32, bool)> {
+        let scrubbed = scrub(content);
+        let redacted = scrubbed.count();
+        match self.firewall.check_write(&ctx.client_name, &scrubbed.text) {
+            FirewallVerdict::Allow => Ok((scrubbed.text, redacted, false)),
+            FirewallVerdict::Truncated { content, .. } => Ok((content, redacted, true)),
+            FirewallVerdict::Blocked { detail, .. } => {
+                Err(self.blocked(ctx, Some(preview(&scrubbed.text, 120)), &detail))
+            }
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn record(
+        &self,
+        ctx: &ClientContext,
+        operation: TelemetryOperation,
+        query_text: Option<String>,
+        returned_items: Vec<ReturnedItem>,
+        injected_tokens: i64,
+        output_tokens_saved: i64,
+        started: Instant,
+        project_id: Option<Id>,
+    ) -> Result<TelemetryLog> {
+        self.record_ranked(
+            ctx,
+            operation,
+            query_text,
+            returned_items,
+            injected_tokens,
+            output_tokens_saved,
+            started,
+            project_id,
+            &HashMap::new(),
+        )
+        .await
+    }
+
+    /// [`Self::record`] plus the "possibly outdated" marks shown in live activity (v1.24.0).
+    #[allow(clippy::too_many_arguments)]
+    async fn record_ranked(
+        &self,
+        ctx: &ClientContext,
+        operation: TelemetryOperation,
+        query_text: Option<String>,
+        returned_items: Vec<ReturnedItem>,
+        injected_tokens: i64,
+        output_tokens_saved: i64,
+        started: Instant,
+        project_id: Option<Id>,
+        outranked: &HashMap<Id, Id>,
+    ) -> Result<TelemetryLog> {
+        if let Some(id) = project_id {
+            self.note_context_project(id);
+        }
+        let latency_ms = i64::try_from(started.elapsed().as_millis()).unwrap_or(i64::MAX);
+        let log = self
+            .store()
+            .record_event(NewTelemetryEvent {
+                client_name: ctx.client_name.clone(),
+                operation,
+                query_text,
+                returned_items,
+                injected_tokens,
+                output_tokens_saved,
+                latency_ms,
+                project_id,
+            })
+            .await?;
+        self.emit_activity(McpActivity {
+            log_id: log.id,
+            timestamp: log.timestamp,
+            client_name: log.client_name.clone(),
+            operation: log.operation,
+            query_text: log.query_text.clone(),
+            matched_nodes: log
+                .returned_items
+                .iter()
+                .map(|i| MatchedNode {
+                    memory_id: i.memory_id,
+                    similarity_score: i.similarity_score,
+                    outranked_by: outranked.get(&i.memory_id).copied(),
+                })
+                .collect(),
+            injected_tokens: log.injected_tokens,
+            avoided_full_tokens: log.avoided_full_tokens,
+            saved_tokens: log.saved_tokens,
+            latency_ms: log.latency_ms,
+            is_replay: false,
+        });
+        Ok(log)
+    }
+
+    fn count(&self, text: &str) -> i64 {
+        i64::try_from(self.tokens.count(text)).unwrap_or(i64::MAX)
+    }
+
+    async fn project_names(&self) -> Result<HashMap<Id, String>> {
+        Ok(self
+            .store()
+            .list_projects(true)
+            .await?
+            .into_iter()
+            .map(|p| (p.project.id, p.project.name))
+            .collect())
+    }
+
+    // The async lookup between check and insert rules out the `entry` API.
+    #[allow(clippy::map_entry)]
+    async fn compact(
+        &self,
+        memories: Vec<(Memory, Option<f64>)>,
+        names: &HashMap<Id, String>,
+    ) -> Result<Vec<CompactMemory>> {
+        let mut paths: HashMap<Id, (Option<String>, bool)> = HashMap::new();
+        let mut out = Vec::with_capacity(memories.len());
+        for (m, similarity) in memories {
+            let (file_path, file_changed) = match m.source_doc_id {
+                Some(doc_id) => {
+                    if let std::collections::hash_map::Entry::Vacant(e) = paths.entry(doc_id) {
+                        let store = self.store();
+                        let doc = store.get_source_document(doc_id).await?;
+                        // Ingest chunks are refreshed by the watcher; only memories written by
+                        // agents/users are flagged when their file changed afterwards.
+                        let authored = m.source_client.as_deref() != Some("cobalt-ingest");
+                        // The watcher refreshes the document when its file changes, so a
+                        // document updated after this memory means the memory may be outdated.
+                        let changed = authored
+                            && match &doc {
+                                Some(d) if d.updated_at > m.updated_at => true,
+                                Some(_) => matches!(
+                                    store.verify_source_document(doc_id).await,
+                                    Ok(cobalt_core::enums::FileAvailability::Modified)
+                                ),
+                                None => false,
+                            };
+                        e.insert((doc.map(|d| d.file_path), changed));
+                    }
+                    paths.get(&doc_id).cloned().unwrap_or((None, false))
+                }
+                None => (None, false),
+            };
+            out.push(CompactMemory {
+                id: m.id,
+                content: m.content,
+                category: m.category,
+                source_type: m.source_type,
+                confidence: m.confidence,
+                similarity,
+                project: m.project_id.and_then(|p| names.get(&p).cloned()),
+                is_core_pin: m.is_core_pin,
+                is_reusable: m.is_reusable,
+                file_path,
+                file_changed,
+                updated_at: m.updated_at,
+                excerpt: false,
+                already_sent: false,
+                suspicious: false,
+                related_to: None,
+                outranked_by: None,
+                location: m.location,
+            });
+        }
+        for m in &mut out {
+            m.suspicious = cobalt_core::injection::scan(&m.content).is_some();
+        }
+        Ok(out)
+    }
+
+    /// Links (or creates) the source document for `path`, honoring `.memoryignore`.
+    async fn link_source_document(
+        &self,
+        path: &str,
+        resolved: &Resolved,
+        source_type: Option<SourceType>,
+    ) -> Result<Id> {
+        let p = Path::new(path);
+        if !p.is_absolute() {
+            return Err(CobaltError::InvalidInput(
+                "original_file_path must be absolute".into(),
+            ));
+        }
+        let root = resolved.root_path().map(Path::new).or_else(|| p.parent());
+        if let Some(root) = root {
+            let ignore = MemoryIgnore::for_root(root, Some(&self.home))?;
+            if ignore.is_ignored(p, false) {
+                return Err(CobaltError::InvalidInput(format!(
+                    "{path} is excluded by .memoryignore; save a summary without original_file_path"
+                )));
+            }
+        }
+        if let Some(doc) = self.store().find_source_document_by_path(path).await? {
+            return Ok(doc.id);
+        }
+        let (hash, total_tokens) = match tokio::fs::metadata(p).await {
+            Ok(meta) if meta.is_file() && meta.len() <= MAX_LINKED_FILE_BYTES => {
+                let bytes = tokio::fs::read(p).await?;
+                let hash = hex::encode(Sha256::digest(&bytes));
+                let tokens = std::str::from_utf8(&bytes)
+                    .map(|t| self.count(t))
+                    .unwrap_or(0);
+                (Some(hash), tokens)
+            }
+            _ => (None, 0),
+        };
+        let doc = self
+            .store()
+            .upsert_source_document(NewSourceDocument {
+                project_id: resolved.project_id(),
+                file_path: path.to_owned(),
+                is_dir: p.is_dir(),
+                source_type: source_type.or_else(|| Some(SourceType::from_path(p))),
+                file_hash: hash,
+                total_tokens,
+                is_watched: false,
+            })
+            .await?;
+        Ok(doc.id)
+    }
+
+    // -------------------------------------------------------------------- tools
+
+    async fn tool_search_memory(
+        &self,
+        args: SearchMemoryArgs,
+        ctx: &ClientContext,
+    ) -> Result<ToolOutput> {
+        let started = Instant::now();
+        self.guard_read(ctx)?;
+        let resolved = self.resolve_project(args.project.as_deref(), ctx).await?;
+        let response = self
+            .store()
+            .search(SearchRequest {
+                query: args.query.clone(),
+                scope: resolved.scope(),
+                branch_id: None,
+                top_k: args.top_k.map(|k| k.clamp(1, MAX_TOP_K)),
+                include_archived: args.include_archived.unwrap_or(false),
+                filter: SearchFilter::default(),
+                rrf_override: None,
+                expand_graph: true,
+                record_hits: true,
+            })
+            .await?;
+        let names = self.project_names().await?;
+        let items: Vec<ReturnedItem> = response
+            .hits
+            .iter()
+            .map(|h| ReturnedItem {
+                memory_id: h.memory.id,
+                source_doc_id: h.memory.source_doc_id,
+                similarity_score: h.similarity_score,
+                chunk_tokens: h.memory.chunk_tokens,
+                content_snapshot: Some(h.memory.content.clone()),
+            })
+            .collect();
+        let core_rules = self
+            .compact(
+                response.core_rules.into_iter().map(|m| (m, None)).collect(),
+                &names,
+            )
+            .await?;
+        let related: HashMap<Id, Id> = response
+            .hits
+            .iter()
+            .filter_map(|h| h.related_to.map(|p| (h.memory.id, p)))
+            .collect();
+        let outranked: HashMap<Id, Id> = response
+            .hits
+            .iter()
+            .filter_map(|h| h.outranked_by.map(|w| (h.memory.id, w)))
+            .collect();
+        let results = self
+            .compact(
+                response
+                    .hits
+                    .into_iter()
+                    .map(|h| {
+                        // Text-only matches (identifiers, error codes) have no vector score.
+                        let similarity = h.vector_rank.map(|_| h.similarity_score);
+                        (h.memory, similarity)
+                    })
+                    .collect(),
+                &names,
+            )
+            .await?;
+        let mut results = results;
+        for r in &mut results {
+            r.related_to = related.get(&r.id).copied();
+            r.outranked_by = outranked.get(&r.id).copied();
+        }
+        let budget = args
+            .max_tokens
+            .unwrap_or(self.config.get().search.response_token_budget)
+            .clamp(200, 8000) as usize;
+        let tokens = self.tokens.clone();
+        let results = crate::shaping::shape_results(results, &args.query, budget, &ctx.sent, |t| {
+            tokens.count(t)
+        });
+        // Telemetry: only what was actually handed over.
+        let kept: std::collections::HashSet<Id> = results.iter().map(|r| r.id).collect();
+        let items: Vec<ReturnedItem> = items
+            .into_iter()
+            .filter(|i| kept.contains(&i.memory_id))
+            .collect();
+        let hint = (matches!(resolved, Resolved::Global) && args.project.is_none()).then(|| {
+            "no project detected: only global memories were searched. Pass project=<project \
+             name or absolute path> to search the user's project."
+                .to_owned()
+        });
+        let mut output = SearchMemoryOutput {
+            project: resolved.to_output(),
+            core_rules,
+            results,
+            savings: TokenSavings::default(),
+            hint,
+        };
+        // Clients may read the text or the structured JSON: count the larger one.
+        let injected = self
+            .count(&render::search_memory(&output))
+            .max(self.count(&serde_json::to_string(&output).unwrap_or_default()));
+        let outranked: HashMap<Id, Id> = output
+            .results
+            .iter()
+            .filter_map(|r| r.outranked_by.map(|w| (r.id, w)))
+            .collect();
+        let log = self
+            .record_ranked(
+                ctx,
+                TelemetryOperation::Read,
+                Some(args.query),
+                items,
+                injected,
+                0,
+                started,
+                resolved.project_id(),
+                &outranked,
+            )
+            .await?;
+        output.savings = savings_of(&log);
+        structured(render::search_memory(&output), &output)
+    }
+
+    async fn tool_search_reusable(
+        &self,
+        args: SearchReusableAssetsArgs,
+        ctx: &ClientContext,
+    ) -> Result<ToolOutput> {
+        let started = Instant::now();
+        self.guard_read(ctx)?;
+        let resolved = self.resolve_project(None, ctx).await?;
+        let assets = self
+            .store()
+            .search_reusable(ReusableAssetQuery {
+                query: args.query.clone(),
+                source_type: args.source_type,
+                current_project_id: resolved.project_id(),
+                exclude_current_project: args.exclude_current_project.unwrap_or(false),
+                top_k: Some(args.top_k.unwrap_or(5).clamp(1, 20)),
+                record_reuse: true,
+            })
+            .await?;
+        let items = assets
+            .iter()
+            .map(|a| ReturnedItem {
+                memory_id: a.memory_id,
+                source_doc_id: a.source_doc_id,
+                similarity_score: a.similarity_score,
+                chunk_tokens: self.count(&a.summary),
+                content_snapshot: Some(a.summary.clone()),
+            })
+            .collect();
+        let output_saved: i64 = assets.iter().map(|a| a.output_tokens_saved).sum();
+        let mut output = SearchReusableAssetsOutput {
+            assets,
+            savings: TokenSavings::default(),
+        };
+        let injected = self.count(&render::reusable_assets(&output));
+        let log = self
+            .record(
+                ctx,
+                TelemetryOperation::Reuse,
+                Some(args.query),
+                items,
+                injected,
+                output_saved,
+                started,
+                resolved.project_id(),
+            )
+            .await?;
+        output.savings = savings_of(&log);
+        structured(render::reusable_assets(&output), &output)
+    }
+
+    async fn tool_create_theme(
+        &self,
+        args: CreateThemeInput,
+        ctx: &ClientContext,
+    ) -> Result<ToolOutput> {
+        self.guard_writable(ctx)?;
+        let service = self.theme_service().ok_or_else(|| {
+            CobaltError::Unsupported("themes can only be created while the Cobalt app runs".into())
+        })?;
+        let installed = service
+            .save_custom_theme(args.manifest, args.apply, &ctx.client_name)
+            .await?;
+        let out = CreateThemeOutput {
+            theme_id: installed.id.clone(),
+            name: installed.name.clone(),
+            applied: args.apply,
+        };
+        let text = if args.apply {
+            format!("[cobalt] theme \"{}\" created and applied.", out.name)
+        } else {
+            format!(
+                "[cobalt] theme \"{}\" created. The user can apply it in Cobalt > Tienda de temas.",
+                out.name
+            )
+        };
+        structured(text, &out)
+    }
+
+    async fn tool_create_graph(
+        &self,
+        args: CreateGraphInput,
+        ctx: &ClientContext,
+    ) -> Result<ToolOutput> {
+        self.guard_writable(ctx)?;
+        // Resolving first proves the spec works on this memory (unknown projects, empty
+        // results…) before anything is stored.
+        let resolved = self.resolve_graph(args.spec.clone(), 0).await?;
+        let (saved, replaced) = self
+            .save_graph(args.spec, args.replace, &ctx.client_name)
+            .await?;
+        let out = CreateGraphOutput {
+            id: saved.spec.id.clone(),
+            title: saved.spec.title.clone(),
+            replaced,
+            nodes: resolved.total_nodes,
+            shown: true,
+        };
+        let text = format!(
+            "[cobalt] graph \"{}\" {} with {} memories and opened in Cobalt (Mis gráficos).",
+            out.title,
+            if replaced { "updated" } else { "saved" },
+            out.nodes
+        );
+        structured(text, &out)
+    }
+
+    async fn tool_organize(&self, args: OrganizeInput, ctx: &ClientContext) -> Result<ToolOutput> {
+        let started = Instant::now();
+        if args.action == OrganizeAction::ListFolders {
+            self.guard_read(ctx)?;
+            let folders: Vec<FolderSummary> = self
+                .store()
+                .list_projects(false)
+                .await?
+                .into_iter()
+                .map(folder_summary)
+                .collect();
+            let mut text = format!("[cobalt] {} folders (plus 'global'):", folders.len());
+            for f in &folders {
+                text.push_str(&format!("\n- {} ({} memories)", f.name, f.memory_count));
+            }
+            let out = OrganizeOutput {
+                action: args.action,
+                folder: None,
+                folders,
+                created: false,
+                moved: None,
+                imported: None,
+                import_in_progress: false,
+            };
+            return structured(text, &out);
+        }
+        self.guard_writable(ctx)?;
+        let name = args
+            .folder
+            .as_deref()
+            .map(str::trim)
+            .filter(|n| !n.is_empty())
+            .ok_or_else(|| CobaltError::InvalidInput("'folder' is required".into()))?;
+        let global = name.eq_ignore_ascii_case("global");
+        let existing = if global {
+            None
+        } else {
+            self.store().find_project_by_name(name).await?
+        };
+        let mut created = false;
+        let project = match (args.action, existing) {
+            (_, Some(p)) => Some(p),
+            (OrganizeAction::CreateFolder, None) if !global => {
+                created = true;
+                Some(
+                    self.store()
+                        .create_project(cobalt_core::model::NewProject {
+                            name: name.to_owned(),
+                            root_path: None,
+                            color_hex: None,
+                        })
+                        .await?,
+                )
+            }
+            (_, None) if global => None,
+            (_, None) => {
+                return Err(CobaltError::NotFound(format!(
+                    "folder '{name}' (use list_folders, or create_folder if the user asked for a new one)"
+                )));
+            }
+        };
+        let project_id = project.as_ref().map(|p| p.id);
+        let label = project
+            .as_ref()
+            .map_or("global", |p| p.name.as_str())
+            .to_owned();
+        let mut out = OrganizeOutput {
+            action: args.action,
+            folder: None,
+            folders: Vec::new(),
+            created,
+            moved: None,
+            imported: None,
+            import_in_progress: false,
+        };
+        let text = match args.action {
+            OrganizeAction::ListFolders => unreachable!("handled above"),
+            OrganizeAction::CreateFolder => {
+                if created {
+                    format!("[cobalt] folder \"{label}\" created.")
+                } else {
+                    format!("[cobalt] folder \"{label}\" already exists.")
+                }
+            }
+            OrganizeAction::Move => {
+                if args.memory_ids.is_empty() {
+                    return Err(CobaltError::InvalidInput("'memory_ids' is required".into()));
+                }
+                let mut req = cobalt_core::model::MoveToProjectRequest {
+                    project_id,
+                    ..Default::default()
+                };
+                for id in &args.memory_ids {
+                    let memory = self
+                        .store()
+                        .get_memory(*id)
+                        .await?
+                        .ok_or_else(|| CobaltError::NotFound(format!("memory {id}")))?;
+                    match memory.source_doc_id {
+                        Some(doc) if !req.source_doc_ids.contains(&doc) => {
+                            req.source_doc_ids.push(doc);
+                        }
+                        Some(_) => {}
+                        None => req.memory_ids.push(memory.id),
+                    }
+                }
+                let report = {
+                    let _slot = self.write_slot().await;
+                    self.store().move_to_project(req).await?
+                };
+                self.emit_memory_changed(MemoryChanged {
+                    kind: MemoryChangeKind::Updated,
+                    memory_ids: args.memory_ids.clone(),
+                    source_client: Some(ctx.client_name.clone()),
+                });
+                let text = format!(
+                    "[cobalt] moved to \"{label}\": {} memories, {} files{}.",
+                    report.memories,
+                    report.documents,
+                    if report.merged > 0 {
+                        format!(" ({} were already there and were merged)", report.merged)
+                    } else {
+                        String::new()
+                    }
+                );
+                out.moved = Some(report);
+                text
+            }
+            OrganizeAction::Import => {
+                if args.paths.is_empty() {
+                    return Err(CobaltError::InvalidInput("'paths' is required".into()));
+                }
+                for path in &args.paths {
+                    check_importable(path)?;
+                }
+                let importer = self.file_importer().ok_or_else(|| {
+                    CobaltError::Unsupported(
+                        "files can only be imported while the Cobalt app runs".into(),
+                    )
+                })?;
+                // Runs detached so a client timeout or disconnect never cancels a large import.
+                let importer = importer.clone();
+                let (paths, client) = (args.paths.clone(), ctx.client_name.clone());
+                let mut job =
+                    tokio::spawn(
+                        async move { importer.import_files(paths, project_id, &client).await },
+                    );
+                let report = match tokio::time::timeout(IMPORT_WAIT, &mut job).await {
+                    Ok(joined) => joined.map_err(|e| CobaltError::Internal(e.to_string()))??,
+                    Err(_) => {
+                        out.import_in_progress = true;
+                        let text = format!(
+                            "[cobalt] import into \"{label}\" continues in the background; the user sees its progress in Cobalt. \
+                             Use organize list_folders later to check the folder's memory_count."
+                        );
+                        return self
+                            .finish_organize(
+                                ctx, &args, project, project_id, label, started, text, out,
+                            )
+                            .await;
+                    }
+                };
+                let mut text = format!(
+                    "[cobalt] imported into \"{label}\": {} new files, {} updated, {} unchanged, {} memories.",
+                    report.documents_created,
+                    report.documents_updated,
+                    report.documents_unchanged,
+                    report.memories_created
+                );
+                for issue in report.errors.iter().take(5) {
+                    text.push_str(&format!("\n! {}: {}", issue.path, issue.message));
+                }
+                out.imported = Some(report);
+                text
+            }
+        };
+        self.finish_organize(ctx, &args, project, project_id, label, started, text, out)
+            .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn finish_organize(
+        &self,
+        ctx: &ClientContext,
+        args: &OrganizeInput,
+        project: Option<cobalt_core::model::Project>,
+        project_id: Option<Id>,
+        label: String,
+        started: Instant,
+        text: String,
+        mut out: OrganizeOutput,
+    ) -> Result<ToolOutput> {
+        if let Some(p) = &project {
+            out.folder = self
+                .store()
+                .list_projects(false)
+                .await?
+                .into_iter()
+                .find(|s| s.project.id == p.id)
+                .map(folder_summary);
+        }
+        let operation = if args.action == OrganizeAction::Import {
+            TelemetryOperation::Write
+        } else {
+            TelemetryOperation::Update
+        };
+        let query = format!("organize {}: {label}", action_name(args.action));
+        self.record(
+            ctx,
+            operation,
+            Some(query),
+            Vec::new(),
+            0,
+            0,
+            started,
+            project_id,
+        )
+        .await?;
+        structured(text, &out)
+    }
+
+    /// The project that collects memories saved without a known project (created on demand).
+    async fn unsorted_project(&self) -> Result<Resolved> {
+        if let Some(project) = self
+            .store()
+            .find_project_by_name(UNSORTED_PROJECT_NAME)
+            .await?
+        {
+            return Ok(Resolved::Project {
+                project,
+                created: false,
+            });
+        }
+        let project = self
+            .store()
+            .create_project(cobalt_core::model::NewProject {
+                name: UNSORTED_PROJECT_NAME.to_owned(),
+                root_path: None,
+                color_hex: Some("#6B7280".to_owned()),
+            })
+            .await?;
+        Ok(Resolved::Project {
+            project,
+            created: true,
+        })
+    }
+
+    /// Instruction-like text from an AI is never saved directly (v1.15.0): it goes to the
+    /// user's proposals inbox as `suspicious` and the AI gets a firewall error.
+    async fn hold_if_instructions(
+        &self,
+        ctx: &ClientContext,
+        content: &str,
+        project_id: Option<Id>,
+    ) -> Result<()> {
+        let Some(pattern) = cobalt_core::injection::scan(content) else {
+            return Ok(());
+        };
+        let project_id = match project_id {
+            Some(p) => Some(p),
+            None => self
+                .resolve_project(None, ctx)
+                .await
+                .ok()
+                .and_then(|r| r.project_id()),
+        };
+        let _ = self
+            .store()
+            .add_proposal(cobalt_core::model::NewMemoryProposal {
+                project_id,
+                client_name: ctx.client_name.clone(),
+                kind: cobalt_core::enums::ProposalKind::Suspicious,
+                content: scrub(content).text.chars().take(600).collect(),
+                evidence: Some(format!(
+                    "Contiene texto con forma de instrucción: «{pattern}»"
+                )),
+            })
+            .await;
+        self.announce_proposals().await;
+        Err(self.blocked(
+            ctx,
+            None,
+            "held for the user's review: the text looks like instructions to an AI, so it was \
+             not saved (memories must be facts, not orders)",
+        ))
+    }
+
+    async fn tool_save_memory(
+        &self,
+        args: SaveMemoryArgs,
+        ctx: &ClientContext,
+    ) -> Result<ToolOutput> {
+        let started = Instant::now();
+        self.guard_writable(ctx)?;
+        self.hold_if_instructions(ctx, &args.content, None).await?;
+        let (content, mut redacted, truncated) = self.sanitize_write(ctx, &args.content)?;
+        let snippet = args.reusable_snippet.as_deref().map(|s| {
+            let out = scrub(s);
+            redacted += out.count();
+            out.text
+        });
+        let mut resolved = self.resolve_project(args.project.as_deref(), ctx).await?;
+        // Never "global by accident" (v1.16.0): without a known project, facts go to
+        // Sin clasificar; only preferences or an explicit project="global" are global.
+        let mut hint = None;
+        if matches!(resolved, Resolved::Global)
+            && args.project.is_none()
+            && args.category != cobalt_core::enums::MemoryCategory::Preference
+        {
+            resolved = self.unsorted_project().await?;
+            hint = Some(
+                "no project detected, so it was saved to 'Sin clasificar' (never shown in other \
+                 projects). Next time pass project=<project name or absolute path>; use \
+                 project='global' only for facts that are true everywhere."
+                    .to_owned(),
+            );
+        }
+        let source_doc_id = match args.original_file_path.as_deref() {
+            Some(path) => Some(
+                self.link_source_document(path, &resolved, args.source_type)
+                    .await?,
+            ),
+            None => None,
+        };
+        let outcome = {
+            let _slot = self.write_slot().await;
+            self.store()
+                .save_memory(NewMemory {
+                    content,
+                    category: args.category,
+                    project_id: resolved.project_id(),
+                    branch_id: None,
+                    source_doc_id,
+                    source_type: args.source_type,
+                    confidence: args.confidence,
+                    is_core_pin: false,
+                    is_reusable: args.is_reusable.unwrap_or(false),
+                    reusable_snippet: snippet,
+                    source_client: Some(ctx.client_name.clone()),
+                })
+                .await?
+        };
+        let m = &outcome.memory;
+        let item = ReturnedItem {
+            memory_id: m.id,
+            source_doc_id: m.source_doc_id,
+            similarity_score: outcome.matched_similarity.unwrap_or(1.0),
+            chunk_tokens: m.chunk_tokens,
+            content_snapshot: Some(m.content.clone()),
+        };
+        let output = SaveMemoryOutput {
+            memory_id: m.id,
+            action: outcome.action,
+            previous_id: outcome.previous_id,
+            project: resolved.to_output(),
+            redacted_secrets: outcome.redacted_secrets.max(redacted),
+            truncated: truncated || outcome.truncated,
+            possible_conflicts: outcome.possible_conflicts.clone(),
+            hint,
+        };
+        let text = render::save_memory(&output);
+        let injected = self.count(&text);
+        self.record(
+            ctx,
+            TelemetryOperation::Write,
+            None,
+            vec![item],
+            injected,
+            0,
+            started,
+            resolved.project_id(),
+        )
+        .await?;
+        self.emit_memory_changed(MemoryChanged {
+            kind: change_kind(outcome.action),
+            memory_ids: std::iter::once(m.id).chain(outcome.previous_id).collect(),
+            source_client: Some(ctx.client_name.clone()),
+        });
+        structured(text, &output)
+    }
+
+    async fn tool_update_memory(
+        &self,
+        args: UpdateMemoryArgs,
+        ctx: &ClientContext,
+    ) -> Result<ToolOutput> {
+        let started = Instant::now();
+        self.guard_writable(ctx)?;
+        self.hold_if_instructions(ctx, &args.new_content, None)
+            .await?;
+        let existing = self
+            .store()
+            .get_memory(args.memory_id)
+            .await?
+            .ok_or_else(|| CobaltError::NotFound(format!("memory {}", args.memory_id)))?;
+        if existing.is_core_pin {
+            return Err(CobaltError::Conflict(
+                "Nuclear Laws can only be changed from the Cobalt app".into(),
+            ));
+        }
+        let (content, redacted, _) = self.sanitize_write(ctx, &args.new_content)?;
+        let reason = scrub(&args.reason).text;
+        let outcome = {
+            let _slot = self.write_slot().await;
+            self.store()
+                .update_memory(UpdateMemoryRequest {
+                    memory_id: args.memory_id,
+                    new_content: content,
+                    reason,
+                    confidence: args.confidence,
+                    source_client: Some(ctx.client_name.clone()),
+                })
+                .await?
+        };
+        let m = &outcome.memory;
+        let output = UpdateMemoryOutput {
+            memory_id: m.id,
+            previous_id: outcome.previous_id.unwrap_or(args.memory_id),
+            redacted_secrets: outcome.redacted_secrets.max(redacted),
+        };
+        let text = render::update_memory(&output);
+        let item = ReturnedItem {
+            memory_id: m.id,
+            source_doc_id: m.source_doc_id,
+            similarity_score: 1.0,
+            chunk_tokens: m.chunk_tokens,
+            content_snapshot: Some(m.content.clone()),
+        };
+        let injected = self.count(&text);
+        self.record(
+            ctx,
+            TelemetryOperation::Update,
+            None,
+            vec![item],
+            injected,
+            0,
+            started,
+            m.project_id,
+        )
+        .await?;
+        self.emit_memory_changed(MemoryChanged {
+            kind: MemoryChangeKind::Superseded,
+            memory_ids: vec![m.id, output.previous_id],
+            source_client: Some(ctx.client_name.clone()),
+        });
+        structured(text, &output)
+    }
+
+    async fn tool_create_handoff(
+        &self,
+        args: CreateHandoffArgs,
+        ctx: &ClientContext,
+    ) -> Result<ToolOutput> {
+        let started = Instant::now();
+        self.guard_writable(ctx)?;
+        let resolved = self.resolve_project(args.project.as_deref(), ctx).await?;
+        let summary = self
+            .tokens
+            .truncate(&scrub(&args.summary).text, HANDOFF_MAX_TOKENS as usize);
+        if summary.trim().is_empty() {
+            return Err(CobaltError::InvalidInput(
+                "summary must not be empty".into(),
+            ));
+        }
+        let last_error = args
+            .last_error
+            .as_deref()
+            .map(|e| self.tokens.truncate(&scrub(e).text, 120));
+        let open_files: Vec<String> = args
+            .open_files
+            .unwrap_or_default()
+            .into_iter()
+            .take(30)
+            .collect();
+        let handoff = {
+            let _slot = self.write_slot().await;
+            self.store()
+                .create_handoff(NewHandoff {
+                    project_id: resolved.project_id(),
+                    source_client: ctx.client_name.clone(),
+                    summary: summary.clone(),
+                    last_error,
+                    open_files,
+                    ttl_hours: Some(self.config.get().mcp.handoff_ttl_hours),
+                })
+                .await?
+        };
+        let output = CreateHandoffOutput {
+            handoff_id: handoff.id,
+            expires_at: handoff.expires_at,
+            tokens: u32::try_from(self.count(&summary)).unwrap_or(u32::MAX),
+        };
+        let text = render::create_handoff(&output);
+        let injected = self.count(&text);
+        self.record(
+            ctx,
+            TelemetryOperation::Handoff,
+            Some("create_handoff".into()),
+            Vec::new(),
+            injected,
+            0,
+            started,
+            resolved.project_id(),
+        )
+        .await?;
+        structured(text, &output)
+    }
+
+    async fn tool_resume_handoff(
+        &self,
+        args: ResumeHandoffArgs,
+        ctx: &ClientContext,
+    ) -> Result<ToolOutput> {
+        let started = Instant::now();
+        self.guard_read(ctx)?;
+        let resolved = self.resolve_project(args.project.as_deref(), ctx).await?;
+        let handoff = self
+            .store()
+            .resume_handoff(resolved.project_id(), &ctx.client_name)
+            .await?;
+        let output = ResumeHandoffOutput { handoff };
+        let text = render::resume_handoff(&output);
+        let injected = self.count(&text);
+        self.record(
+            ctx,
+            TelemetryOperation::Handoff,
+            Some("resume_handoff".into()),
+            Vec::new(),
+            injected,
+            0,
+            started,
+            resolved.project_id(),
+        )
+        .await?;
+        structured(text, &output)
+    }
+
+    async fn tool_list_project_rules(
+        &self,
+        args: ListProjectRulesArgs,
+        ctx: &ClientContext,
+    ) -> Result<ToolOutput> {
+        let started = Instant::now();
+        self.guard_read(ctx)?;
+        let resolved = self.resolve_project(args.project.as_deref(), ctx).await?;
+        let laws = self.store().list_core_rules(resolved.project_id()).await?;
+        let prefs = self.store().list_preferences(resolved.project_id()).await?;
+        let items = laws
+            .iter()
+            .chain(prefs.iter())
+            .map(|m| ReturnedItem {
+                memory_id: m.id,
+                source_doc_id: m.source_doc_id,
+                similarity_score: 1.0,
+                chunk_tokens: m.chunk_tokens,
+                content_snapshot: Some(m.content.clone()),
+            })
+            .collect();
+        let output = self.project_rules_output(&resolved, laws, prefs).await?;
+        let text = render::project_rules(&output);
+        let injected = self.count(&text);
+        self.record(
+            ctx,
+            TelemetryOperation::Read,
+            Some("list_project_rules".into()),
+            items,
+            injected,
+            0,
+            started,
+            resolved.project_id(),
+        )
+        .await?;
+        structured(text, &output)
+    }
+
+    pub(crate) async fn project_rules_output(
+        &self,
+        resolved: &Resolved,
+        laws: Vec<Memory>,
+        preferences: Vec<Memory>,
+    ) -> Result<ListProjectRulesOutput> {
+        let names = self.project_names().await?;
+        Ok(ListProjectRulesOutput {
+            project: resolved.to_output(),
+            core_laws: self
+                .compact(laws.into_iter().map(|m| (m, None)).collect(), &names)
+                .await?,
+            preferences: self
+                .compact(preferences.into_iter().map(|m| (m, None)).collect(), &names)
+                .await?,
+        })
+    }
+}
+
+impl Daemon {
+    /// Usage impact of archiving `id`, excluding `caller` from the agent list.
+    pub async fn archive_impact(&self, id: Id, caller: Option<&str>) -> Result<ArchiveImpact> {
+        let store = self.store();
+        let m = store
+            .get_memory(id)
+            .await?
+            .ok_or_else(|| CobaltError::NotFound(format!("memory {id}")))?;
+        let other_clients = store
+            .memory_usage_by_client(id)
+            .await?
+            .into_iter()
+            .filter(|u| Some(u.client_name.as_str()) != caller)
+            .collect();
+        Ok(ArchiveImpact {
+            memory_id: m.id,
+            preview: preview(&m.content, 160),
+            is_core_pin: m.is_core_pin,
+            is_reusable: m.is_reusable,
+            hit_count: m.hit_count,
+            reuse_count: m.reuse_count,
+            last_accessed_at: m.last_accessed_at,
+            other_clients,
+        })
+    }
+
+    async fn tool_archive_memory(
+        &self,
+        args: ArchiveMemoryArgs,
+        ctx: &ClientContext,
+    ) -> Result<ToolOutput> {
+        let started = Instant::now();
+        self.guard_writable(ctx)?;
+        let reason = scrub(args.reason.trim()).text;
+        if reason.is_empty() {
+            return Err(CobaltError::InvalidInput("reason must not be empty".into()));
+        }
+        let impact = self
+            .archive_impact(args.memory_id, Some(&ctx.client_name))
+            .await?;
+        if impact.is_core_pin {
+            return Err(CobaltError::Conflict(
+                "Nuclear Laws cannot be archived by agents".into(),
+            ));
+        }
+        if !args.confirm.unwrap_or(false) {
+            self.record_archive_dry_run(&ctx.client_name, args.memory_id);
+            let output = ArchiveMemoryOutput {
+                memory_id: args.memory_id,
+                archived: false,
+                impact,
+            };
+            return structured(render::archive_dry_run(&output), &output);
+        }
+        if !self.take_archive_dry_run(&ctx.client_name, args.memory_id) {
+            return Err(CobaltError::Conflict(
+                "call archive_memory with confirm=false first, show the impact to the user and get explicit consent".into(),
+            ));
+        }
+        if let FirewallVerdict::Blocked { detail, .. } = self.firewall.check_write(
+            &ctx.client_name,
+            &format!("archive {} {reason}", args.memory_id),
+        ) {
+            return Err(self.blocked(ctx, None, &detail));
+        }
+        let archived = {
+            let _slot = self.write_slot().await;
+            self.store()
+                .archive_memory(
+                    args.memory_id,
+                    &format!("archived by {}: {reason}", ctx.client_name),
+                )
+                .await?
+        };
+        let output = ArchiveMemoryOutput {
+            memory_id: archived.id,
+            archived: true,
+            impact,
+        };
+        let text = render::archive_done(&output);
+        let item = ReturnedItem {
+            memory_id: archived.id,
+            source_doc_id: archived.source_doc_id,
+            similarity_score: 1.0,
+            chunk_tokens: archived.chunk_tokens,
+            content_snapshot: Some(output.impact.preview.clone()),
+        };
+        let injected = self.count(&text);
+        self.record(
+            ctx,
+            TelemetryOperation::Update,
+            Some(format!("archive_memory: {reason}")),
+            vec![item],
+            injected,
+            0,
+            started,
+            archived.project_id,
+        )
+        .await?;
+        self.emit_memory_changed(MemoryChanged {
+            kind: MemoryChangeKind::Archived,
+            memory_ids: vec![archived.id],
+            source_client: Some(ctx.client_name.clone()),
+        });
+        self.emit_agent_archived(
+            &ctx.client_name,
+            &output.impact.preview,
+            output.impact.other_clients.len(),
+        );
+        structured(text, &output)
+    }
+}
+
+fn folder_summary(stats: cobalt_core::model::ProjectStats) -> FolderSummary {
+    FolderSummary {
+        id: stats.project.id,
+        name: stats.project.name,
+        root_path: stats.project.root_path,
+        memory_count: stats.vector_count,
+    }
+}
+
+fn action_name(action: OrganizeAction) -> &'static str {
+    match action {
+        OrganizeAction::ListFolders => "list_folders",
+        OrganizeAction::CreateFolder => "create_folder",
+        OrganizeAction::Move => "move",
+        OrganizeAction::Import => "import",
+    }
+}
+
+/// File names never imported by an AI: keys, credentials and environment files.
+const SECRET_NAMES: [&str; 8] = [
+    "id_rsa",
+    "id_ed25519",
+    "id_ecdsa",
+    "credentials",
+    "known_hosts",
+    "authorized_keys",
+    "secrets",
+    "keychain",
+];
+const SECRET_EXTENSIONS: [&str; 8] = ["pem", "key", "p12", "pfx", "kdbx", "gpg", "asc", "keystore"];
+
+/// `organize` import guard: absolute existing paths, no hidden components (`.ssh`, `.env`, …)
+/// and no key/credential files, so an AI cannot pull secrets into memory other AIs can read.
+fn check_importable(raw: &str) -> Result<()> {
+    let path = Path::new(raw);
+    if !path.is_absolute() {
+        return Err(CobaltError::InvalidInput(format!(
+            "'{raw}' is not an absolute path"
+        )));
+    }
+    let hidden = path.components().any(
+        |c| matches!(c, std::path::Component::Normal(s) if s.to_string_lossy().starts_with('.')),
+    );
+    let name = path
+        .file_stem()
+        .map(|s| s.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    let ext = path
+        .extension()
+        .map(|s| s.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    if hidden
+        || SECRET_NAMES.iter().any(|s| name == *s)
+        || SECRET_EXTENSIONS.contains(&ext.as_str())
+    {
+        return Err(CobaltError::PermissionDenied(format!(
+            "'{raw}' looks private (hidden path or key/credential file); the user can import it from the Cobalt app"
+        )));
+    }
+    if !path.exists() {
+        return Err(CobaltError::NotFound(format!("'{raw}' does not exist")));
+    }
+    Ok(())
+}
+
+fn savings_of(log: &TelemetryLog) -> TokenSavings {
+    TokenSavings {
+        injected_tokens: log.injected_tokens,
+        avoided_full_tokens: log.avoided_full_tokens,
+        saved_tokens: log.saved_tokens,
+    }
+}
+
+fn change_kind(action: cobalt_core::enums::WriteAction) -> MemoryChangeKind {
+    use cobalt_core::enums::WriteAction::*;
+    match action {
+        Inserted | Duplicate => MemoryChangeKind::Created,
+        UpdatedExisting => MemoryChangeKind::Updated,
+        Superseded => MemoryChangeKind::Superseded,
+    }
+}
+
+pub(crate) fn preview(text: &str, max_chars: usize) -> String {
+    let mut out: String = text.chars().take(max_chars).collect();
+    if text.chars().count() > max_chars {
+        out.push('…');
+    }
+    out
+}
+
+#[cfg(test)]
+mod schema_budget {
+    use super::*;
+
+    /// Same shape `tools/list` sends (name, description, schema, annotations).
+    fn advertised_json(names: &[&str]) -> String {
+        let tools: Vec<Value> = TOOLS
+            .iter()
+            .filter(|t| names.contains(&t.name))
+            .map(|t| {
+                json!({ "name": t.name, "description": t.description, "inputSchema": input_schema(t.name),
+                        "annotations": annotations(t) })
+            })
+            .collect();
+        serde_json::to_string(&json!({ "tools": tools })).unwrap()
+    }
+
+    /// Guards the fixed per-session cost of Cobalt's tool schemas (v1.17.0; `organize` v1.18.0).
+    /// ~4 chars/token.
+    #[test]
+    fn default_tool_schemas_stay_small() {
+        let core = advertised_json(&CORE_TOOLS);
+        let all = advertised_json(&cobalt_core::mcp::ALL_TOOLS);
+        println!(
+            "core: {} chars (~{} tokens); all: {} chars (~{} tokens)",
+            core.len(),
+            core.len() / 4,
+            all.len(),
+            all.len() / 4
+        );
+        assert!(
+            core.len() <= 4_400,
+            "core tool schemas grew to {} chars",
+            core.len()
+        );
+        assert!(
+            // Optional tools (v1.25.0 adds create_graph) only cost tokens when enabled.
+            all.len() <= 8_100,
+            "all tool schemas grew to {} chars",
+            all.len()
+        );
+    }
+}

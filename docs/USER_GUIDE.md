@@ -1,0 +1,1184 @@
+# Guía de usuario de Cobalt
+
+Cobalt guarda notas, decisiones y fragmentos de archivos en tu equipo. Cada elemento guardado es una memoria y aparece como un punto en el Cerebro 3D.
+
+En el primer inicio, revisa el tamaño de descarga y elige Aceptar e Instalar o Personalizar. Tu nombre es opcional. Puedes empezar con una nota rápida, un archivo o una IA conectada.
+
+## Cerebro 3D
+
+### Explorar las memorias y mover la cámara
+
+El mapa muestra tus memorias como puntos y permite acercarte a las que quieras leer.
+
+Dónde: Cerebro 3D.
+
+1. Arrastra para girar y usa la rueda para acercarte.
+2. Pasa el cursor sobre un punto o haz clic para abrir el Inspector de Nodo.
+3. Usa Pausar giro, Reanudar giro o Restablecer cámara. En Islas, usa Centrar vista.
+4. Pulsa Mostrar conexiones para ver relaciones.
+
+Límites: Movimiento reducido detiene el giro. El mapa requiere gráficos 3D. Tras 3 minutos sin usar Cobalt, el giro y las órbitas se detienen suavemente para ahorrar memoria, CPU y batería; vuelven al mover el ratón o pulsar una tecla.
+
+Palabras clave: girar, zoom, mover cámara.
+
+[Llévame ahí](cobalt://open/brain)
+
+### Cambiar la forma del cerebro
+
+Una disposición cambia cómo se colocan los puntos en el espacio.
+
+Dónde: Cerebro 3D → Disposiciones 3D.
+
+1. Pulsa Expandir panel de disposiciones si hace falta.
+2. Elige Galaxia, Cerebro, Red Neuronal, Árbol, Proyectos o Islas.
+3. En Proyectos, elige Vectores o Tokens en Métrica de tamaño de clúster.
+
+Límites: Personalizado requiere una forma del tema activo.
+
+Palabras clave: diseño del mapa, galaxia, árbol.
+
+[Llévame ahí](cobalt://open/brain)
+
+### Filtrar y aislar puntos
+
+Los filtros reducen lo que ves en el mapa para que puedas concentrarte en una parte.
+
+Dónde: Cerebro 3D → Filtros.
+
+1. Escribe en Filtrar vista previa… o abre Filtros.
+2. Elige Carpetas, Categorías, Estado, Tipos o Solo Reutilizables.
+3. Usa Shift+clic o Aislar (Solo). Para limpiar, pulsa Restablecer. Si un resultado está oculto, usa Quitar filtro y mostrar.
+
+Límites: Los filtros solo cambian lo visible. Sobre un punto, Shift+clic cambia la selección múltiple.
+
+Palabras clave: buscar puntos, solo una carpeta, ocultar nodos.
+
+[Llévame ahí](cobalt://open/brain)
+
+### Leer, editar y revisar versiones
+
+El inspector muestra el texto, su procedencia, su historial y qué IAs lo han usado.
+
+Dónde: Cerebro 3D → clic en una memoria → Inspector de Nodo.
+
+1. Lee Contenido y Agentes que usan este nodo.
+2. Pulsa Editar, corrige el texto e indica el Motivo de la versión si quieres.
+3. Pulsa Guardar versión. Consulta Historial de Versiones.
+4. En Gobernanza, ajusta Categoría, Confianza o Ley Nuclear.
+
+Límites: Solo lectura bloquea la edición. Una Ley Nuclear debe dejar de estar fijada antes de archivarla.
+
+Palabras clave: modificar nota, corregir texto, historial.
+
+### Revisar el archivo original de una memoria
+
+El inspector muestra de qué archivo proviene un fragmento y, cuando se conoce, su página o líneas.
+
+Dónde: Cerebro 3D → Inspector de Nodo → Archivo de origen.
+
+1. Lee la ruta y la página o líneas disponibles.
+2. Usa Copiar ruta o Re-enlazar archivo si se movió.
+3. Activa Vigilar cambios si quieres. Si ves El archivo cambió desde que se guardó, revisa el original.
+
+Límites: La vigilancia actualiza fragmentos importados. Las notas manuales y de IA se conservan.
+
+Palabras clave: fuente, documento original, página.
+
+### Archivar, restaurar o eliminar una memoria
+
+Puedes ocultar una memoria de las búsquedas o borrarla definitivamente.
+
+Dónde: Cerebro 3D → clic en una memoria → Inspector de Nodo.
+
+1. Revisa quién la usa y pulsa Archivar.
+2. Para recuperarla, encuéntrala con Estado y pulsa Restaurar memoria.
+3. Para borrarla, pulsa Eliminar y revisa Borrado permanente.
+4. Escribe ELIMINAR y pulsa Eliminar permanentemente.
+
+Límites: El borrado es irreversible en el cerebro activo. Los puntos anteriores pueden conservar copias.
+
+Palabras clave: ocultar nota, desarchivar, recuperar memoria.
+
+### Revisar duplicados y contradicciones
+
+Limpiar Cerebro encuentra memorias parecidas o afirmaciones que podrían contradecirse.
+
+Dónde: Cerebro 3D → Limpiar (botón Limpiar Cerebro).
+
+1. En Duplicados, usa Elegir principal y luego Fusionar … en principal.
+2. En Contradicciones, elige Quedarme con A o Quedarme con B para archivar la otra. Si las dos sirven, pulsa Ambas son correctas.
+3. Si quieres repetir la revisión, pulsa Reescanear duplicados y contradicciones.
+
+Límites: La detección puede equivocarse. Solo lectura bloquea los cambios.
+
+Palabras clave: limpiar cerebro, repetir, fusionar notas.
+
+### Borrar todo lo que guardó una IA (por origen)
+
+Muestra qué guardó cada IA o herramienta y permite borrarlo todo de una vez, por ejemplo datos de prueba o una IA que ya no usas.
+
+Dónde: Cerebro 3D → Limpiar (botón Limpiar Cerebro) → Por origen.
+
+1. Mira la lista: cada origen muestra cuántas memorias y documentos guardó, y su fecha más reciente.
+2. Pulsa Borrar todo en el origen que quieras quitar.
+3. Lee el aviso y pulsa Sí, borrar.
+
+Límites: El borrado es permanente, pero antes se guarda un punto de restauración para deshacerlo. Borra en todas las ramas. Los documentos que otras IAs también usan se conservan.
+
+Palabras clave: borrar por origen, datos de prueba, borrar lo de una IA, limpiar todo, quitar memorias de Claude.
+
+[Llévame ahí](cobalt://open/brain)
+
+### Probar una búsqueda de memoria
+
+El Depurador RAG muestra qué memorias encuentra Cobalt y cómo las ordena.
+
+Dónde: Cerebro 3D → RAG (botón Depurador RAG).
+
+1. Escribe una pregunta y elige el Ámbito.
+2. Activa Incluir archivados o Expandir grafo (1 salto) si los necesitas.
+3. Pulsa Buscar y revisa el orden y los puntajes.
+
+Límites: Los pesos y el número de resultados solo afectan esta prueba.
+
+Palabras clave: buscar todas las notas, búsqueda de prueba, por qué aparece.
+
+### Guardar y recuperar un punto de control
+
+Un punto de control guarda un estado anterior del cerebro que puedes restaurar.
+
+Dónde: Cerebro 3D → Snapshots (botón Snapshots · Time-Travel).
+
+1. Escribe una etiqueta y pulsa Crear snapshot.
+2. Desliza el selector hasta el punto y revisa su fecha.
+3. Pulsa Restaurar y Confirmar restauración, o Eliminar snapshot si quieres retirarlo.
+
+Límites: Restaurar cambia el estado del cerebro. Los puntos de control son locales.
+
+Palabras clave: viaje en el tiempo, deshacer borrado de carpeta, snapshot.
+
+### Trabajar en una rama de memoria
+
+Una rama permite probar cambios en una versión separada de tus memorias.
+
+Dónde: Cerebro 3D → selector de rama → Ramas de Memoria.
+
+1. Escribe un nombre en el selector y pulsa Crear.
+2. Elige una rama. Activa indica cuál se usa.
+3. Usa Fusionar en rama padre para integrarla, o Descartar rama y ¿Descartar? para retirarla.
+
+Límites: La rama activa determina qué memorias muestran el mapa y las búsquedas.
+
+Palabras clave: rama de prueba, separar cambios, versión de trabajo.
+
+### Ver qué consultan tus IAs en directo
+
+El mapa ilumina las memorias que usan tus IAs y muestra actividad reciente.
+
+Dónde: Cerebro 3D → Alternar historial reciente cuando hay actividad.
+
+1. Observa los puntos iluminados cuando una IA consulta Cobalt.
+2. Pulsa un elemento de Memorias consultadas o el aviso de puntos fuera de vista.
+3. Usa Replay para repetir una actividad.
+
+Límites: Los pulsos corresponden a consultas de IAs. Revisa los avisos de memorias desactualizadas.
+
+Palabras clave: actividad en vivo, pulsos, luces.
+
+[Llévame ahí](cobalt://open/brain)
+
+## Biblioteca
+
+### Añadir material reutilizable
+
+La Biblioteca reutilizable reúne notas, plantillas y archivos que te sirven en más de un proyecto.
+
+Dónde: Biblioteca → Añadir un archivo a tu Biblioteca reutilizable.
+
+1. Elige el Proyecto de origen si quieres y pulsa Añadir archivo. También puedes soltarlo aquí.
+2. Para una memoria previa, activa Marcar Reutilizable en Inspector de Nodo → Gobernanza.
+3. Opcionalmente, escribe un Fragmento reutilizable y pulsa Guardar fragmento.
+
+Límites: La búsqueda específica por las IAs requiere Buscar código reutilizable en Conectores.
+
+Palabras clave: guardar plantilla, usar de nuevo, agregar a biblioteca.
+
+[Llévame ahí](cobalt://open/library)
+
+### Buscar y usar un elemento de la Biblioteca
+
+La búsqueda encuentra material reutilizable y ofrece acciones para copiarlo o ubicarlo.
+
+Dónde: Biblioteca → Biblioteca reutilizable.
+
+1. Escribe una consulta y pulsa Buscar.
+2. Filtra con Carpetas, Estado en disco o Tipos. Usa Restablecer para limpiar.
+3. Pulsa Copiar fragmento, Copiar ruta o Ubicar en 3D.
+
+Límites: Copiar ruta requiere un archivo vinculado. Solo fragmento ofrece el texto guardado.
+
+Palabras clave: encontrar plantilla, buscar documento reutilizable, copiar texto.
+
+[Llévame ahí](cobalt://open/library)
+
+### Verificar, re-enlazar o retirar un elemento
+
+Estas acciones permiten comprobar si un archivo sigue donde Cobalt lo recuerda o dejar de ofrecerlo en la Biblioteca.
+
+Dónde: Biblioteca → tarjeta del elemento.
+
+1. Pulsa Verificar archivo en disco. Lee el estado.
+2. Si se movió, pulsa Re-enlazar archivo y elige su nueva ruta.
+3. Pulsa Retirar para quitar la marca de reutilización.
+
+Límites: Retirar conserva la memoria y el archivo.
+
+Palabras clave: archivo desaparecido, actualizar ruta, reparar enlace.
+
+[Llévame ahí](cobalt://open/library)
+
+## Telemetría
+
+### Consultar el ahorro y la actividad por IA
+
+Esta vista mide cuánto texto se evitó volver a enviar al consultar memorias. Los tokens son las unidades de texto que cuentan los modelos de IA.
+
+Dónde: Telemetría → Ahorro y actividad.
+
+1. Elige Histórico, Sesión, 7 días o 30 días.
+2. Consulta Ratio de compresión, Ranking por cliente IA, Lecturas vs Reúso o Memorias más valiosas.
+3. Para estimar dinero y tiempo, entra en Ajustes → Ahorro.
+
+Límites: Cada archivo cuenta hasta 2.000 tokens y una vez cada 30 minutos por IA. Guardar aporta cero.
+
+Palabras clave: ahorro de tokens, consumo, gasto.
+
+[Llévame ahí](cobalt://open/telemetry)
+
+### Revisar una consulta y repetirla en el mapa
+
+El historial muestra qué pidió una IA y qué memorias recibió en una consulta registrada.
+
+Dónde: Telemetría → Historial de consultas.
+
+1. Busca por consulta o IA. Filtra con Todos los clientes y Todos los proyectos.
+2. Abre un registro y lee los fragmentos disponibles.
+3. Pulsa Replay en 3D para verlo en el mapa.
+
+Límites: Por retención, algunos registros conservan cifras pero pierden los fragmentos.
+
+Palabras clave: historial de IA, auditoría, reproducir consulta.
+
+[Llévame ahí](cobalt://open/telemetry)
+
+## Estadísticas
+
+### Ver el calendario de actividad
+
+El calendario muestra qué días usaron Cobalt tus asistentes y cuánta actividad se registró.
+
+Dónde: Estadísticas → Actividad anual.
+
+1. Lee Hoy, Esta semana y Este año.
+2. Usa Cambiar año para ver otro año disponible.
+3. Pasa el cursor sobre un día o selecciónalo con el teclado.
+
+Límites: Se necesita actividad registrada para llenar el calendario.
+
+Palabras clave: calendario, mapa de calor, peticiones diarias.
+
+[Llévame ahí](cobalt://open/stats)
+
+### Consultar rachas, horarios y proyectos
+
+Tu uso en detalle resume tus hábitos de uso de Cobalt.
+
+Dónde: Estadísticas → Tu uso en detalle.
+
+1. Consulta Racha actual, Mejor racha y Día más activo.
+2. Revisa La IA que más usa Cobalt, Proyecto más usado, Hora con más uso y Día favorito de la semana.
+3. Para comparar acciones, mira Reparto por tipo.
+
+Límites: Identifica la aplicación de IA. El proyecto necesita actividad asociada.
+
+Palabras clave: racha de uso, día favorito, aplicación más usada.
+
+[Llévame ahí](cobalt://open/stats)
+
+## Conectores
+
+### Conectar o desconectar una IA
+
+Cobalt puede añadir su conexión a un asistente compatible para que consulte tu memoria desde su propia aplicación.
+
+Dónde: Conectores → Asistentes compatibles (1 clic).
+
+1. Busca Claude Desktop, Claude Code, Cursor, Windsurf, Cline, Gemini CLI, Codex CLI o Antigravity.
+2. Activa su interruptor y reinicia el asistente. Pídele que busque una nota guardada.
+3. Desactiva el interruptor para retirar la conexión.
+
+Límites: Cobalt respalda la configuración y protege archivos inválidos. Usa MCP Doctor si falla.
+
+Palabras clave: conectar Claude, Codex, Gemini.
+
+[Llévame ahí](cobalt://open/connectors)
+
+### Configurar una conexión manual
+
+Esta opción muestra el bloque de configuración y la ubicación donde debe ir.
+
+Dónde: Conectores → Configuración manual.
+
+1. Elige un asistente.
+2. Usa Copiar ruta y Copiar bloque.
+3. Sigue la indicación del formato, guarda y reinicia la IA.
+
+Límites: La ruta y el bloque dependen del asistente y de tu instalación.
+
+Palabras clave: configuración manual, copiar bloque, ruta de configuración.
+
+[Llévame ahí](cobalt://open/connectors)
+
+### Elegir qué puede hacer cada IA
+
+Los permisos por aplicación controlan quién puede leer o cambiar tu memoria.
+
+Dónde: Conectores → Asistentes compatibles (1 clic) o Otras IAs detectadas.
+
+1. Busca la app y abre Acceso.
+2. Elige Lectura y escritura, Solo lectura o Sin acceso.
+3. Comprueba el aviso.
+
+Límites: El modo global Solo lectura prevalece sobre el permiso de escritura.
+
+Palabras clave: permisos, bloquear IA, quitar acceso.
+
+[Llévame ahí](cobalt://open/connectors)
+
+### Activar herramientas opcionales
+
+Puedes elegir qué tareas adicionales estarán disponibles para tus IAs conectadas.
+
+Dónde: Conectores → Herramientas para tus IAs.
+
+1. Revisa Herramientas esenciales.
+2. En Herramientas opcionales, elige Buscar código reutilizable, Archivar memorias, Crear temas, Organizar en carpetas o Crear gráficos.
+3. Vuelve a conectar la IA.
+
+Límites: Archivar por IA requiere tu permiso. Identifica archivos y destinos si le pides un traslado.
+
+Palabras clave: activar herramienta, crear gráfico con IA, generar tema.
+
+[Llévame ahí](cobalt://open/connectors/ai_tools)
+
+### Medir el contexto fijo de una sesión
+
+El informe estima cuánto espacio ocupan las instrucciones y las herramientas de Cobalt al comenzar.
+
+Dónde: Conectores → Contexto fijo por sesión.
+
+1. Elige el Proyecto medido.
+2. Compara Tokens de herramientas, Tokens del contexto inicial y Total.
+3. En Herramientas para tus IAs, desactiva lo que no uses.
+
+Límites: Mide lo que anuncia Cobalt. El inicio automático y el permiso de lectura determinan el contexto inicial.
+
+Palabras clave: contexto de inicio, coste fijo, tokens de reglas.
+
+[Llévame ahí](cobalt://open/connectors)
+
+### Activar instrucciones, actividad y relevos de sesión
+
+Captura automática puede mantener Cobalt al día mientras trabajas con un asistente compatible.
+
+Dónde: Conectores → Captura automática.
+
+1. Activa la IA en Instrucciones globales para tus IAs.
+2. Actívala en Actividad en vivo y relevos de sesión si lo necesitas.
+3. En Cambios guardados por proyecto (Git), activa el proyecto que quieras registrar.
+4. En la barra superior, usa Ver actividad reciente para consultar los eventos recibidos.
+5. Desactiva cada interruptor para retirar su integración.
+
+Límites: Codex CLI envía relevos al fin de turno. Claude Code, Gemini CLI y Antigravity también admiten eventos de inicio. Solo lectura pausa las escrituras capturadas.
+
+Palabras clave: guardar automáticamente, hooks, enganchar CLI.
+
+[Llévame ahí](cobalt://open/connectors)
+
+### Diagnosticar una conexión
+
+MCP Doctor comprueba si el servicio local, la base de datos, el modelo de búsqueda, la bóveda y los conectores responden.
+
+Dónde: Conectores → MCP Doctor.
+
+1. Pulsa Ejecutar diagnóstico.
+2. Lee los resultados y usa Reparar si aparece.
+3. En Otros sistemas de memoria, pulsa Desactivar junto a la entrada deseada si está disponible.
+4. Repite el diagnóstico.
+
+Límites: Algunas reparaciones son manuales. Cobalt respalda la configuración al desactivar otro sistema.
+
+Palabras clave: mi IA no conecta, reparar MCP, diagnóstico.
+
+[Llévame ahí](cobalt://open/connectors)
+
+### Ajustar conexiones y búsqueda avanzadas
+
+El Modo Pro permite cambiar el motor de búsqueda, ajustar resultados y configurar integraciones propias.
+
+Dónde: Conectores → Modo Pro.
+
+1. Activa Modo Pro.
+2. En API REST local y Swagger, ajusta MCP HTTP, API REST o Puerto. Usa Abrir Swagger UI para ver la documentación.
+3. En Cambio de motor y modelo en caliente, elige motor y modelo. Pulsa Cambiar motor y re-indexar.
+4. Para cambiar búsquedas, usa Guardar umbrales. Para instrucciones, usa Guardar descripciones o Restaurar original.
+
+Límites: El servicio escucha en este equipo. Si el cambio de motor falla, se revierte. Las credenciales para Qdrant remoto y Chroma están pendientes.
+
+Palabras clave: API local, Swagger, puerto.
+
+[Llévame ahí](cobalt://open/connectors)
+
+## Herramientas
+
+### Carpetas y proyectos — crear, editar o archivar
+
+Esta pestaña reúne las carpetas de Cobalt y los proyectos vinculados a archivos de tu equipo.
+
+Dónde: Herramientas → Carpetas y proyectos.
+
+1. En Crear carpeta o proyecto, indica Nombre y Color.
+2. Usa Elegir carpeta del proyecto si quieres vincular una ruta. Pulsa Crear.
+3. Edita o archiva desde la fila. Usa Mostrar archivados para restaurar.
+
+Límites: Puedes crear carpetas sin ruta. Los nombres existentes se pueden reutilizar.
+
+Palabras clave: crear proyecto, carpeta de notas, cambiar color.
+
+[Llévame ahí](cobalt://open/tools/projects)
+
+### Carpetas y proyectos — vigilar archivos
+
+La vigilancia mantiene al día los fragmentos de archivos vinculados a un proyecto.
+
+Dónde: Herramientas → Carpetas y proyectos → Tus carpetas y proyectos.
+
+1. Vincula una carpeta en disco al proyecto.
+2. En su fila, activa Vigilar este proyecto.
+3. Revisa las actualizaciones en Actividad de importación.
+
+Límites: Al borrar un archivo, sus fragmentos se archivan. Las notas de usuarios e IAs se conservan.
+
+Palabras clave: seguir cambios, sincronizar carpetas, actualizaciones en segundo plano.
+
+[Llévame ahí](cobalt://open/tools/projects)
+
+### Puente Web AI — llevar contexto al navegador
+
+Cobalt prepara un texto con reglas y memorias relevantes para pegarlo en el chat web que uses.
+
+Dónde: Herramientas → Puente Web AI → Llevar contexto a tu IA web.
+
+1. Describe tu consulta y elige un proyecto o Todos los proyectos.
+2. Ajusta Máx. tokens y pulsa Generar contexto.
+3. Revisa el texto. Pulsa Copiar para IA Web y pégalo en el chat web.
+
+Límites: Admite de 200 a 16.000 tokens. El pegado comparte el texto con la otra IA.
+
+Palabras clave: ChatGPT en navegador, Claude web, Gemini web.
+
+[Llévame ahí](cobalt://open/tools/web_bridge)
+
+### Puente Web AI — traer de vuelta una conversación
+
+Cobalt busca decisiones, arreglos y preferencias en un texto que pegues para que puedas decidir qué guardar.
+
+Dónde: Herramientas → Puente Web AI → Traer de vuelta.
+
+1. Pega la conversación o el resumen.
+2. Elige Carpeta de destino y, si quieres, De qué IA viene (opcional).
+3. Pulsa Buscar propuestas y Abrir bandeja de propuestas.
+
+Límites: Las propuestas requieren aprobación. Solo lectura bloquea su creación por esta vía.
+
+Palabras clave: pegar respuesta de ChatGPT, guardar decisiones de un chat, traer conversación.
+
+[Llévame ahí](cobalt://open/tools/web_bridge)
+
+### Importador — añadir archivos y carpetas
+
+Cobalt lee el contenido compatible y guarda fragmentos que puedes encontrar después.
+
+Dónde: Herramientas → Importador → Importar archivos y carpetas.
+
+1. Usa Añadir archivos o Añadir carpeta y elige destino.
+2. Puedes activar Vigilar cambios, Marcar como reutilizable o Extraer texto (OCR).
+3. Pulsa Importar seleccionados. Si soltaste los archivos, elige destino y pulsa Guardar aquí.
+4. Lee el Reporte de importación.
+
+Límites: Omite archivos excluidos, binarios incompatibles y textos de más de 2 MB. Para escaneos, instala OCR.
+
+Palabras clave: importar notas, subir PDF, soltar archivos.
+
+[Llévame ahí](cobalt://open/tools/importer)
+
+### Importador — recuperar chats exportados y notas antiguas
+
+Puedes traer exportaciones compatibles de otras IAs y carpetas de notas Markdown.
+
+Dónde: Herramientas → Importador → Importar desde otras IAs y carpetas de notas.
+
+1. En Formato de origen, elige Exportación de ChatGPT (conversations.json), Exportación de Claude (JSON), una Carpeta de notas Markdown (.md), Reglas de Cursor (.cursorrules) o Guía CLAUDE.md.
+2. Elige Proyecto destino. Pulsa Explorar para seleccionar el origen.
+3. Pulsa Importar.
+
+Límites: Funciona con archivos previos. Para Obsidian o Notion, usa una carpeta exportada en Markdown.
+
+Palabras clave: importar conversaciones, historial ChatGPT, historial Claude.
+
+[Llévame ahí](cobalt://open/tools/importer)
+
+### Importador — pausar, cancelar y revisar resultados
+
+La barra de importación muestra trabajos activos, pausados y terminados desde distintas pantallas.
+
+Dónde: barra Actividad de importación.
+
+1. Pulsa Ver detalles de importación.
+2. Usa Pausar, Reanudar o Cancelar según el trabajo.
+3. Para las actualizaciones automáticas, usa Pausar indexación o Reanudar.
+4. Usa Ver reporte para ver omisiones y errores.
+
+Límites: Cancelar o pausar conserva lo guardado. Reanudar omite lo que sigue igual.
+
+Palabras clave: proceso atascado, cancelar importación, pausa.
+
+### Cápsulas — compartir o incorporar memorias
+
+Una cápsula es un archivo portátil de memorias para compartir un proyecto o llevarlo a otra instalación de Cobalt.
+
+Dónde: Herramientas → Cápsulas.
+
+1. En Qué incluir, elige el proyecto que quieres compartir.
+2. Pulsa Exportar cápsula y elige dónde guardarla.
+3. Para incorporarla, pulsa Elegir archivo .cbrain y revisa el Resumen de importación.
+
+Límites: Omite memorias de la bóveda. Todos los proyectos exporta solo General en esta versión. Para una copia con contraseña, usa Respaldo.
+
+Palabras clave: compartir proyecto, exportar tema de estudio, .cbrain, cápsula.
+
+[Llévame ahí](cobalt://open/tools/capsules)
+
+### Respaldo — guardar una copia o cambiar de equipo
+
+El respaldo reúne memorias, proyectos y ramas en un archivo portátil.
+
+Dónde: Herramientas → Respaldo.
+
+1. Para proteger el archivo, escribe una Contraseña de cifrado (opcional).
+2. Decide si quieres Incluir historial de actividad y telemetría y pulsa Crear respaldo.
+3. Para abrir la copia, indica su contraseña si tiene y pulsa Restaurar .cobalt-backup.
+4. Si aparece una Rama de revisión, ábrela para revisar conflictos.
+
+Límites: Omite puntos de control, memorias cifradas y archivos originales. La restauración puede recalcular el índice.
+
+Palabras clave: copia de seguridad, migrar, pasar a otro computador.
+
+[Llévame ahí](cobalt://open/tools/backup)
+
+## Tienda de temas
+
+### Aplicar un tema incluido
+
+Los temas cambian la apariencia de la aplicación, del mapa 3D o de ambos.
+
+Dónde: Tienda de temas → Incluidos con Cobalt.
+
+1. Elige entre Cobalt Minimal, Grafito, Porcelana, Abisal y Niebla.
+2. Revisa Toda la app o Solo cerebro 3D y pulsa Aplicar.
+
+Límites: Los temas incluidos se aplican sin descarga.
+
+Palabras clave: modo oscuro, tema claro, cambiar colores.
+
+[Llévame ahí](cobalt://open/store)
+
+### Personalizar un tema propio
+
+El Editor de temas muestra los cambios a medida que eliges colores y tamaños.
+
+Dónde: Tienda de temas → Personalizar o Ajustes → Apariencia → Personalizar tema.
+
+1. Ajusta Modo, Acento, Tono de base, Color de base y Contraste.
+2. Cambia Densidad, Esquinas, Tamaño de interfaz y Colores del cerebro 3D.
+3. Pulsa Guardar como tema, escribe un nombre y pulsa Guardar tema.
+4. Para revertir la vista previa, usa Restablecer o Descartar.
+
+Límites: El tamaño es local. Usa un nombre propio para guardar una variante de un tema integrado.
+
+Palabras clave: crear tema, aumentar letra, color personalizado.
+
+[Llévame ahí](cobalt://open/store)
+
+### Instalar, exportar o retirar un tema
+
+Puedes guardar un tema en un archivo y llevarlo a otro Cobalt.
+
+Dónde: Tienda de temas → Instalar desde archivo o Mis temas.
+
+1. Pulsa Instalar desde archivo o suelta un archivo .cobalt-theme en la Tienda de temas.
+2. En Mis temas, usa Aplicar, Editar, Exportar o Eliminar.
+
+Límites: El paquete se valida. Si falla al aplicar, vuelve Cobalt Minimal.
+
+Palabras clave: instalar tema descargado, compartir colores, exportar tema.
+
+[Llévame ahí](cobalt://open/store)
+
+### Pedirle un tema a una IA
+
+Una IA conectada puede preparar un tema a partir de la descripción que le des.
+
+Dónde: Conectores → Herramientas para tus IAs → Crear temas y Tienda de temas → Mis temas.
+
+1. Activa Crear temas y vuelve a conectar la IA.
+2. Describe el aspecto que quieres.
+3. En Mis temas, usa Aplicar, Editar o Exportar.
+
+Límites: El tema se aplica al instante solo si lo pides.
+
+Palabras clave: diseñar tema con IA, paleta, crear apariencia.
+
+[Llévame ahí](cobalt://open/connectors/ai_tools)
+
+### Explorar el catálogo de la comunidad
+
+La tienda muestra los temas que devuelve el catálogo y cuánto ocupan.
+
+Dónde: Tienda de temas → Catálogo de la comunidad.
+
+1. Usa Buscar temas… si el catálogo ofrece resultados.
+2. Revisa Descarga, Descomprimido y compatibilidad.
+3. Pulsa Instalar y aplica el tema.
+
+Límites: Explorar no instala. La publicación y firma están planificadas.
+
+Palabras clave: comunidad, catálogo vacío, temas en línea.
+
+[Llévame ahí](cobalt://open/store)
+
+## Ajustes
+
+### Cambiar el nombre y el idioma
+
+El nombre personaliza el saludo y el idioma cambia los rótulos de la aplicación.
+
+Dónde: Ajustes → General.
+
+1. Escribe Tu nombre y pulsa Guardar. Puedes dejarlo vacío.
+2. Elige Idioma de la interfaz.
+
+Límites: La app ofrece español e inglés. Tus notas conservan su idioma.
+
+Palabras clave: español, inglés, nombre.
+
+[Llévame ahí](cobalt://open/settings)
+
+### Ajustar el tamaño y el movimiento
+
+Puedes agrandar los controles y reducir el movimiento y los efectos visuales.
+
+Dónde: Ajustes → Apariencia.
+
+1. Elige Pequeño, Normal o Grande en Tamaño de interfaz.
+2. Usa Movimiento reducido o Desactivar shaders de temas para reducir efectos.
+3. Pulsa Personalizar para cambiar colores y contraste.
+
+Límites: El tamaño y los efectos se ajustan en este equipo.
+
+Palabras clave: letra grande, mareo, animaciones.
+
+[Llévame ahí](cobalt://open/settings)
+
+### Controlar la captura y la actualización
+
+Estos interruptores deciden qué puede registrar y actualizar Cobalt en segundo plano.
+
+Dónde: Ajustes → Captura automática.
+
+1. Usa Vigilar proyectos automáticamente o Pausar indexación.
+2. Elige Contexto al iniciar sesión, Resúmenes automáticos entre sesiones o Proponer memorias.
+3. Activa Registrar cambios confirmados (Git) si usas esa captura.
+
+Límites: Las funciones de sesión requieren activar la captura en Conectores.
+
+Palabras clave: dejar de vigilar, pausa global, contexto de inicio.
+
+[Llévame ahí](cobalt://open/settings)
+
+### Instalar OCR para imágenes y PDF escaneados
+
+El OCR lee texto dentro de imágenes y documentos escaneados en tu equipo.
+
+Dónde: Ajustes → Texto en imágenes (OCR).
+
+1. Pulsa Instalar en PaddleOCR u ocrs.
+2. Pulsa Usar este si quieres seleccionarlo y comprueba que diga En uso.
+3. En Importador, activa Extraer texto (OCR).
+4. Usa Eliminar en el motor que ya no necesites si está disponible.
+
+Límites: PaddleOCR lee tildes y ñ. ocrs usa letras básicas. Verifica nombres y números en el original.
+
+Palabras clave: leer foto, texto de captura, PDF escaneado.
+
+[Llévame ahí](cobalt://open/settings/ocr)
+
+### Estimar el ahorro en dinero y tiempo
+
+Cobalt convierte los tokens ahorrados en estimaciones que puedes adaptar a tus IAs.
+
+Dónde: Ajustes → Ahorro.
+
+1. Indica Precio global (USD / 1M tokens) y Velocidad de referencia (tokens / segundo).
+2. Si quieres, indica un Precio por IA (opcional).
+3. Pulsa Guardar ahorro.
+
+Límites: El precio admite cero. La velocidad debe ser positiva. Los resultados son estimaciones.
+
+Palabras clave: cuánto dinero ahorré, dólares, costo por modelo.
+
+[Llévame ahí](cobalt://open/settings/savings)
+
+### Cambiar el perfil o el modelo de búsqueda
+
+El perfil adapta Cobalt a tu equipo. El modelo de búsqueda ayuda a encontrar textos con un significado parecido.
+
+Dónde: Ajustes → Perfil de hardware y motor.
+
+1. Elige Eco, Balanceado o Ultra. Revisa motor, modelo y descarga.
+2. Pulsa Guardar preferencias o Instalar y aplicar motor.
+3. Para repetir la detección, usa Abrir onboarding. Para ver la versión, abre Acerca de.
+
+Límites: Cambiar de modelo con memorias recalcula el índice. Los modelos solo en inglés requieren Modo Pro.
+
+Palabras clave: poca RAM, perfil Eco, reinstalar motor.
+
+[Llévame ahí](cobalt://open/settings)
+
+### Configurar el modelo del asistente
+
+El proveedor elegido responde en el chat de Cobalt.
+
+Dónde: Ajustes → Asistente.
+
+1. Pulsa Añadir proveedor y elige Ollama (local), Claude (Anthropic), OpenAI, Gemini (Google), Compatible con OpenAI o Personalizado.
+2. Indica Nombre, Dirección del servidor (URL base) y Clave API según corresponda.
+3. Usa Guardar clave y cargar modelos si aparece. Elige un Modelo o usa Escribir otro modelo…
+4. Pulsa Guardar proveedor, Probar conexión y Usar este si hace falta.
+5. En la tarjeta puedes usar Editar, Clave API o Eliminar.
+
+Límites: Para buscar, el modelo debe admitir herramientas. Cambiar dirección o protocolo desvincula la clave. Una clave remota requiere HTTPS.
+
+Palabras clave: configurar chat, conectar Ollama, OpenRouter.
+
+[Llévame ahí](cobalt://open/settings/assistant)
+
+### Desinstalar Cobalt
+
+Quita todo lo que Cobalt instaló en tu equipo: conexiones con tus IAs, instrucciones globales, hooks de sesión y de git, arranque automático, lanzador y, si quieres, tus datos.
+
+Dónde: Ajustes → Desinstalar Cobalt.
+
+1. Pulsa Desinstalar Cobalt… y revisa la lista de lo que se quitará.
+2. Elige qué hacer con tus memorias: guardar una copia y luego borrar todo (recomendado), borrar todo, o conservar tus datos en este equipo.
+3. Escribe DESINSTALAR para confirmar y pulsa el botón rojo. Si elegiste guardar una copia, primero eliges dónde guardar el archivo .cobalt-backup.
+4. Al terminar verás qué se quitó y cómo borrar el programa en tu sistema. Pulsa Cerrar Cobalt.
+
+Límites: No se puede deshacer. Si la copia falla, no se borra nada. El programa en sí se quita con el gestor de software de tu sistema (o borrando el AppImage). La copia puede importarse en Herramientas de otro equipo.
+
+Palabras clave: desinstalar, borrar todo, eliminar Cobalt, quitar conexiones, empezar de cero.
+
+[Llévame ahí](cobalt://open/settings)
+
+## Asistente/chat
+
+### Hacer una pregunta y abrir sus fuentes
+
+El Asistente consulta memorias, archivos y actividad guardados, y puede citar lo que encontró.
+
+Dónde: barra superior Asistente → Chat.
+
+1. Abre Asistente y pulsa Nueva conversación si quieres.
+2. Antes de enviar, elige Ámbito si aparece.
+3. Escribe tu pregunta y pulsa Enviar. Puedes usar Detener.
+4. Pulsa una de las Memorias citadas para ubicarla.
+5. En el inspector también puedes pulsar Preguntar al chat sobre esta memoria.
+
+Límites: Requiere proveedor activo. Usa la rama activa y excluye memorias cifradas. El ámbito se conserva.
+
+Palabras clave: preguntar a mis notas, resumir PDF, qué guardé.
+
+### Recuperar y administrar conversaciones
+
+Las conversaciones guardadas permiten continuar una pregunta pendiente.
+
+Dónde: barra superior Asistente → Conversaciones.
+
+1. Abre Conversaciones y elige un chat.
+2. Usa Renombrar o Eliminar según necesites.
+3. Para ampliar el chat, usa Modo pantalla completa. Puedes Volver al panel lateral.
+
+Límites: Eliminar borra mensajes y acciones de ese chat. Los grupos guardados se conservan.
+
+Palabras clave: historial de chat, reabrir conversación, nombre del chat.
+
+### Confirmar cambios y abrir grupos guardados
+
+El chat puede preparar cambios de carpeta, el archivo de una memoria o un grupo de memorias relacionadas.
+
+Dónde: Asistente → Chat → Pendiente de tu confirmación o Asistente → Grupos.
+
+1. Pide un grupo o un cambio de carpeta, o pide archivar una nota.
+2. Lee la tarjeta y pulsa Confirmar o Rechazar. Si se aplicó, puedes usar Deshacer.
+3. Para abrir un grupo, entra en Grupos y pulsa Ver en 3D.
+
+Límites: Las Leyes Nucleares no se mueven ni archivan por chat. Cambios posteriores pueden impedir Deshacer. En Solo lectura puedes rechazar.
+
+Palabras clave: guardar colección, agrupar, mover por chat.
+
+## Carpetas
+
+### Crear una carpeta desde la barra lateral
+
+Una carpeta agrupa notas, documentos o memorias de un mismo tema.
+
+Dónde: barra lateral Carpetas → Nueva.
+
+1. Pulsa Nueva.
+2. Escribe el Nombre de la carpeta. Puedes Vincular carpeta de código (opcional).
+3. Pulsa Crear carpeta.
+
+Límites: Usa la carpeta existente si el nombre está repetido. General no se elimina.
+
+Palabras clave: agregar carpeta, organizar apuntes, proyecto sin código.
+
+### Mover una memoria o varios documentos
+
+El selector cambia la carpeta donde Cobalt organiza las memorias.
+
+Dónde: Cerebro 3D → Inspector de Nodo o Biblioteca → Mover a carpeta….
+
+1. Pulsa Mover a carpeta…. Para varios elementos, usa Shift+clic y Mover selección a carpeta….
+2. Elige el destino o usa Nueva carpeta.
+3. Revisa qué se moverá y pulsa Mover aquí.
+
+Límites: Se mueven todos los fragmentos de cada documento. Sus originales conservan la ruta.
+
+Palabras clave: reclasificar, reasignar, cambiar carpeta.
+
+### Revisar Sin clasificar
+
+Sin clasificar reúne memorias que una IA guardó sin un proyecto conocido.
+
+Dónde: Herramientas → Carpetas y proyectos → Sin clasificar.
+
+1. Pulsa Revisar y mover.
+2. Marca las memorias o usa Seleccionar todas.
+3. Pulsa Elegir carpeta… y luego Mover.
+
+Límites: Está separado de tus proyectos. Mueve a General lo que quieras compartir.
+
+Palabras clave: notas perdidas, sin proyecto, bandeja sin clasificar.
+
+[Llévame ahí](cobalt://open/tools/projects)
+
+### Eliminar una carpeta
+
+Puedes retirar la carpeta y decidir si su contenido se mueve a otro lugar o sale del cerebro.
+
+Dónde: barra lateral Carpetas → Opciones de la carpeta → Eliminar carpeta….
+
+1. Pulsa Eliminar carpeta….
+2. Elige Mover su contenido a… o Eliminar también su contenido.
+3. Escribe el nombre exacto si se solicita y confirma.
+4. Para recuperar el estado, busca el punto en Cerebro 3D → Snapshots.
+
+Límites: Conserva los originales. Si una IA vuelve a trabajar en la ruta, la carpeta vinculada puede reaparecer.
+
+Palabras clave: borrar carpeta, conservar notas, quitar proyecto.
+
+## Propuestas
+
+### Revisar, editar y resolver propuestas
+
+La bandeja reúne posibles decisiones, arreglos y preferencias detectados para que tú decidas qué guardar.
+
+Dónde: barra superior Abrir bandeja de propuestas o Herramientas → Puente Web AI → Abrir bandeja de propuestas tras buscar propuestas.
+
+1. Abre Pendientes. Pulsa Ver más para ver el Contexto.
+2. Usa Editar y Listo para corregir el texto.
+3. Pulsa Aceptar o Descartar. Puedes confirmar Aceptar todas o Descartar todas.
+4. Consulta Aceptadas y Descartadas.
+
+Límites: Las pendientes caducan a los 30 días. Solo lectura impide resolverlas. Revisa los avisos de instrucciones.
+
+Palabras clave: aprobar memoria, propuesta pendiente, detectar decisiones.
+
+## Gráficos personalizados
+
+### Ver un gráfico temporal de una respuesta
+
+El chat de Cobalt puede mostrar una vista temporal para ilustrar una respuesta sobre tus memorias.
+
+Dónde: Asistente → Chat y Cerebro 3D → Gráfico de respuesta.
+
+1. Pide una vista, como «Muéstrame las notas de esta semana por carpeta y día, en 2D».
+2. Lee los grupos y pulsa un punto para inspeccionarlo.
+3. Pulsa Volver al cerebro.
+
+Límites: No se guarda ni se exporta. Se cierra al cambiar de sección. En 2D no gira.
+
+Palabras clave: visualizar respuesta, tabla temporal, ordenar por fecha.
+
+### Crear, abrir, exportar o retirar un gráfico guardado
+
+Un gráfico guardado recuerda cómo quieres ver tus memorias y vuelve a reunirlas cada vez que lo abres.
+
+Dónde: Cerebro 3D → Disposiciones 3D → Mis gráficos.
+
+1. Pide al chat el gráfico y dile explícitamente que lo guarde («guárdalo en Mis gráficos»). Si no lo dices, el chat solo te lo muestra. Si usas una IA externa, activa Crear gráficos y vuelve a conectarla.
+2. Indica el tema, las fechas y cómo agrupar. Puedes pedir tablas, líneas de tiempo, focos, anillos, árboles, comparaciones, pares, formas, un sistema solar (cada proyecto es un planeta que orbita un sol), constelaciones, o cualquier otra imagen que imagines (una ciudad con un edificio por carpeta, un árbol, un mapa…): la IA la compone con formas llenas de tus memorias.
+3. Abre el gráfico en Mis gráficos. Pulsa Exportar para compartirlo.
+4. Usa Eliminar gráfico y confirma en ¿Eliminar?.
+
+Límites: Exporta la configuración sin las memorias. Las fechas relativas se recalculan. Excluye cifradas. Dibuja todos los nodos (hasta 20.000); en bloques muy llenos los puntos se hacen más finos para que quepan. El selector carece de opción de importación.
+
+Palabras clave: mis gráficos, guardar vista, gráfico por día.
+
+### Volver a la vista original del gráfico
+
+Si mueves la cámara sin querer mientras ves un gráfico de la IA, puedes recuperar su encuadre.
+
+Dónde: Cerebro 3D → botón de reiniciar cámara (arriba a la derecha).
+
+1. Pulsa el botón de reiniciar cámara.
+2. La cámara vuelve al encuadre original de ese gráfico, no al del cerebro.
+3. Al pulsar Volver al cerebro, la cámara vuelve sola al encuadre normal.
+
+Palabras clave: cámara movida, recentrar, reiniciar vista, perdí el gráfico.
+
+[Llévame ahí](cobalt://open/brain)
+
+## Ayuda
+
+### Leer la ayuda
+
+Esta misma guía, para leerla tú. Tiene un buscador y botones Llévame ahí que abren cada pantalla.
+
+Dónde: barra lateral → Ayuda.
+
+1. Abre Ayuda en la barra lateral.
+2. Escribe en Buscar en la ayuda, o elige un tema en Contenido.
+3. Pulsa Llévame ahí para ir directo a la pantalla.
+
+Palabras clave: manual, guía, instrucciones, cómo funciona, tutorial.
+
+[Llévame ahí](cobalt://open/help)
+
+### Preguntarle al chat cómo usar Cobalt
+
+El chat de Cobalt conoce esta guía. Pregúntale «¿cómo hago…?» o «¿puedo…?» y te responde con sí o no, los pasos y un botón Llévame ahí.
+
+Dónde: Ayuda → Preguntar al chat, o el botón Asistente.
+
+1. Abre el chat.
+2. Pregunta con tus palabras, por ejemplo «¿Puedo cambiar los colores de la app?».
+3. Pulsa Llévame ahí en la respuesta para ir a la pantalla.
+
+Palabras clave: preguntar, dudas, soporte, asistente, cómo hago.
+
+### Actualizaciones
+
+Cobalt busca versiones nuevas al abrirse. Si hay una, aparece un aviso con Actualizar y Más tarde.
+
+Dónde: aviso abajo a la derecha. Interruptor en Ajustes → Acerca de → Buscar actualizaciones al abrir.
+
+1. En el aviso, pulsa Actualizar para abrir la página de descarga de la versión nueva.
+2. Pulsa Más tarde para no volver a ver el aviso de esa versión.
+3. En Ajustes → Acerca de puedes pulsar Buscar ahora o apagar la búsqueda automática.
+
+Límites: Solo se consulta el número de la última versión publicada; no se envía ningún dato tuyo. La instalación con un clic llegará con los instaladores.
+
+Palabras clave: actualizar, versión nueva, update, nueva versión, descargar.
+
+[Llévame ahí](cobalt://open/settings)
+
+## Atajos
+
+### Guardar una nota rápida
+
+La nota rápida permite guardar una idea breve en Cobalt desde una ventana pequeña.
+
+Dónde: ventana de nota rápida, con Alt+Espacio.
+
+1. Con Cobalt en ejecución, pulsa Alt+Espacio.
+2. Escribe la nota y elige una carpeta o General.
+3. Pulsa Enter para guardar o Esc para cerrar.
+
+Límites: El sistema debe permitir el atajo. Solo lectura bloquea el guardado.
+
+Palabras clave: apuntar idea, recordatorio, guardar sin abrir la ventana principal.
+
+### Manejar la interfaz con el teclado
+
+Los atajos permiten abrir paneles y cambiar de modo sin buscar sus botones.
+
+Dónde: ventana principal de Cobalt y atajo global de Modo Solo Lectura.
+
+1. Usa Ctrl+B o ⌘B para alternar la barra lateral.
+2. Usa Ctrl+J o ⌘J para alternar Asistente. Enter envía y Shift+Enter añade una línea.
+3. Usa Esc para salir de pantalla completa o cerrar Conversaciones o el chat.
+4. Usa Ctrl+Shift+M o ⌘+Shift+M para alternar Solo lectura.
+
+Límites: Los atajos de la barra lateral y el asistente se omiten al escribir en un campo.
+
+Palabras clave: teclado, shortcut, abrir chat.
+
+## Privacidad y datos
+
+### Impedir cambios con Solo lectura
+
+El modo global protege tus memorias mientras tú y tus IAs las consultan.
+
+Dónde: Ajustes → General → Modo Solo Lectura o Cerebro 3D → Escritura / Solo lectura.
+
+1. Activa Modo Solo Lectura. Comprueba el indicador Solo lectura.
+2. Para una sola IA, cambia su Acceso en Conectores.
+3. Desactiva el modo global cuando quieras volver a editar o importar.
+
+Límites: El chat y su historial siguen disponibles. La captura puede mostrar eventos.
+
+Palabras clave: incógnito, congelar cambios, proteger memoria.
+
+[Llévame ahí](cobalt://open/settings)
+
+### Cifrar una memoria en la bóveda
+
+La bóveda protege el texto de una memoria para que tus IAs no puedan leerlo.
+
+Dónde: Cerebro 3D → Inspector de Nodo → Contenido.
+
+1. Pulsa Cifrar. Usa Configurar clave de bóveda o Desbloquear bóveda si se solicita.
+2. Usa Revelar texto u Ocultar texto para controlar lo que ves.
+3. Pulsa Descifrar para retirar la protección.
+
+Límites: El cifrado protege la memoria, no el original. El respaldo portátil omite las memorias de la bóveda.
+
+Palabras clave: contraseña, nota privada, proteger texto.
+
+### Comprobar qué recibe el proveedor del chat
+
+El chat muestra las memorias incluidas en la información que recibe el modelo.
+
+Dónde: Asistente → Chat → Enviado al proveedor y Ajustes → Asistente.
+
+1. Comprueba si tu proveedor figura como Local o Remoto.
+2. En el chat, abre Enviado al proveedor para revisar las memorias incluidas.
+3. Usa Ollama en tu equipo para mantener allí el procesamiento.
+
+Límites: Un proveedor remoto puede recibir mensajes, historial, reglas, preferencias y fragmentos filtrados. Excluye el contenido de la bóveda.
+
+Palabras clave: qué sale de mi PC, nube, privacidad de chat.
+
+### Excluir archivos y guardar una copia local
+
+Puedes controlar qué archivos se leen y conservar una copia portátil de las memorias compatibles.
+
+Dónde: Herramientas → Importador → Reporte de importación y Herramientas → Respaldo.
+
+1. Revisa Archivos omitidos.
+2. Pon tus propias exclusiones en un archivo .memoryignore del proyecto o de la instalación.
+3. Pulsa Crear respaldo y elige una contraseña de cifrado si quieres.
+
+Límites: Los datos locales están en la carpeta .cobalt de tu usuario. Los originales se gestionan aparte.
+
+Palabras clave: dónde se guardan mis datos, excluir archivos, omitir secretos.
+
+[Llévame ahí](cobalt://open/tools/backup)
+
+## ¿Puedo…?
+
+**¿Puedo borrar todo lo que guardó una IA concreta?**
+Sí. En Limpiar Cerebro → Por origen, pulsa Borrar todo en esa IA. Antes se guarda un punto de restauración.
+
+**¿Puedo saber si hay una versión nueva de Cobalt?**
+Sí. Cobalt lo comprueba al abrirse y te avisa. También puedes pulsar Buscar ahora en Ajustes → Acerca de.
+
+**¿Puedo preguntarle al chat cómo se hace algo en Cobalt?**
+Sí. Responde con los pasos y un botón Llévame ahí. También tienes la sección Ayuda.
+
+- **¿Guardar una idea sin abrir la ventana principal?** Sí. Pulsa **Alt+Espacio**, escribe y pulsa **Enter**.
+- **¿Crear una carpeta para apuntes de clase?** Sí. Usa **Carpetas → Nueva** y deja sin vincular la ruta de código.
+- **¿Dejar una memoria disponible en todas mis carpetas?** Sí. Guárdala o muévela expresamente a **General**.
+- **¿Encontrar algo que mi IA guardó sin proyecto?** Sí. Busca **Sin clasificar** en **Herramientas → Carpetas y proyectos**.
+- **¿Mover varias notas a la vez?** Sí. Usa **Shift+clic** y **Mover selección a carpeta…**.
+- **¿Mover solo una página de un PDF a otra carpeta?** Desde **Mover a carpeta…** se mueve el documento completo.
+- **¿Eliminar una carpeta y conservar su contenido?** Sí. Elige **Mover su contenido a…** al eliminarla.
+- **¿Recuperar una carpeta que eliminé?** Sí. Busca su punto de restauración en **Cerebro 3D → Snapshots**.
+- **¿Importar un PDF o notas de texto?** Sí. Usa **Herramientas → Importador** o arrástralos al **Cerebro 3D**.
+- **¿Leer texto de una foto o de un PDF escaneado?** Sí. Instala OCR y activa **Extraer texto (OCR)** al importar.
+- **¿Importar notas de Obsidian?** Sí. Elige **Carpeta de notas Markdown (.md)**.
+- **¿Importar desde Notion en directo?** Todavía no. Está planificado. Puedes traer una exportación en Markdown.
+- **¿Importar desde Evernote, Apple Notes, Google Keep o OneNote?** Todavía no. Hay importadores específicos planificados.
+- **¿Importar subrayados de Kindle, Zotero o correo?** Todavía no. Están previstos importadores para esos orígenes.
+- **¿Traer chats exportados de ChatGPT o Claude?** Sí. Selecciona el formato correspondiente en **Importador**.
+- **¿Pegar una conversación web para rescatar decisiones?** Sí. Usa **Puente Web AI → Traer de vuelta**.
+- **¿Guardar páginas con una extensión de navegador?** Todavía no. La extensión está planificada.
+- **¿Hacer OCR de una captura con un atajo?** Todavía no. Está planificado. Puedes importar una captura existente.
+- **¿Pausar importaciones?** Sí, cuando el trabajo ofrece **Pausar** en **Actividad de importación**.
+- **¿Cancelar una importación sin perder lo ya guardado?** Sí. Pulsa **Cancelar**. Se conserva el avance guardado.
+- **¿Mantener una carpeta al día?** Sí. Vincúlala a un proyecto y activa **Vigilar este proyecto**.
+- **¿Evitar que Cobalt lea ciertos archivos?** Sí. Usa las reglas de exclusión de **.memoryignore**.
+- **¿Ver en qué página o línea está un fragmento?** Sí, cuando aparece esa ubicación en el inspector o la Biblioteca.
+- **¿Volver a enlazar un archivo que cambié de sitio?** Sí. Usa **Re-enlazar archivo**.
+- **¿Guardar una plantilla para otros proyectos?** Sí. Usa **Biblioteca → Añadir archivo** o **Marcar Reutilizable** en el inspector.
+- **¿Quitar una plantilla de la Biblioteca sin borrar la nota?** Sí. Pulsa **Retirar**.
+- **¿Fijar una regla para mis IAs?** Sí. Activa **Ley Nuclear** en **Inspector de Nodo → Gobernanza**.
+- **¿Ocultar una memoria y recuperarla después?** Sí. Usa **Archivar** y luego **Restaurar memoria**.
+- **¿Borrar todas las memorias de un origen con un botón?** Todavía no. **Borrar por origen** está pendiente.
+- **¿Ver qué IA leyó una memoria?** Sí. Abre **Agentes que usan este nodo** en el inspector.
+- **¿Repetir una búsqueda de mi IA en el mapa?** Sí. Usa **Replay en 3D** en **Historial de consultas**.
+- **¿Ver cuánto dinero ahorré?** Sí, como estimación. Configura precios en **Ajustes → Ahorro**.
+- **¿Ver qué modelo usó mi IA externa en Estadísticas?** La vista identifica la aplicación, no su modelo.
+- **¿Conectar varias IAs a la misma memoria?** Sí. Activa los clientes compatibles en **Conectores**.
+- **¿Dejar que una IA lea sin cambiar nada?** Sí. Elige **Solo lectura** en su **Acceso**.
+- **¿Usar una IA que solo tengo en el navegador?** Sí. Lleva y trae información manualmente con **Puente Web AI**.
+- **¿Retomar con otra IA donde me quedé?** Sí. Pídele a una IA conectada que guarde un relevo y a la siguiente que lo retome en el mismo proyecto. El relevo es temporal.
+- **¿Impedir que se guarden sugerencias sin revisarlas?** Sí. **Propuestas** requiere que apruebes qué se guarda.
+- **¿Recuperar una propuesta pendiente después de un mes?** Las pendientes caducan a los 30 días.
+- **¿Chatear con mis notas sin enviarlas a internet?** Sí. Configura Ollama en tu propio equipo.
+- **¿Usar OpenRouter o un servidor compatible con OpenAI?** Sí. Configura su dirección y modelo en **Ajustes → Asistente**.
+- **¿Cambiar de proveedor sin perder mis conversaciones?** Sí. Activa el nuevo con **Usar este**. Responderá los turnos siguientes.
+- **¿Pedirle al chat que cambie una nota de carpeta?** Sí. Lee la tarjeta y pulsa **Confirmar**.
+- **¿Pedirle al chat que edite el texto o etiquete una memoria?** Todavía no. Son acciones previstas. Puedes editar texto y categoría en el inspector.
+- **¿Dictarle al asistente o escuchar sus respuestas en voz alta?** Todavía no. El **Modo Voz** está planificado.
+- **¿Reunir apuntes de un tema y volver a abrirlos?** Sí. Pide un grupo, confírmalo y usa **Grupos → Ver en 3D**.
+- **¿Tener perfiles de memorias para personas de mi familia?** Todavía no. **Personas** está planificado.
+- **¿Hacer tarjetas de estudio, cuestionarios o repaso espaciado?** Todavía no. Son funciones previstas del **Modo Estudio**.
+- **¿Exportar tarjetas a Anki?** Todavía no. Está previsto en el plan de estudio avanzado.
+- **¿Activar módulos de Estudio, Reuniones o Diario?** Todavía no. Los módulos y perfiles están planificados.
+- **¿Parar el giro del cerebro?** Sí. Usa **Pausar giro** o activa **Movimiento reducido**. Además se detiene solo tras 3 minutos sin uso y vuelve al mover el ratón.
+- **¿Guardar un gráfico de mis proyectos por día?** Sí. Pídelo como gráfico guardado y ábrelo en **Mis gráficos**.
+- **¿Importar un archivo de gráfico desde el selector?** Todavía no. **Mis gráficos** ofrece abrir, exportar y eliminar gráficos guardados.
+- **¿Compartir un tema con otra persona?** Sí. Pulsa **Exportar** en **Mis temas** y comparte el archivo.
+- **¿Publicar mi tema en el catálogo de la comunidad?** Todavía no. La publicación está planificada.
+- **¿Proteger una nota para que mis IAs no puedan leerla?** Sí. Pulsa **Cifrar** en **Inspector de Nodo → Contenido**.
+- **¿Llevar a otro equipo las notas cifradas y los puntos de control?** Todavía no. Los respaldos portátiles los omiten. El traslado está pendiente.
+- **¿Proteger con contraseña una copia portátil?** Sí. Usa **Herramientas → Respaldo** y escribe una contraseña para el archivo.
+- **¿Poner contraseña a una cápsula?** Todavía no. Usa **Respaldo** si necesitas proteger la copia con contraseña.
+- **¿Añadir credenciales de un Qdrant remoto o un Chroma autenticado?** Todavía no. Está planificado.
+- **¿Instalar cualquier motor o modelo de búsqueda como complemento?** Todavía no. Los complementos y modelos personalizados están planificados.
+- **¿Usar Cobalt en el móvil o sincronizar entre dispositivos?** Todavía no. La app móvil y la sincronización cifrada están previstas a largo plazo.
+- **¿Compartir un cerebro en vivo con mi equipo?** Todavía no. Los cerebros compartidos están previstos a largo plazo.
+- **¿Recibir actualizaciones automáticas firmadas?** Todavía no. Está planificado.
+- **¿Desinstalar Cobalt, sus conexiones y todos sus datos desde Ajustes?** Sí. Usa **Ajustes → Desinstalar Cobalt**; antes puedes guardar una copia de tus memorias.
