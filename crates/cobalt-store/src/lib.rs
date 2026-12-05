@@ -15,6 +15,7 @@ mod migration;
 mod portable;
 mod repositories;
 mod retrieval;
+mod semantic_clusters;
 mod similarity_scan;
 mod snapshots;
 mod telemetry;
