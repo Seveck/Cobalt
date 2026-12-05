@@ -510,7 +510,8 @@ opens it. It is a living recipe, so relative ranges and new memories update on e
 | `constellations` | `group_by?` |
 
 **Fields** for rows, columns, lanes and group_by: `project`, `category`, `source_type`, `client`,
-`folder`, `day`, `weekday`, `week`, `month`, `year`.
+`folder`, `day`, `weekday`, `week`, `month`, `year`, `cluster` (semantic topic computed from the
+embeddings; labelled with its most telling words; needs the search model installed).
 
 **Optional settings:**
 - `filter`: `projects` (names or "global"), `categories`, `source_types`, `clients`, `range`

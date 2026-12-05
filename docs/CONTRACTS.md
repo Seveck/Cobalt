@@ -1,4 +1,6 @@
-# Cobalt — Frozen Contracts (v1.33.0)
+# Cobalt — Frozen Contracts (v1.34.0)
+
+> v1.34.0 (additive): graph dimension `cluster` (semantic topic): `GraphRepository::semantic_clusters(branch_id) -> SemanticClusters { clusters: [SemanticCluster { index, size, terms }], members: [ClusterMember { memory_id, cluster }] }` (backend only), deterministic k-means over the real embeddings, k = 4–24, clusters sorted by size, `terms` = up to 3 telling words; groups are labelled "Tema/Topic N: terms" and memories without an embedding go to "Sin vector/No vector". IPC `resolve_graph_packed(ResolveGraphArgs) -> bytes`: the same graph with the nodes as little-endian columns (`cobalt_core::graph_pack`, layout in GRAPH_SPEC §6.2), decoded by `src/lib/graphPack.ts`; the UI uses it instead of `resolve_graph`.
 
 > v1.33.0 (additive): `McpSettings.allow_background_start` (default `true`). The app mirrors it into `~/.cobalt/background-start.off` (present = off) because the stdio bridge cannot read the settings database: while off, `cobalt --mcp-stdio` never starts `cobalt --headless` and fails with a message asking the user to open Cobalt. A Cobalt started with `--headless` exits by itself when no window is visible, no stdio AI session is connected, no MCP request or hook arrived for 15 minutes and no indexing job reported progress for 2 minutes.
 

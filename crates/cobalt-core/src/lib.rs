@@ -24,6 +24,7 @@ pub mod error;
 pub mod events;
 pub mod firewall;
 pub mod graph;
+pub mod graph_pack;
 pub mod hardware;
 pub mod ids;
 pub mod injection;

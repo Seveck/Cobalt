@@ -988,6 +988,19 @@ Límites: Exporta la configuración sin las memorias. Las fechas relativas se re
 
 Palabras clave: mis gráficos, guardar vista, gráfico por día.
 
+### Agrupar tus notas por tema
+
+Cobalt puede reunir tus notas por tema aunque estén en carpetas distintas: agrupa las que tienen un significado parecido y nombra cada grupo con sus palabras más representativas («Tema 1: factura · pago · cliente»).
+
+Dónde: Asistente → Chat, o cualquier IA conectada que pueda crear gráficos.
+
+1. Pide un gráfico agrupado por tema, por ejemplo «Muéstrame mis notas agrupadas por tema» o «una tabla de temas por proyecto».
+2. Pulsa un punto para ver la nota, o guarda el gráfico en Mis gráficos.
+
+Límites: Necesita un modelo de búsqueda instalado. Las notas sin vector aparecen en «Sin vector». Cobalt elige entre 4 y 24 temas según cuántas notas tengas.
+
+Palabras clave: temas, clústeres, agrupar por significado, notas parecidas.
+
 ### Volver a la vista original del gráfico
 
 Si mueves la cámara sin querer mientras ves un gráfico de la IA, puedes recuperar su encuadre.

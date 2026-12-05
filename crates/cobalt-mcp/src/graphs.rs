@@ -38,6 +38,10 @@ struct Ctx {
     now: Timestamp,
     es: bool,
     projects: HashMap<Id, ProjectInfo>,
+    /// Semantic cluster of each memory, loaded only when the spec uses `cluster`.
+    clusters: HashMap<Id, u32>,
+    /// "Tema 1: auth · token · login", by cluster index.
+    cluster_labels: Vec<String>,
 }
 
 impl Ctx {
@@ -255,8 +259,32 @@ fn dim_key(dim: Dimension, row: &GraphRow, activity: Timestamp, ctx: &Ctx) -> (S
             (c.clone(), c)
         }
         Dimension::Folder => top_folder(row, ctx),
+        Dimension::Cluster => match ctx.clusters.get(&row.id) {
+            // Zero-padded so keys sort like the clusters (biggest first).
+            Some(&c) => (
+                format!("c{c:03}"),
+                ctx.cluster_labels
+                    .get(c as usize)
+                    .cloned()
+                    .unwrap_or_else(|| format!("{} {}", ctx.t("Tema", "Topic"), c + 1)),
+            ),
+            None => ("~none".into(), ctx.t("Sin vector", "No vector").to_owned()),
+        },
         time => time_tick(time, ctx.local_date(activity), ctx),
     }
+}
+
+/// Whether any dimension of the spec is `cluster` (clusters are only computed when needed).
+fn uses_cluster(spec: &GraphSpec) -> bool {
+    fn walk(v: &serde_json::Value) -> bool {
+        match v {
+            serde_json::Value::String(s) => s == "cluster",
+            serde_json::Value::Array(a) => a.iter().any(walk),
+            serde_json::Value::Object(o) => o.values().any(walk),
+            _ => false,
+        }
+    }
+    serde_json::to_value(&spec.arrange).is_ok_and(|v| walk(&v))
 }
 
 /// When a memory "happened" for time axes: created inside the range, else last updated.
@@ -500,7 +528,36 @@ impl Daemon {
             now: now_ts,
             es: self.config.get().language == Language::Es,
             projects: HashMap::new(),
+            clusters: HashMap::new(),
+            cluster_labels: Vec::new(),
         };
+        if uses_cluster(&spec) {
+            let semantic = store.semantic_clusters(None).await.map_err(|e| match e {
+                CobaltError::Unsupported(_) => CobaltError::InvalidInput(
+                    "the \"cluster\" dimension needs the search model installed (clusters come \
+                     from the memories' embeddings)"
+                        .into(),
+                ),
+                other => other,
+            })?;
+            let topic = ctx.t("Tema", "Topic");
+            ctx.cluster_labels = semantic
+                .clusters
+                .iter()
+                .map(|c| {
+                    if c.terms.is_empty() {
+                        format!("{topic} {}", c.index + 1)
+                    } else {
+                        format!("{topic} {}: {}", c.index + 1, c.terms.join(" · "))
+                    }
+                })
+                .collect();
+            ctx.clusters = semantic
+                .members
+                .into_iter()
+                .map(|m| (m.memory_id, m.cluster))
+                .collect();
+        }
         for p in store.list_projects(true).await? {
             ctx.projects.insert(
                 p.project.id,
@@ -1436,6 +1493,8 @@ mod tests {
             now: now(),
             es: true,
             projects: HashMap::new(),
+            clusters: HashMap::new(),
+            cluster_labels: Vec::new(),
         }
     }
 

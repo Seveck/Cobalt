@@ -48,7 +48,7 @@ Range presets: `today`, `yesterday`, `this_week` (Monday-based), `last_week`, `t
 `last_month`, `this_year`, `last_7_days`, `last_30_days`, `last_90_days`.
 
 Dimensions: `project`, `category`, `source_type`, `client`, `folder` (top-level folder in the
-project), `day`, `weekday`, `week`, `month`, `year`.
+project), `day`, `weekday`, `week`, `month`, `year`, `cluster` (v1.34.0: semantic topic, see §6.1).
 
 ### 2.1 Arrangements (`arrange.kind`)
 
@@ -198,7 +198,7 @@ The backend turns a spec into a `ResolvedGraph`. It decides what to draw, not wh
 - **Labels and dividers** follow the active theme's colors and fonts, and are readable in 2D and
   3D.
 
-## 6. Spec v2 — design (proposed for the next contract version, not implemented yet)
+## 6. Spec v2 — design (partly implemented: §6.1 `cluster` and §6.2 since v1.34.0)
 
 Goal: one view format for everything the user explores (built-in layouts, custom graphs and the
 control panel), able to grow from 12,000 to millions of memories. Version 2 **extends** this spec
@@ -216,8 +216,10 @@ loading), saved graphs, export/import and graphs created by AIs keep working.
 }
 ```
 
-- New dimension **`cluster`**: semantic clusters computed from the real embeddings (k-means in
-  the store, on the same data as the vector map). Usable anywhere a dimension is accepted.
+- New dimension **`cluster`** (**implemented in v1.34.0**): semantic clusters computed from the
+  real embeddings (deterministic k-means in the store, k = 4–24 from the number of memories),
+  labelled "Topic N: word · word · word" with the words that best tell each cluster apart.
+  Usable anywhere a dimension is accepted; memories without an embedding go to "No vector".
 - `rings` gains **`spokes?`** (a non-time dimension): angle by group, radius by metric (a wheel).
 - New arrangements:
 
@@ -240,21 +242,25 @@ Unchanged principle: **Rust decides what to draw (filter, groups, values); the l
 decides where.** Grid, timeline, calendar and bars positions are O(n) arithmetic, cheap in the
 worker, and keeping them there keeps morphs smooth without a round trip.
 
-What changes is the payload: `resolve_graph` keeps returning the small JSON part (spec, axes,
+What changes is the payload (**implemented in v1.34.0** as IPC `resolve_graph_packed`, encoder
+`cobalt_core::graph_pack`, decoder `src/lib/graphPack.ts`; `resolve_graph` stays for tools):
+`resolve_graph` keeps returning the small JSON part (spec, axes,
 groups, labels, notes, totals) and the nodes move to a binary buffer (`tauri::ipc::Response`),
 read with `DataView`, little-endian, every column 4-byte aligned:
 
-| Field | Type | Notes |
+| Bytes / column | Type | Notes |
 |---|---|---|
-| header | `"CGB1"`, `u32 count`, `u32 generation` | `generation` discards stale answers |
+| header (16 bytes) | `"CGB1"`, `u32 count`, `u32 json_len`, `u32 0` | `json_len` is padded with spaces to a multiple of 8 |
+| JSON head | UTF-8 | the `ResolvedGraph` with `nodes: []` |
 | `ids` | `count × 16 bytes` | UUID bytes, for click → inspector |
+| `time` | `count × f64` | ms since the Unix epoch, `NaN` = none |
 | `group` | `count × u32` | index into the JSON `groups` |
-| `value` | `count × f32` | metric 0..1 (ring, timeline position, bar height) |
-| `size` | `count × f32` | 0..1 from `size.by` |
-| `color` | `count × u16` (+ padding) | index into a JSON palette |
-| `base` | `count × 3 × f32` | stored 3D position (galaxy / vector map) for clusters and morphs |
+| `value` | `count × f32` | metric 0..1 (ring, timeline position, size) |
+| `color` | `count × u32` | `0x01RRGGBB` = `#rrggbb`, `0` = the theme decides |
+| `flags` | `count × u8` | bit 0 = `right` (compare) |
 
-A newer request cancels the older one (`generation`), as the vector map paging already does.
+Stored 3D positions (galaxy / vector map) and per-profile budgets (§6.3) are not in v1.34.0.
+The UI discards an answer when a newer graph was requested meanwhile.
 
 ### 6.3 Scale and level of detail
 
@@ -277,8 +283,9 @@ A newer request cancels the older one (`generation`), as the vector map paging a
 ### 6.5 Phases
 
 1. This design (spec v2, transfer, level of detail).
-2. Binary transfer + shader morph + `cluster` dimension (clusters form); grid and timeline
-   already exist and move to the new pipeline.
+2. Binary transfer + `cluster` dimension (done in v1.34.0). The shader morph moved after the
+   benchmarks: today 54 places read the CPU positions during a transition (edges, labels,
+   volumetric nodes), so it only moves to the GPU if phase 4 shows the CPU morph is a bottleneck.
 3. Control panel that edits the spec (with undo/redo and swap axes); save/load already exists
    and gets buttons there.
 4. Benchmarks with 12,000 and 1,000,000 synthetic nodes; report the bottlenecks.
