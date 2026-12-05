@@ -197,3 +197,90 @@ The backend turns a spec into a `ResolvedGraph`. It decides what to draw, not wh
 - **A click on a node** opens its inspector, as in the brain view.
 - **Labels and dividers** follow the active theme's colors and fonts, and are readable in 2D and
   3D.
+
+## 6. Spec v2 — design (proposed for the next contract version, not implemented yet)
+
+Goal: one view format for everything the user explores (built-in layouts, custom graphs and the
+control panel), able to grow from 12,000 to millions of memories. Version 2 **extends** this spec
+instead of adding a second format: everything above stays valid (`"version": 1` specs keep
+loading), saved graphs, export/import and graphs created by AIs keep working.
+
+### 6.1 What changes in the spec
+
+```jsonc
+{
+  "version": 2,
+  // …all v1 fields…
+  "order": { "by": "count", "dir": "desc" },  // NEW: count | name | age | usage | relevance | tokens
+  "detail": "auto"                             // NEW: auto | groups | all (see 6.3)
+}
+```
+
+- New dimension **`cluster`**: semantic clusters computed from the real embeddings (k-means in
+  the store, on the same data as the vector map). Usable anywhere a dimension is accepted.
+- `rings` gains **`spokes?`** (a non-time dimension): angle by group, radius by metric (a wheel).
+- New arrangements:
+
+| kind | Fields | What it shows |
+|---|---|---|
+| `calendar` | `year?` | One cell per day, nodes piled by intensity; 3D raises busy days |
+| `bars` | `by` (dimension), `metric` (count\|usage\|tokens) | One bar per group, built from the real nodes |
+| `ranking` | `by` (dimension), `metric`, `over` (day\|week\|month) | Position of each group over time |
+| `flow` | `from`, `to` (dimensions) | Bands from one field to another (e.g. client → project) |
+
+- Swapping axes is a UI action (it rewrites `rows`/`columns`), not a spec field.
+
+How the requested shapes map to Cobalt: grid → `grid`; wheel → `rings` + `spokes`; spheres →
+`orbits`; clusters → `constellations` with `group_by: "cluster"`; folders → `tree`; timeline →
+`timeline`; calendar, bars, ranking, flow → new kinds above.
+
+### 6.2 Rust → frontend transfer
+
+Unchanged principle: **Rust decides what to draw (filter, groups, values); the layout worker
+decides where.** Grid, timeline, calendar and bars positions are O(n) arithmetic, cheap in the
+worker, and keeping them there keeps morphs smooth without a round trip.
+
+What changes is the payload: `resolve_graph` keeps returning the small JSON part (spec, axes,
+groups, labels, notes, totals) and the nodes move to a binary buffer (`tauri::ipc::Response`),
+read with `DataView`, little-endian, every column 4-byte aligned:
+
+| Field | Type | Notes |
+|---|---|---|
+| header | `"CGB1"`, `u32 count`, `u32 generation` | `generation` discards stale answers |
+| `ids` | `count × 16 bytes` | UUID bytes, for click → inspector |
+| `group` | `count × u32` | index into the JSON `groups` |
+| `value` | `count × f32` | metric 0..1 (ring, timeline position, bar height) |
+| `size` | `count × f32` | 0..1 from `size.by` |
+| `color` | `count × u16` (+ padding) | index into a JSON palette |
+| `base` | `count × 3 × f32` | stored 3D position (galaxy / vector map) for clusters and morphs |
+
+A newer request cancels the older one (`generation`), as the vector map paging already does.
+
+### 6.3 Scale and level of detail
+
+- The drawn budget comes from the performance profile instead of a fixed 5,000: Eco 20,000,
+  Balanced 75,000, High 250,000 nodes.
+- `detail: "auto"`: when the selection exceeds the budget, the first answer draws one point per
+  group (size ∝ log of its count); zooming into a group or filtering requests its nodes
+  (`resolve_graph_group`), paged like the vector map.
+- `groups` always draws aggregates; `all` ignores the budget (only for strong PCs, with a warning).
+
+### 6.4 Rendering
+
+- One `THREE.Points` draw call for all nodes, as today.
+- Transitions move to the vertex shader: `aPosFrom`, `aPosTo` and a `uMorph` uniform with ease
+  in-out. A new view started mid-transition first captures the current interpolated positions
+  as the new `aPosFrom`, so nothing jumps.
+- Click → inspector (text and source) and the search shortcut reuse what exists (FTS5 search,
+  node inspector).
+
+### 6.5 Phases
+
+1. This design (spec v2, transfer, level of detail).
+2. Binary transfer + shader morph + `cluster` dimension (clusters form); grid and timeline
+   already exist and move to the new pipeline.
+3. Control panel that edits the spec (with undo/redo and swap axes); save/load already exists
+   and gets buttons there.
+4. Benchmarks with 12,000 and 1,000,000 synthetic nodes; report the bottlenecks.
+5. `calendar`, `bars`, `ranking`, `flow` and `rings.spokes`.
+6. Natural language: the assistant already creates graphs; its tool schema learns the v2 fields.
