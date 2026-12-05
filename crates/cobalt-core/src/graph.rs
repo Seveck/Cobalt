@@ -895,7 +895,10 @@ mod tests {
         ] {
             let json = serde_json::json!({ "preset": name });
             let range: TimeRange = serde_json::from_value(json).unwrap();
-            assert!(matches!(range, TimeRange::Preset { preset: p } if p == preset), "{name}");
+            assert!(
+                matches!(range, TimeRange::Preset { preset: p } if p == preset),
+                "{name}"
+            );
             assert_eq!(serde_json::to_value(preset).unwrap(), name);
         }
     }
