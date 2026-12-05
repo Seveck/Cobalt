@@ -1993,6 +1993,8 @@ export interface IpcCommandMap {
   list_proposals: { args: ListProposalsArgs; result: MemoryProposal[] };
   propose_from_text: { args: ProposeFromTextArgs; result: ProposeFromTextReport };
   resolve_graph: { args: ResolveGraphArgs; result: ResolvedGraph };
+  /** Same, nodes as binary columns (v1.34.0, decode with `unpackResolvedGraph`). */
+  resolve_graph_packed: { args: ResolveGraphArgs; result: ArrayBuffer | number[] };
   list_saved_graphs: { args: Record<string, never>; result: SavedGraph[] };
   save_graph: { args: SaveGraphArgs; result: SavedGraph };
   delete_saved_graph: { args: GraphIdArgs; result: boolean };

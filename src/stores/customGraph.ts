@@ -10,6 +10,7 @@
  */
 import { create } from "zustand";
 import { backendCall } from "@/lib/backend";
+import { unpackResolvedGraph } from "@/lib/graphPack";
 import { useUiStore } from "./ui";
 import type { GraphSpec, ResolvedGraph, SavedGraph } from "@/types/contracts";
 
@@ -44,6 +45,15 @@ function utcOffsetMinutes(): number {
   return -new Date().getTimezoneOffset();
 }
 
+/** Resolves through the binary path (v1.34.0): big graphs skip one JSON object per node. */
+async function resolve(spec: GraphSpec): Promise<ResolvedGraph> {
+  const packed = await backendCall("resolve_graph_packed", {
+    spec,
+    utc_offset_minutes: utcOffsetMinutes(),
+  });
+  return unpackResolvedGraph(packed);
+}
+
 export const useCustomGraphStore = create<CustomGraphState>((set, get) => ({
   active: null,
   loading: false,
@@ -56,10 +66,7 @@ export const useCustomGraphStore = create<CustomGraphState>((set, get) => ({
     const seq = showSeq;
     set({ loading: true, error: null });
     try {
-      const resolved = await backendCall("resolve_graph", {
-        spec,
-        utc_offset_minutes: utcOffsetMinutes(),
-      });
+      const resolved = await resolve(spec);
       if (seq !== showSeq) return; // a newer graph was requested meanwhile
       set({
         active: {
@@ -82,10 +89,7 @@ export const useCustomGraphStore = create<CustomGraphState>((set, get) => ({
     const current = get().active;
     if (!current) return;
     try {
-      const resolved = await backendCall("resolve_graph", {
-        spec: current.spec,
-        utc_offset_minutes: utcOffsetMinutes(),
-      });
+      const resolved = await resolve(current.spec);
       const still = get().active;
       if (!still || still.key !== current.key) return;
       set({ active: { ...still, resolved } });

@@ -1347,6 +1347,33 @@ async fn custom_graphs_resolve_save_and_show() {
             .all(|n| n.color.as_deref().is_some_and(|c| c.starts_with('#')))
     );
 
+    // v1.34.0: group by semantic topic (k-means over the real embeddings).
+    let topics: cobalt_core::graph::GraphSpec = serde_json::from_value(json!({
+        "version": 1, "id": "temas", "title": "Temas", "view": "2d",
+        "arrange": { "kind": "grid", "rows": "cluster", "columns": "project" }
+    }))
+    .unwrap();
+    let by_topic = daemon.resolve_graph(topics, -300).await.unwrap();
+    assert_eq!(by_topic.nodes.len(), 3);
+    assert!(!by_topic.rows.is_empty());
+    assert!(
+        by_topic.rows.iter().all(|t| t.label.starts_with("Tema ")),
+        "{:?}",
+        by_topic.rows
+    );
+    // The UI's binary path carries exactly the same graph.
+    let packed = cobalt_core::graph_pack::pack_resolved_graph(by_topic.clone()).unwrap();
+    let mut unpacked = cobalt_core::graph_pack::unpack_resolved_graph(&packed).unwrap();
+    // Packing keeps millisecond times and f32 values.
+    let mut expected = by_topic.clone();
+    for n in expected.nodes.iter_mut().chain(unpacked.nodes.iter_mut()) {
+        n.time = n
+            .time
+            .map(|t| chrono::DateTime::from_timestamp_millis(t.timestamp_millis()).unwrap());
+        n.value = f64::from(n.value as f32);
+    }
+    assert_eq!(unpacked, expected);
+
     // v1.28.0 free scene: "a city" = one building per category on a street grid.
     let city: cobalt_core::graph::GraphSpec = serde_json::from_value(json!({
         "version": 1, "id": "ciudad", "title": "Ciudad", "view": "3d",

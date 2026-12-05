@@ -369,6 +369,7 @@ pub fn run() {
             commands_memory::list_proposals,
             commands_memory::propose_from_text,
             commands_graphs::resolve_graph,
+            commands_graphs::resolve_graph_packed,
             commands_graphs::list_saved_graphs,
             commands_graphs::save_graph,
             commands_graphs::delete_saved_graph,

@@ -132,6 +132,8 @@ pub mod commands {
     // v1.32.0
     pub const GET_MCP_HTTP_TOKEN: &str = "get_mcp_http_token";
     pub const GET_VECTOR_MAP: &str = "get_vector_map";
+    // v1.34.0
+    pub const RESOLVE_GRAPH_PACKED: &str = "resolve_graph_packed";
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

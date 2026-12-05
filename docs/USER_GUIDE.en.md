@@ -988,6 +988,19 @@ Limits: The export contains only the graph settings. Dates like “this week” 
 
 Keywords: my graphs, save a view, graph by day.
 
+### Group your notes by topic
+
+Cobalt can gather your notes by topic even when they live in different folders: it groups the ones with similar meaning and names each group with its most telling words (“Topic 1: invoice · payment · customer”).
+
+Where: Assistant → Chat, or any connected AI that can create graphs.
+
+1. Ask for a graph grouped by topic, for example “Show my notes grouped by topic” or “a table of topics by project.”
+2. Click a dot to see the note, or save the graph in My graphs.
+
+Limits: Needs an installed search model. Notes without a vector appear under “No vector.” Cobalt picks between 4 and 24 topics depending on how many notes you have.
+
+Keywords: topics, clusters, group by meaning, similar notes.
+
 ### Return to the original graph view
 
 If you move the camera while viewing an AI graph, you can restore the original view.

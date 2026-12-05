@@ -24,6 +24,25 @@ pub async fn resolve_graph(
         .await
 }
 
+/// Same as [`resolve_graph`], with the nodes as binary columns (v1.34.0,
+/// `cobalt_core::graph_pack`): the UI's path, so big graphs skip JSON for every node.
+#[tauri::command]
+pub async fn resolve_graph_packed(
+    state: State<'_, AppState>,
+    args: ResolveGraphArgs,
+) -> CmdResult<tauri::ipc::Response> {
+    let resolved = state
+        .daemon
+        .resolve_graph(args.spec, args.utc_offset_minutes)
+        .await?;
+    let bytes = tauri::async_runtime::spawn_blocking(move || {
+        cobalt_core::graph_pack::pack_resolved_graph(resolved)
+    })
+    .await
+    .map_err(|e| CobaltError::Internal(e.to_string()))??;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
 #[tauri::command]
 pub async fn list_saved_graphs(state: State<'_, AppState>) -> CmdResult<Vec<SavedGraph>> {
     state.store().list_saved_graphs().await

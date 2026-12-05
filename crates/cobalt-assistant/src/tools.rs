@@ -15,7 +15,7 @@ mod reads;
 
 /// JSON schema of a GraphSpec for providers' tool calling (no oneOf: some providers reject it).
 fn graph_spec_schema() -> Value {
-    let dim = json!({"type":"string","enum":["project","category","source_type","client","folder","day","weekday","week","month","year"]});
+    let dim = json!({"type":"string","enum":["project","category","source_type","client","folder","day","weekday","week","month","year","cluster"]});
     let nontime =
         json!({"type":"string","enum":["project","category","source_type","client","folder"]});
     let range = json!({"type":"object","description":"Either {preset} or {since,until} (YYYY-MM-DD, until exclusive)","properties":{
@@ -47,8 +47,8 @@ fn graph_spec_schema() -> Value {
                     "size":{"type":"array","items":{"type":"number"},"description":"[width,height,depth]; for 'each' the whole area"},
                     "label":{"type":"string"},
                     "color":{"type":"string","description":"#rrggbb"},
-                    "members":{"type":"object","properties":{"dimension":{"type":"string","enum":["project","category","source_type","client","folder","day","weekday","week","month","year"]},"value":{"type":"string"},"rest":{"type":"boolean"}}},
-                    "each":{"type":"string","enum":["project","category","source_type","client","folder","day","weekday","week","month","year"]},
+                    "members":{"type":"object","properties":{"dimension":{"type":"string","enum":["project","category","source_type","client","folder","day","weekday","week","month","year","cluster"]},"value":{"type":"string"},"rest":{"type":"boolean"}}},
+                    "each":{"type":"string","enum":["project","category","source_type","client","folder","day","weekday","week","month","year","cluster"]},
                     "layout":{"type":"string","enum":["grid","row","circle","rings"]},
                     "scale_by_count":{"type":"boolean"},
                     "streets":{"type":"boolean"}},
