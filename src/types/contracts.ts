@@ -12,7 +12,7 @@
  *  - i64/u64 counters are JS numbers (safe below 2^53).
  */
 
-export const CONTRACT_VERSION = "1.32.0";
+export const CONTRACT_VERSION = "1.33.0";
 export const SCHEMA_VERSION = 8;
 
 export type Uuid = string;
@@ -1139,6 +1139,8 @@ export interface McpSettings {
   optional_tools: string[];
   /** AIs may save/edit preferences directly instead of proposing them (v1.30.0, default off). */
   ai_direct_preferences: boolean;
+  /** An AI may start Cobalt in the background when it is closed (v1.33.0, default on). */
+  allow_background_start: boolean;
 }
 
 /** Project collecting memories AIs saved without a known project (v1.16.0). */

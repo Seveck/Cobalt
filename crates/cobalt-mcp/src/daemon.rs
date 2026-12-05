@@ -91,6 +91,8 @@ pub struct Daemon {
     /// When this process last announced a memory change (ms since `started_at`), so the
     /// database watcher can tell its own writes from another process's.
     last_change_announced: std::sync::Mutex<Option<std::time::Instant>>,
+    /// Last MCP request or hook, so a background daemon can close itself when unused.
+    last_activity: std::sync::Mutex<std::time::Instant>,
 }
 
 impl Daemon {
@@ -125,6 +127,7 @@ impl Daemon {
             themes: std::sync::OnceLock::new(),
             importer: std::sync::OnceLock::new(),
             last_change_announced: std::sync::Mutex::new(None),
+            last_activity: std::sync::Mutex::new(std::time::Instant::now()),
         })
     }
 
@@ -332,6 +335,29 @@ impl Daemon {
     pub(crate) fn unregister_client(&self, id: u64) {
         let mut clients = self.clients.lock().unwrap_or_else(|p| p.into_inner());
         clients.remove(&id);
+    }
+
+    /// Records AI activity (an MCP request or a hook).
+    pub fn touch_activity(&self) {
+        *self.last_activity.lock().unwrap_or_else(|p| p.into_inner()) = std::time::Instant::now();
+    }
+
+    /// Time since the last MCP request or hook.
+    pub fn idle_for(&self) -> std::time::Duration {
+        self.last_activity
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .elapsed()
+    }
+
+    /// AI sessions connected through the stdio bridge (each open AI tool keeps one).
+    pub fn bridge_sessions(&self) -> usize {
+        self.clients
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .values()
+            .filter(|c| c.transport == McpTransport::Stdio)
+            .count()
     }
 
     pub(crate) fn set_http_port(&self, port: Option<u16>) {

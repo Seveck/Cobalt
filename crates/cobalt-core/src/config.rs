@@ -203,6 +203,9 @@ pub struct McpSettings {
     /// Off by default: preferences reach every AI at session start, so a poisoned one is
     /// dangerous. Turning it on requires an explicit risk acknowledgement (contract v1.30.0).
     pub ai_direct_preferences: bool,
+    /// An AI may start Cobalt in the background (tray only) when it is closed. Off: AIs only
+    /// reach the memory while the user has Cobalt open (contract v1.33.0).
+    pub allow_background_start: bool,
 }
 
 /// What one AI client may do with the user's memory (contract v1.15.0).
@@ -250,6 +253,7 @@ impl Default for McpSettings {
             client_permissions: BTreeMap::new(),
             optional_tools: Vec::new(),
             ai_direct_preferences: false,
+            allow_background_start: true,
         }
     }
 }

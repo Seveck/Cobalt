@@ -71,7 +71,10 @@ curl -s http://127.0.0.1:7437/api/v1/health        # → {"status":"ok",...}
 
 The client launches the Cobalt binary with `--mcp-stdio`. That bridge connects to the daemon over
 an authenticated local socket, starts the daemon headless if needed, and **reconnects by itself
-if Cobalt restarts** (requests in flight get a "retry" error instead of hanging).
+if Cobalt restarts** (requests in flight get a "retry" error instead of hanging). The user can
+turn background start off (Settings → General): the bridge then fails with "Cobalt is closed…";
+ask the user to open Cobalt. A headless daemon closes itself after 15 minutes without requests
+when no AI session is connected.
 
 Generic `mcpServers` JSON (most clients):
 

@@ -51,6 +51,7 @@ impl Session {
     /// Handles one raw JSON-RPC payload (single message or batch). Returns messages to send
     /// back (responses and server-initiated requests), possibly empty.
     pub async fn handle_raw(&mut self, raw: &str) -> Vec<Value> {
+        self.daemon.touch_activity();
         match serde_json::from_str::<Value>(raw) {
             Ok(Value::Array(batch)) => {
                 let mut out = Vec::new();

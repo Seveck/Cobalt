@@ -673,6 +673,11 @@
         "launcher": "Launcher in the menu or desktop",
         "data": "Your Cobalt data (memories, indexes, models, themes and backups)"
       }
+    },
+    "backgroundStart": {
+      "title": "Allow AIs to open Cobalt in the background",
+      "on": "On: when Cobalt is closed, an AI can open it without a window (tray icon only) to use your memory. It closes itself after 15 minutes without use.",
+      "off": "Off: your AIs can only use the memory while Cobalt is open. When it is closed, they see a notice asking you to open it."
     }
   },
   "library": {

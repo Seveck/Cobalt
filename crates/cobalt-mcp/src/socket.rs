@@ -312,6 +312,9 @@ async fn connect_authenticated(home: &Path, daemon_exe: &Path) -> Result<Stream>
             ));
         }
         if !spawned {
+            if !background_start_allowed(home) {
+                return Err(CobaltError::Daemon(BACKGROUND_START_OFF.into()));
+            }
             spawn_daemon(daemon_exe)?;
             spawned = true;
         }
@@ -320,6 +323,30 @@ async fn connect_authenticated(home: &Path, daemon_exe: &Path) -> Result<Stream>
     Err(CobaltError::Daemon(
         "could not reach the Cobalt daemon".into(),
     ))
+}
+
+/// Shown to the AI when Cobalt is closed and the user turned background start off.
+const BACKGROUND_START_OFF: &str = "Cobalt is closed and the user does not allow AIs to start it in \
+     the background. Ask the user to open the Cobalt app, then retry.";
+
+/// `false` while the user turned "Allow AIs to start Cobalt in the background" off.
+pub fn background_start_allowed(home: &Path) -> bool {
+    !home
+        .join(cobalt_core::paths::BACKGROUND_START_OFF_FILE)
+        .exists()
+}
+
+/// Keeps the marker file the bridge reads in step with the setting.
+pub fn sync_background_start_marker(home: &Path, allowed: bool) -> std::io::Result<()> {
+    let marker = home.join(cobalt_core::paths::BACKGROUND_START_OFF_FILE);
+    if allowed {
+        match std::fs::remove_file(&marker) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+            _ => Ok(()),
+        }
+    } else {
+        std::fs::write(&marker, b"")
+    }
 }
 
 /// Starts `cobalt --headless` fully detached from the MCP client process.
@@ -594,6 +621,7 @@ async fn reconnect<O: tokio::io::AsyncWrite + Unpin>(
         if let Some(exe) = respawn
             && !spawned
             && lost.elapsed() >= RESPAWN_AFTER
+            && background_start_allowed(home)
         {
             spawned = spawn_daemon(exe).is_ok();
         }
@@ -666,4 +694,35 @@ pub async fn send_hook(home: &Path, env: &crate::capture::HookEnvelope) -> Resul
     let mut recv = &stream;
     let _ = tokio::io::AsyncReadExt::read(&mut recv, &mut ack).await;
     Ok(())
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn background_start_marker_follows_the_setting() {
+        let home = tempfile::tempdir().unwrap();
+        assert!(background_start_allowed(home.path()));
+        sync_background_start_marker(home.path(), false).unwrap();
+        assert!(!background_start_allowed(home.path()));
+        sync_background_start_marker(home.path(), false).unwrap();
+        sync_background_start_marker(home.path(), true).unwrap();
+        assert!(background_start_allowed(home.path()));
+        // Turning it on twice is fine (no marker to remove).
+        sync_background_start_marker(home.path(), true).unwrap();
+    }
+
+    #[tokio::test]
+    async fn the_bridge_does_not_start_cobalt_when_background_start_is_off() {
+        let home = tempfile::tempdir().unwrap();
+        sync_background_start_marker(home.path(), false).unwrap();
+        // A daemon exe that would fail loudly if it were ever started.
+        let err = connect_authenticated(home.path(), Path::new("/nonexistent/cobalt"))
+            .await
+            .err()
+            .unwrap();
+        assert!(err.to_string().contains("Cobalt is closed"), "{err}");
+    }
 }

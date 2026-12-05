@@ -18,6 +18,9 @@ pub const VECTOR_INDEX_DIR: &str = "index";
 pub const DAEMON_TOKEN_FILE: &str = "daemon.token";
 /// Persistent token for MCP over HTTP (`/mcp`, `/sse`, `/messages`), owner-only (v1.32.0).
 pub const MCP_HTTP_TOKEN_FILE: &str = "mcp-http.token";
+/// Present while `McpSettings.allow_background_start` is off: the stdio bridge then never
+/// starts `cobalt --headless` (it cannot read the settings database itself). v1.33.0.
+pub const BACKGROUND_START_OFF_FILE: &str = "background-start.off";
 /// Unix domain socket file name (Linux / macOS), created inside the Cobalt home.
 pub const DAEMON_SOCKET_FILE: &str = "daemon.sock";
 /// Windows named pipe.

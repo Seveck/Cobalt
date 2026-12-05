@@ -263,6 +263,7 @@ impl Daemon {
 
     /// Handles one hook event. Never fails loudly: hooks must not disturb the user's CLI.
     pub async fn handle_hook(&self, env: HookEnvelope) -> Result<()> {
+        self.touch_activity();
         let ctx = hook_client(&env);
         if ctx.client_name.is_empty()
             || self.permission(&ctx.client_name) == cobalt_core::config::ClientPermission::None

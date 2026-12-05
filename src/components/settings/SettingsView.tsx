@@ -45,6 +45,7 @@ import { OcrSettingsSection } from "@/components/settings/OcrSettingsSection";
 import { SavingsSettingsSection } from "@/components/settings/SavingsSettingsSection";
 import { UninstallSection } from "@/components/settings/UninstallSection";
 import { Select, Toggle, type SelectOption } from "@/components/ui";
+import { BackgroundStartRow } from "./BackgroundStartRow";
 import { UpdatesRow } from "./UpdatesRow";
 import {
   CONTRACT_VERSION,
@@ -388,6 +389,7 @@ export function SettingsView() {
                 }}
               />
             </div>
+            <BackgroundStartRow onSaved={showSavedFlash} />
           </div>
         </section>
 

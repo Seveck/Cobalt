@@ -687,6 +687,21 @@ Keywords: community, empty catalog, online themes.
 
 ## Settings
 
+### Decide whether AIs can open Cobalt in the background
+
+When an AI (Claude Code, Codex…) needs your memory and Cobalt is closed, it can open it without a window; you only see the tray icon. That is why Cobalt can come back after you close it.
+
+Where: Settings → General → Allow AIs to open Cobalt in the background.
+
+1. Keep it on so your AIs always have memory. Cobalt closes itself after 15 minutes without use when an AI opened it and the window is not open.
+2. Turn it off if you prefer it to work only while you have it open.
+
+Limits: With the option off, an AI that tries to use the memory while Cobalt is closed gets a notice asking you to open it. The automatic close never happens while an AI is connected or something is being indexed.
+
+Keywords: opens by itself, background, tray, close Cobalt, auto start.
+
+[Take me there](cobalt://open/settings)
+
 ### Change your name and language
 
 Your name appears in the greeting. The language setting changes the app's labels.

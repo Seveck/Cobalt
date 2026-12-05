@@ -1,4 +1,6 @@
-# Cobalt — Frozen Contracts (v1.32.0)
+# Cobalt — Frozen Contracts (v1.33.0)
+
+> v1.33.0 (additive): `McpSettings.allow_background_start` (default `true`). The app mirrors it into `~/.cobalt/background-start.off` (present = off) because the stdio bridge cannot read the settings database: while off, `cobalt --mcp-stdio` never starts `cobalt --headless` and fails with a message asking the user to open Cobalt. A Cobalt started with `--headless` exits by itself when no window is visible, no stdio AI session is connected, no MCP request or hook arrived for 15 minutes and no indexing job reported progress for 2 minutes.
 
 > v1.32.0: vector map — `graph::{VectorMap, VectorPoint}`, `GraphRepository::vector_map(branch_id)` (PCA to 3 axes of the real embeddings of active, non-encrypted memories; deterministic signs; scaled to radius ~100; `explained_variance` 0..1, `dimensions`), IPC `get_vector_map()`, layout `vector_space`. Layouts `knowledge_tree` and `project_clusters` are retired: still parsed, drawn as `galaxy`. Security: the MCP HTTP endpoint (`/mcp`, `/sse`, `/messages`) requires `Authorization: Bearer <token>` (or `?token=` for SSE clients that cannot send headers); the token lives in `~/.cobalt/mcp-http.token` (owner-only, persistent), IPC `get_mcp_http_token()`. Sessions are capped (256 HTTP, 64 SSE). The Windows pipe name includes a hash of the data home; the Unix socket falls back to a private runtime dir when the home path is too long.
 
