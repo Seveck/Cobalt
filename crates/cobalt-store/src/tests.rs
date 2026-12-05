@@ -1151,6 +1151,7 @@ mod custom_graphs;
 mod governance_timing;
 mod memory_sources;
 mod project_move;
+mod semantic_clusters;
 mod stage4;
 mod vector_map;
 

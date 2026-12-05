@@ -1,6 +1,7 @@
 use cobalt_core::error::{CobaltError, Result};
 use cobalt_core::graph::{VectorMap, VectorPoint};
 use cobalt_core::ids::Id;
+use rusqlite::params;
 
 use crate::SqliteStore;
 use crate::db::{blocking, sql_error};
@@ -11,12 +12,26 @@ const FIT_ROWS: usize = 4096;
 const KRYLOV_DIMENSIONS: usize = 36;
 const RADIUS: f64 = 100.0;
 
+pub(crate) struct VectorRow {
+    pub(crate) memory_id: Id,
+    pub(crate) vector: Vec<f32>,
+    pub(crate) content: String,
+}
+
 impl SqliteStore {
     pub(crate) async fn read_vector_map(&self, branch_id: Option<Id>) -> Result<VectorMap> {
+        let rows = self.read_vector_rows(branch_id, false).await?;
+        blocking(move || project(&rows)).await
+    }
+
+    pub(crate) async fn read_vector_rows(
+        &self,
+        branch_id: Option<Id>,
+        include_content: bool,
+    ) -> Result<Vec<VectorRow>> {
         let gate = self.engine_gate.clone().read_owned().await;
         let retrieval = self.configured_retrieval()?;
-        let rows = self
-            .db
+        self.db
             .read(move |conn| {
                 let _gate = gate;
                 let tx = conn.unchecked_transaction().map_err(sql_error)?;
@@ -24,57 +39,68 @@ impl SqliteStore {
                 let Some(retrieval) = retrieval else {
                     return Ok(Vec::new());
                 };
-                let ids = tx
+                let memories = tx
                     .prepare_cached(
-                        "SELECT id FROM memories WHERE branch_id = ?1
+                        "SELECT id, CASE WHEN ?2 THEN content ELSE '' END AS content
+                         FROM memories WHERE branch_id = ?1
                          AND status = 'active' AND is_encrypted = 0 ORDER BY id",
                     )
                     .map_err(sql_error)?
-                    .query_map([branch_id.to_string()], |row| id(row, "id"))
+                    .query_map(params![branch_id.to_string(), include_content], |row| {
+                        Ok((id(row, "id")?, row.get("content")?))
+                    })
                     .map_err(sql_error)?
                     .collect::<rusqlite::Result<Vec<_>>>()
                     .map_err(sql_error)?;
-                if ids.is_empty() {
+                if memories.is_empty() {
                     return Ok(Vec::new());
                 }
+                let ids: Vec<_> = memories.iter().map(|(id, _)| *id).collect();
                 let vectors = retrieval.index.vectors(&tx, &ids)?;
-                Ok(ids
+                Ok(memories
                     .into_iter()
                     .zip(vectors)
-                    .filter_map(|(id, vector)| Some((id, vector?)))
+                    .filter_map(|((memory_id, content), vector)| {
+                        Some(VectorRow {
+                            memory_id,
+                            vector: vector?,
+                            content,
+                        })
+                    })
                     .collect())
             })
-            .await?;
-        blocking(move || project(&rows)).await
+            .await
     }
 }
 
-fn project(rows: &[(Id, Vec<f32>)]) -> Result<VectorMap> {
-    let Some((_, first)) = rows.first() else {
+pub(crate) fn fit_indices(len: usize) -> impl Iterator<Item = usize> {
+    let count = len.min(FIT_ROWS);
+    let stride = len / count.max(1);
+    let remainder = len % count.max(1);
+    // Midpoints of equal-width buckets in the stable SQL order.
+    (0..count).map(move |i| i * stride + (i * remainder + len / 2) / count)
+}
+
+fn project(rows: &[VectorRow]) -> Result<VectorMap> {
+    let Some(first) = rows.first() else {
         return Ok(VectorMap {
             points: Vec::new(),
             explained_variance: 0.0,
             dimensions: 0,
         });
     };
-    let dimensions = first.len();
+    let dimensions = first.vector.len();
     if dimensions == 0
         || rows
             .iter()
-            .any(|(_, row)| row.len() != dimensions || row.iter().any(|value| !value.is_finite()))
+            .any(|row| row.vector.len() != dimensions || row.vector.iter().any(|v| !v.is_finite()))
     {
         return Err(CobaltError::Engine(
             "invalid embedding in vector map".into(),
         ));
     }
 
-    let count = rows.len().min(FIT_ROWS);
-    // Midpoints of equal-width buckets in the stable SQL order.
-    let stride = rows.len() / count;
-    let remainder = rows.len() % count;
-    let sample: Vec<_> = (0..count)
-        .map(|i| &rows[i * stride + (i * remainder + rows.len() / 2) / count].1)
-        .collect();
+    let sample: Vec<_> = fit_indices(rows.len()).map(|i| &rows[i].vector).collect();
     let mut mean = vec![0.0_f64; dimensions];
     for row in &sample {
         for (mean, &value) in mean.iter_mut().zip(row.iter()) {
@@ -82,7 +108,7 @@ fn project(rows: &[(Id, Vec<f32>)]) -> Result<VectorMap> {
         }
     }
     for value in &mut mean {
-        *value /= count as f64;
+        *value /= sample.len() as f64;
     }
 
     // A common scale preserves the PCA while keeping the covariance products in f32 range.
@@ -105,9 +131,10 @@ fn project(rows: &[(Id, Vec<f32>)]) -> Result<VectorMap> {
 
     let positions: Vec<_> = rows
         .iter()
-        .map(|(_, row)| {
+        .map(|row| {
             let mut position = [0.0; AXES];
             for ((((value, mean), x), y), z) in row
+                .vector
                 .iter()
                 .zip(&mean)
                 .zip(&axes[0])
@@ -133,7 +160,7 @@ fn project(rows: &[(Id, Vec<f32>)]) -> Result<VectorMap> {
         .iter()
         .zip(positions)
         .zip(norms)
-        .map(|(((memory_id, _), position), norm)| {
+        .map(|((row, position), norm)| {
             let denominator = percentile.max(norm);
             let mut position = if denominator == 0.0 {
                 [0.0; AXES]
@@ -145,7 +172,7 @@ fn project(rows: &[(Id, Vec<f32>)]) -> Result<VectorMap> {
                 position = position.map(|value| value * (1.0 - f32::EPSILON));
             }
             VectorPoint {
-                memory_id: *memory_id,
+                memory_id: row.memory_id,
                 position,
             }
         })
@@ -158,6 +185,13 @@ fn project(rows: &[(Id, Vec<f32>)]) -> Result<VectorMap> {
     })
 }
 
+pub(crate) fn xorshift(seed: &mut u64) -> u64 {
+    *seed ^= *seed << 13;
+    *seed ^= *seed >> 7;
+    *seed ^= *seed << 17;
+    *seed
+}
+
 // Build a block Krylov basis with three deterministic starts to retain repeated
 // eigenvalues. Rayleigh–Ritz diagonalization then needs only a small matrix.
 fn principal_axes(centered: &[f32], dimensions: usize) -> ([Vec<f32>; AXES], f32) {
@@ -168,12 +202,7 @@ fn principal_axes(centered: &[f32], dimensions: usize) -> ([Vec<f32>; AXES], f32
             (0..dimensions).map(|i| f32::from(i == axis)).collect()
         } else {
             (0..dimensions)
-                .map(|_| {
-                    seed ^= seed << 13;
-                    seed ^= seed >> 7;
-                    seed ^= seed << 17;
-                    (seed >> 40) as f32 / (1 << 23) as f32 - 1.0
-                })
+                .map(|_| (xorshift(&mut seed) >> 40) as f32 / (1 << 23) as f32 - 1.0)
                 .collect()
         };
         orthogonalize(&mut start, &basis, &mut [0.0; KRYLOV_DIMENSIONS]);
@@ -263,7 +292,7 @@ fn covariance_product(centered: &[f32], axis: &[f32], product: &mut [f32]) {
 }
 
 #[inline(always)]
-fn dot(a: &[f32], b: &[f32]) -> f32 {
+pub(crate) fn dot(a: &[f32], b: &[f32]) -> f32 {
     // Independent accumulators allow vectorization without reassociating floating-point sums.
     let (a_chunks, a_tail) = a.as_chunks::<8>();
     let (b_chunks, b_tail) = b.as_chunks::<8>();
@@ -372,7 +401,11 @@ mod tests {
                 [-magnitude, magnitude].map(|value| {
                     let mut row = vec![0.0; 5];
                     row[axis] = value;
-                    (cobalt_core::ids::new_id(), row)
+                    VectorRow {
+                        memory_id: cobalt_core::ids::new_id(),
+                        vector: row,
+                        content: String::new(),
+                    }
                 })
             })
             .collect();
@@ -395,7 +428,11 @@ mod tests {
                     _ if i % 4 < 2 => 1.0,
                     _ => -1.0,
                 };
-                (cobalt_core::ids::new_id(), vec![value])
+                VectorRow {
+                    memory_id: cobalt_core::ids::new_id(),
+                    vector: vec![value],
+                    content: String::new(),
+                }
             })
             .collect();
         let map = project(&rows).unwrap();
