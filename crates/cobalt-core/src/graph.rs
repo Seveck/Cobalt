@@ -127,8 +127,12 @@ pub enum RangePreset {
     ThisMonth,
     LastMonth,
     ThisYear,
+    // `rename_all = "snake_case"` would give `last7_days`; the contract is `last_7_days`.
+    #[serde(rename = "last_7_days")]
     Last7Days,
+    #[serde(rename = "last_30_days")]
     Last30Days,
+    #[serde(rename = "last_90_days")]
     Last90Days,
 }
 
@@ -880,6 +884,21 @@ impl GraphSpec {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn range_presets_match_the_contract_names() {
+        for (name, preset) in [
+            ("last_7_days", RangePreset::Last7Days),
+            ("last_30_days", RangePreset::Last30Days),
+            ("last_90_days", RangePreset::Last90Days),
+            ("this_week", RangePreset::ThisWeek),
+        ] {
+            let json = serde_json::json!({ "preset": name });
+            let range: TimeRange = serde_json::from_value(json).unwrap();
+            assert!(matches!(range, TimeRange::Preset { preset: p } if p == preset), "{name}");
+            assert_eq!(serde_json::to_value(preset).unwrap(), name);
+        }
+    }
 
     /// The user's reference example: each project's nodes per weekday, one line between projects.
     pub(crate) fn projects_by_weekday() -> serde_json::Value {
