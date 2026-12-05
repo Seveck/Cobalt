@@ -241,6 +241,7 @@ pub fn run() {
             let ingest_progress: cobalt_core::traits::ProgressSink<
                 cobalt_core::transfer::IngestProgress,
             > = Arc::new(move |p| {
+                touch_ingest();
                 let _ = progress_app.emit(cobalt_core::events::EVENT_INGEST_PROGRESS, &p);
             });
             let state = tauri::async_runtime::block_on(AppState::init(sink, ingest_progress))
@@ -268,6 +269,10 @@ pub fn run() {
             spawn_vault_auto_lock(handle.clone());
             spawn_snapshot_retention(handle.clone());
             spawn_database_watcher(handle.clone());
+            spawn_background_start_sync(handle.clone());
+            if headless {
+                spawn_idle_exit(handle.clone());
+            }
             if !headless {
                 desktop::show_main(&handle);
                 commands_update::spawn_startup_check(handle.clone());
@@ -423,6 +428,69 @@ pub fn run() {
 }
 
 /// Locks the vault after inactivity and notifies the UI.
+/// A background (`--headless`) Cobalt closes itself after this long without AI activity.
+const IDLE_EXIT_AFTER: Duration = Duration::from_secs(15 * 60);
+/// …and only when no indexing job reported progress for this long.
+const INGEST_QUIET_FOR: Duration = Duration::from_secs(2 * 60);
+
+static LAST_INGEST: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
+
+fn touch_ingest() {
+    *LAST_INGEST.lock().unwrap_or_else(|p| p.into_inner()) = Some(std::time::Instant::now());
+}
+
+fn ingest_quiet() -> bool {
+    LAST_INGEST
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .is_none_or(|t| t.elapsed() >= INGEST_QUIET_FOR)
+}
+
+/// A Cobalt that an AI started in the background closes itself once nobody uses it: no window
+/// open, no AI session connected, no request or hook for 15 minutes and no indexing running.
+/// The next AI that needs the memory starts it again (unless the user turned that off).
+fn spawn_idle_exit(app: AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        let mut tick = tokio::time::interval(Duration::from_secs(60));
+        loop {
+            tick.tick().await;
+            let window_open = [MAIN_WINDOW, QUICKNOTE_WINDOW].iter().any(|label| {
+                app.get_webview_window(label)
+                    .and_then(|w| w.is_visible().ok())
+                    .unwrap_or(false)
+            });
+            let state = app.state::<AppState>();
+            if !window_open
+                && state.daemon.bridge_sessions() == 0
+                && state.daemon.idle_for() >= IDLE_EXIT_AFTER
+                && ingest_quiet()
+            {
+                tracing::info!("background Cobalt unused for 15 minutes; closing");
+                app.exit(0);
+                return;
+            }
+        }
+    });
+}
+
+/// Mirrors `mcp.allow_background_start` into the marker file the stdio bridge reads.
+fn spawn_background_start_sync(app: AppHandle) {
+    let state = app.state::<AppState>();
+    let home = state.home.clone();
+    let mut settings = state.config.subscribe();
+    tauri::async_runtime::spawn(async move {
+        loop {
+            let allowed = settings.borrow_and_update().mcp.allow_background_start;
+            if let Err(err) = cobalt_mcp::socket::sync_background_start_marker(&home, allowed) {
+                tracing::warn!(%err, "background start marker");
+            }
+            if settings.changed().await.is_err() {
+                return;
+            }
+        }
+    });
+}
+
 fn spawn_vault_auto_lock(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         let mut tick = tokio::time::interval(Duration::from_secs(30));

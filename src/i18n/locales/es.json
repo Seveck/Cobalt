@@ -673,6 +673,11 @@
         "launcher": "Lanzador en el menú o el escritorio",
         "data": "Tus datos de Cobalt (memorias, índices, modelos, temas y copias)"
       }
+    },
+    "backgroundStart": {
+      "title": "Permitir que las IAs abran Cobalt en segundo plano",
+      "on": "Activado: si Cobalt está cerrado, una IA puede abrirlo sin ventana (solo el icono de la bandeja) para usar tu memoria. Se cierra solo tras 15 minutos sin uso.",
+      "off": "Desactivado: tus IAs solo pueden usar la memoria mientras tengas Cobalt abierto. Si está cerrado, verán un aviso para que lo abras."
     }
   },
   "library": {

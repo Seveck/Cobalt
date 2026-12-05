@@ -687,6 +687,21 @@ Palabras clave: comunidad, catálogo vacío, temas en línea.
 
 ## Ajustes
 
+### Decidir si las IAs pueden abrir Cobalt en segundo plano
+
+Cuando una IA (Claude Code, Codex…) necesita tu memoria y Cobalt está cerrado, puede abrirlo sin ventana; solo verás el icono en la bandeja. Por eso Cobalt puede volver a aparecer aunque lo hayas cerrado.
+
+Dónde: Ajustes → General → Permitir que las IAs abran Cobalt en segundo plano.
+
+1. Déjalo activado para que tus IAs tengan memoria siempre. Cobalt se cierra solo tras 15 minutos sin uso si lo abrió una IA y no tienes la ventana abierta.
+2. Desactívalo si prefieres que solo funcione mientras tú lo tienes abierto.
+
+Límites: Con la opción desactivada, una IA que intente usar la memoria con Cobalt cerrado recibe un aviso para que lo abras. El cierre automático no ocurre mientras haya una IA conectada o se esté indexando algo.
+
+Palabras clave: se abre solo, segundo plano, bandeja, cerrar Cobalt, inicio automático.
+
+[Llévame ahí](cobalt://open/settings)
+
 ### Cambiar el nombre y el idioma
 
 El nombre personaliza el saludo y el idioma cambia los rótulos de la aplicación.

@@ -284,6 +284,7 @@ export function createDefaultSettings(): AppSettings {
       client_permissions: {},
       optional_tools: [],
       ai_direct_preferences: false,
+      allow_background_start: true,
     },
     ollama: {
       base_url: "http://127.0.0.1:11434",
