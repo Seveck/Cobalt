@@ -423,6 +423,19 @@ pub trait GraphRepository: Send + Sync {
         let _ = branch_id;
         Err(crate::error::CobaltError::Unsupported("vector map".into()))
     }
+
+    /// Semantic clusters (v1.34.0): deterministic k-means over the real embeddings of the
+    /// active, non-encrypted memories of `branch_id` (`None` = active branch). `k` is chosen
+    /// from the number of memories (4–24). Memories without an embedding are left out.
+    async fn semantic_clusters(
+        &self,
+        branch_id: Option<Id>,
+    ) -> Result<crate::graph::SemanticClusters> {
+        let _ = branch_id;
+        Err(crate::error::CobaltError::Unsupported(
+            "semantic clusters".into(),
+        ))
+    }
 }
 
 pub trait CobaltStore:

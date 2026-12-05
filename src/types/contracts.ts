@@ -12,7 +12,7 @@
  *  - i64/u64 counters are JS numbers (safe below 2^53).
  */
 
-export const CONTRACT_VERSION = "1.33.0";
+export const CONTRACT_VERSION = "1.34.0";
 export const SCHEMA_VERSION = 8;
 
 export type Uuid = string;
@@ -600,7 +600,9 @@ export type RangePreset =
 export type TimeRange = { preset: RangePreset } | { since?: string | null; until?: string | null };
 export type GraphDimension =
   | "project" | "category" | "source_type" | "client" | "folder"
-  | "day" | "weekday" | "week" | "month" | "year";
+  | "day" | "weekday" | "week" | "month" | "year"
+  /** Semantic cluster of the real embedding (v1.34.0). */
+  | "cluster";
 export type TimeUnit = "day" | "week" | "month";
 export type CellLayout = "pile" | "ring" | "sphere" | "scatter";
 export type GraphMetric = "age" | "usage" | "relevance" | "tokens";

@@ -152,6 +152,8 @@ pub enum Dimension {
     Week,
     Month,
     Year,
+    /// Semantic cluster of the memory's real embedding (k-means, v1.34.0).
+    Cluster,
 }
 
 impl Dimension {
@@ -647,6 +649,30 @@ pub struct VectorMap {
     pub explained_variance: f32,
     /// Embedding dimensions before the projection.
     pub dimensions: u32,
+}
+
+/// One semantic cluster (v1.34.0): memories whose real embeddings sit close together.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SemanticCluster {
+    /// 0-based; clusters are sorted by size, biggest first.
+    pub index: u32,
+    pub size: u32,
+    /// Up to 3 words that best tell this cluster apart from the others (user's content).
+    pub terms: Vec<String>,
+}
+
+/// Memory → cluster assignment of the active, non-encrypted memories with an embedding.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ClusterMember {
+    pub memory_id: Id,
+    pub cluster: u32,
+}
+
+/// Result of `GraphRepository::semantic_clusters` (backend only, not sent over IPC).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct SemanticClusters {
+    pub clusters: Vec<SemanticCluster>,
+    pub members: Vec<ClusterMember>,
 }
 
 // ------------------------------------------------------------------------------ validation
