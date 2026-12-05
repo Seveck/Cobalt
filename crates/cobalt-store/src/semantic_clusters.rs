@@ -13,13 +13,104 @@ use crate::vector_map::{VectorRow, dot, fit_indices, xorshift};
 const MAX_ITERATIONS: usize = 25;
 const SEED: u64 = 0x6410_ce69_c421_b583;
 const STOP_WORDS: &[&str] = &[
-    "about", "also", "been", "being", "could", "from", "have", "into", "more", "only", "other",
-    "should", "some", "such", "than", "that", "their", "them", "then", "there", "these", "they",
-    "this", "those", "were", "what", "when", "where", "which", "while", "will", "with", "without",
-    "would", "your", "aunque", "cada", "como", "cuando", "desde", "donde", "ella", "ellas",
-    "ellos", "entre", "esta", "estas", "este", "estos", "hasta", "misma", "mismo", "otra", "otras",
-    "otro", "otros", "para", "pero", "porque", "puede", "sobre", "también", "tiene", "toda",
-    "todas", "todo", "todos",
+    "about",
+    "also",
+    "been",
+    "being",
+    "could",
+    "from",
+    "have",
+    "into",
+    "more",
+    "only",
+    "other",
+    "should",
+    "some",
+    "such",
+    "than",
+    "that",
+    "their",
+    "them",
+    "then",
+    "there",
+    "these",
+    "they",
+    "this",
+    "those",
+    "were",
+    "what",
+    "when",
+    "where",
+    "which",
+    "while",
+    "will",
+    "with",
+    "without",
+    "would",
+    "your",
+    "aunque",
+    "cada",
+    "como",
+    "cuando",
+    "desde",
+    "donde",
+    "ella",
+    "ellas",
+    "ellos",
+    "entre",
+    "esta",
+    "estas",
+    "este",
+    "estos",
+    "hasta",
+    "misma",
+    "mismo",
+    "otra",
+    "otras",
+    "otro",
+    "otros",
+    "para",
+    "pero",
+    "porque",
+    "puede",
+    "sobre",
+    "también",
+    "tiene",
+    "toda",
+    "todas",
+    "todo",
+    "todos",
+    // Many memories are code chunks: keywords say nothing about the topic.
+    "async",
+    "await",
+    "bool",
+    "case",
+    "class",
+    "const",
+    "default",
+    "else",
+    "enum",
+    "export",
+    "false",
+    "function",
+    "impl",
+    "import",
+    "interface",
+    "null",
+    "none",
+    "number",
+    "private",
+    "protected",
+    "public",
+    "return",
+    "self",
+    "static",
+    "string",
+    "struct",
+    "true",
+    "type",
+    "undefined",
+    "void",
 ];
 
 impl SqliteStore {
@@ -225,4 +316,37 @@ fn cluster_terms(rows: &[VectorRow], assignments: &[usize], k: usize) -> Vec<Vec
             terms.into_iter().take(3).map(|(word, _)| word).collect()
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn row(content: &str) -> VectorRow {
+        VectorRow {
+            memory_id: cobalt_core::ids::new_id(),
+            vector: vec![1.0],
+            content: content.to_owned(),
+        }
+    }
+
+    #[test]
+    fn code_keywords_never_name_a_topic() {
+        let rows = vec![
+            row("export const invoice = function () { return invoice.total }"),
+            row("import invoice from './invoice'; return invoice"),
+            row("async function login() { const token = await session(); return token }"),
+            row("public static void login(String token) { return session; }"),
+        ];
+        let terms = cluster_terms(&rows, &[0, 0, 1, 1], 2);
+        assert_eq!(terms[0].first().map(String::as_str), Some("invoice"));
+        assert!(
+            terms[1]
+                .iter()
+                .any(|t| t == "login" || t == "token" || t == "session")
+        );
+        for t in terms.iter().flatten() {
+            assert!(!STOP_WORDS.contains(&t.as_str()), "{t}");
+        }
+    }
 }
