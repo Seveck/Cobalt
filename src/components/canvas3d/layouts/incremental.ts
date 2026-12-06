@@ -14,7 +14,7 @@ import {
   type VirtualAnchor,
 } from "@/types/contracts";
 import { brainLayout } from "./brain";
-import { galaxyLayout } from "./galaxy";
+import { galaxyLayoutFor } from "./galaxy";
 
 const GLOBAL_KEY = "__global__";
 const GLOBAL_COLOR = GENERAL_FOLDER_COLOR;
@@ -491,13 +491,10 @@ export function computeIncrementalLayoutDelta(
   }
 
   if (layoutType === "galaxy" || layoutType === "vector_space") {
-    const res = galaxyLayout({
-      nodes: dirtyNodes,
-      edges: [],
-      projects,
-      params,
-      sizeMetric,
-    });
+    const res = galaxyLayoutFor(
+      { nodes: dirtyNodes, edges: [], projects, params, sizeMetric },
+      totalNodeCount,
+    );
     return { deltaPositions: res.nodePositions };
   }
 
@@ -583,7 +580,10 @@ export function computeIncrementalLayoutDelta(
   }
 
   // Retired layouts (`knowledge_tree`, `project_clusters`) are drawn as `galaxy`.
-  const res = galaxyLayout({ nodes: dirtyNodes, edges: [], projects, params, sizeMetric });
+  const res = galaxyLayoutFor(
+    { nodes: dirtyNodes, edges: [], projects, params, sizeMetric },
+    totalNodeCount,
+  );
   return { deltaPositions: res.nodePositions };
 }
 

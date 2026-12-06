@@ -33,7 +33,7 @@ Where: 3D Brain → 3D Layouts.
 2. Choose Galaxy, Brain, Neural Net, Islands, or Vector space.
 3. In Islands, set Cluster size metric to Vectors or Tokens.
 
-Vector space shows your notes as they would look in a real vector database: each dot is a note's vector, reduced to 3 dimensions. Notes with similar meaning sit close together. The card at the top left says how much information those 3 dimensions keep.
+Vector space shows your notes as they would look in a real vector database: each dot is a note's vector, reduced to 3 dimensions. Notes with similar meaning sit close together. The card at the top left says how much information those 3 dimensions keep. While it is computed the first time, the previous layout stays on screen. Galaxy and Vector space grow when you have many notes, so the dots do not pile up.
 
 Limits: Custom requires a shape supplied by the active theme. Vector space needs an installed search model and does not show encrypted notes. Themes that used Tree or Projects now show as Galaxy.
 

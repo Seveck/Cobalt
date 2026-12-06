@@ -33,7 +33,7 @@ Dónde: Cerebro 3D → Disposiciones 3D.
 2. Elige Galaxia, Cerebro, Red Neuronal, Islas o Espacio vectorial.
 3. En Islas, elige Vectores o Tokens en Métrica de tamaño de clúster.
 
-Espacio vectorial muestra tus notas como se verían en una base de datos vectorial real: cada punto es el vector de una nota, reducido a 3 dimensiones. Las notas con significado parecido quedan cerca. La tarjeta de arriba a la izquierda dice cuánta información conservan esas 3 dimensiones.
+Espacio vectorial muestra tus notas como se verían en una base de datos vectorial real: cada punto es el vector de una nota, reducido a 3 dimensiones. Las notas con significado parecido quedan cerca. La tarjeta de arriba a la izquierda dice cuánta información conservan esas 3 dimensiones. Mientras se calcula la primera vez, sigues viendo el diseño anterior. Galaxia y Espacio vectorial se agrandan cuando tienes muchas notas, para que los puntos no se amontonen.
 
 Límites: Personalizado requiere una forma del tema activo. Espacio vectorial necesita un modelo de búsqueda instalado y no muestra notas cifradas. Los temas que usaban Árbol o Proyectos ahora se muestran como Galaxia.
 

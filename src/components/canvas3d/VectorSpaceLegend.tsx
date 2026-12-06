@@ -3,7 +3,7 @@ import { Loader2, Orbit } from "lucide-react";
 import type { VectorMapState } from "./useVectorMap";
 
 /** Top-left card for the "Espacio vectorial" layout: what the 3 PCA axes keep. */
-export function VectorSpaceLegend({ state }: { state: VectorMapState }) {
+export function VectorSpaceLegend({ state, top }: { state: VectorMapState; top: number }) {
   const { t } = useTranslation();
 
   let body: string;
@@ -25,7 +25,8 @@ export function VectorSpaceLegend({ state }: { state: VectorMapState }) {
   return (
     <div
       role="status"
-      className="cobalt-panel-enter-up pointer-events-none absolute top-16 left-3 z-10 hidden max-w-xs rounded-[2px] border border-rule bg-surface/90 p-2.5 font-mono text-[10px] leading-relaxed text-bone-muted sm:block"
+      style={{ top }}
+      className="cobalt-panel-enter-up pointer-events-none absolute left-3 transition-[top] duration-300 ease-out z-10 hidden max-w-xs rounded-[2px] border border-rule bg-surface/90 p-2.5 font-mono text-[10px] leading-relaxed text-bone-muted sm:block"
     >
       <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold text-bone">
         {state.status === "loading" ? (

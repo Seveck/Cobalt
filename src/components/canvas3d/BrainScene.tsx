@@ -661,6 +661,8 @@ export interface BrainSceneProps {
   manifest: ThemeManifest;
   themeBasePath: string | null;
   activeLayout: LayoutType;
+  /** Changes when the layout's input positions change (e.g. the PCA arrives): forces a relayout. */
+  layoutDataKey?: string;
   clusterSizeMetric: ClusterSizeMetric;
   showConnections: boolean;
   autoRotatePaused: boolean;
@@ -978,6 +980,7 @@ export const BrainScene = memo(function BrainScene({
   manifest,
   themeBasePath,
   activeLayout,
+  layoutDataKey = "",
   clusterSizeMetric,
   showConnections,
   autoRotatePaused,
@@ -1230,7 +1233,7 @@ export const BrainScene = memo(function BrainScene({
   const activeCustomMeshData =
     activeLayout === "custom_mesh" ? (loadedGlb?.customMeshData ?? null) : null;
 
-  const layoutTransitionKey = `${activeLayout}:${clusterSizeMetric}:${activeCustomMeshData ? "mesh" : "std"}:${manifest.layout_params.level_spacing}:${manifest.layout_params.radial_spread}`;
+  const layoutTransitionKey = `${activeLayout}:${layoutDataKey}:${clusterSizeMetric}:${activeCustomMeshData ? "mesh" : "std"}:${manifest.layout_params.level_spacing}:${manifest.layout_params.radial_spread}`;
 
   type LayoutExecutionPlan =
     | {
