@@ -417,9 +417,11 @@ Where: Connectors → Automatic capture.
 4. In the top bar, use Show recent activity to see what Cobalt received.
 5. Turn off each switch to disconnect that feature.
 
+With global instructions on, the AI asks you before saving anything in Cobalt and shows what it would save. If you say yes, it saves it (and starts Cobalt in the background if it is closed). If you say no, nothing is saved. The instructions update themselves when Cobalt updates.
+
 Limits: Codex CLI sends handoffs at the end of its turn. Claude Code, Gemini CLI, and Antigravity also send activity when they start. Read-only pauses saving captured information.
 
-Keywords: save automatically, hooks, connect command-line assistant.
+Keywords: save automatically, ask before saving, hooks, connect command-line assistant.
 
 [Take me there](cobalt://open/connectors)
 

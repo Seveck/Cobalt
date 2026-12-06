@@ -20,9 +20,11 @@ const ROOTS_REQUEST_ID: &str = "cobalt-roots";
 
 const INSTRUCTIONS: &str = "Cobalt is the user's persistent memory shared by all their AI tools. \
 At session start call list_project_rules. Call search_memory before reading large files or asking \
-for context again, and search_reusable_assets before writing boilerplate. Save durable decisions, \
-fixes and preferences with save_memory (atomic, 1-4 lines). Use create_handoff when stopping mid-task \
-and resume_handoff when asked to continue. Full usage guide (connecting, hooks, themes): \
+for context again, and search_reusable_assets before writing boilerplate. Never write to Cobalt on \
+your own: when a durable decision, fix or preference is worth keeping, ask the user in one short line \
+whether to save it in Cobalt (show the 1-4 lines) and call save_memory, update_memory or \
+create_handoff only if they say yes; if they say no, save nothing. Use resume_handoff when asked to \
+continue. Full usage guide (connecting, hooks, themes): \
 GET http://127.0.0.1:7437/api/v1/guide.";
 
 const PARSE_ERROR: i64 = -32700;

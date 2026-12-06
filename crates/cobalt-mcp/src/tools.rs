@@ -56,17 +56,17 @@ pub const TOOLS: [ToolSpec; 11] = [
     ToolSpec {
         name: TOOL_SAVE_MEMORY,
         read_only: false,
-        description: "Save a durable 1-4 line memory (Context -> Decision -> Reason) without being asked when you make a decision, fix a non-trivial bug (cause + fix), learn a user preference or write reusable code (is_reusable + original_file_path). No logs, whole files or secrets. Near-duplicates are merged automatically. Preferences need the user's approval.",
+        description: "Save a durable 1-4 line memory (Context -> Decision -> Reason): a decision, bug fix (cause + fix), preference or reusable code (is_reusable + original_file_path). Ask the user first in one line showing it; save only if they say yes. No logs, whole files or secrets. Near-duplicates merge. Preferences need the user's approval.",
     },
     ToolSpec {
         name: TOOL_UPDATE_MEMORY,
         read_only: false,
-        description: "Replace an outdated or wrong memory (memory_id from search_memory). Keeps history and your reason.",
+        description: "Replace an outdated or wrong memory (memory_id from search_memory). Keeps history and your reason. Only if the user said yes.",
     },
     ToolSpec {
         name: TOOL_CREATE_HANDOFF,
         read_only: false,
-        description: "When you stop mid-task, leave a <250-token baton for the next session: state, next step, last error, open files. Expires; never permanent memory.",
+        description: "When you stop mid-task and the user agreed, leave a <250-token baton for the next session: state, next step, last error, open files. Expires; never permanent memory.",
     },
     ToolSpec {
         name: TOOL_RESUME_HANDOFF,

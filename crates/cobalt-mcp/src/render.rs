@@ -113,7 +113,7 @@ pub fn search_memory(o: &SearchMemoryOutput) -> String {
     }
     if o.results.is_empty() && o.core_rules.is_empty() {
         s.push_str(
-            "No relevant memories. Proceed normally and save_memory any durable decision.\n",
+            "No relevant memories. Proceed normally; offer to save durable decisions (ask first).\n",
         );
     }
     s
@@ -145,7 +145,7 @@ pub fn reusable_assets(o: &SearchReusableAssetsOutput) -> String {
         }
     }
     if o.assets.is_empty() {
-        s.push_str("Nothing reusable found; build it and save_memory with is_reusable=true.\n");
+        s.push_str("Nothing reusable found; build it, then offer to save it (is_reusable=true) if the user agrees.\n");
     }
     s
 }
@@ -237,8 +237,8 @@ pub fn project_rules(o: &ListProjectRulesOutput) -> String {
     }
     if o.core_laws.is_empty() && o.preferences.is_empty() {
         s.push_str(
-            "No rules yet. Propose user preferences with save_memory(category=\"preference\"); \
-             the user approves them in Cobalt.\n",
+            "No rules yet. With the user's yes, propose preferences with \
+             save_memory(category=\"preference\"); the user approves them in Cobalt.\n",
         );
     }
     s

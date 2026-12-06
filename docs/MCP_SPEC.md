@@ -97,7 +97,7 @@ Output: `SearchReusableAssetsOutput { assets[], savings }`.
 ### 2.3 `save_memory`
 
 **Docstring**
-> Save a durable, atomic memory WITHOUT being asked whenever you: make or learn an architecture decision, fix a non-trivial bug (root cause + fix), learn a user preference or convention, or create a reusable piece of code (set is_reusable=true and original_file_path). Write 1–4 lines as "Context -> Decision -> Reason". Never save raw logs, full files, stack traces or secrets (they are redacted anyway). Near-duplicates are merged or versioned automatically, so do not search first just to avoid duplicates.
+> Save a durable, atomic memory ONLY after the user agreed (ask them first in one short line, showing the lines; if they say no, save nothing; a request to save counts as yes) when you: make or learn an architecture decision, fix a non-trivial bug (root cause + fix), learn a user preference or convention, or create a reusable piece of code (set is_reusable=true and original_file_path). Write 1–4 lines as "Context -> Decision -> Reason". Never save raw logs, full files, stack traces or secrets (they are redacted anyway). Near-duplicates are merged or versioned automatically, so do not search first just to avoid duplicates.
 
 ```json
 {
@@ -124,7 +124,7 @@ Telemetry `operation = 'write'`.
 ### 2.4 `update_memory`
 
 **Docstring**
-> Replace a memory that is outdated or wrong (e.g. a decision was reversed, an API changed). Creates a new version, marks the old one as superseded and records your reason, keeping history. Use the memory_id returned by search_memory.
+> Replace a memory that is outdated or wrong (e.g. a decision was reversed, an API changed). Creates a new version, marks the old one as superseded and records your reason, keeping history. Use the memory_id returned by search_memory. Ask the user first; update only if they say yes.
 
 ```json
 {
@@ -145,7 +145,7 @@ updated from the Cobalt UI (tool error `conflict`).
 ### 2.5 `create_handoff`
 
 **Docstring**
-> Leave a short-lived baton for the next AI session when you stop mid-task (context limit, switching tools, end of day). Summarize current state, next step, last error and open files in under 250 tokens. Handoffs expire and never pollute permanent memory.
+> Leave a short-lived baton for the next AI session when you stop mid-task (context limit, switching tools, end of day). Summarize current state, next step, last error and open files in under 250 tokens. Handoffs expire and never pollute permanent memory. Ask the user first, unless they asked you to leave things ready.
 
 ```json
 {
