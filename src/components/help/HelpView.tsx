@@ -133,7 +133,7 @@ export function HelpView() {
             </p>
           ) : (
             visible.map((s) => (
-              <section key={s.id} id={s.id} className="mb-8 scroll-mt-4">
+              <section key={s.id} id={s.id} className="cobalt-selectable mb-8 scroll-mt-4">
                 <h2 className="mb-2 border-b border-rule pb-1.5 font-display text-lg font-semibold tracking-tight text-bone">
                   {s.title}
                 </h2>
