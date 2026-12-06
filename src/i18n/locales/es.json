@@ -183,8 +183,6 @@
     "webglFallbackTitle": "WebGL no disponible",
     "webglFallbackDesc": "No se pudo inicializar el lienzo 3D en este entorno.",
     "legendTitle": "Leyenda",
-    "writable": "Escritura",
-    "toggleReadOnlyHint": "Alternar bloqueo global de Solo Lectura para escrituras de IA y UI",
     "daemonOnline": "Daemon · {{clients}} IA",
     "daemonOffline": "Daemon inactivo",
     "daemonTooltip": "Daemon local de Cobalt ({{clients}} asistentes conectados)",
