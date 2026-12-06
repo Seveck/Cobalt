@@ -286,8 +286,12 @@ The UI discards an answer when a newer graph was requested meanwhile.
 2. Binary transfer + `cluster` dimension (done in v1.34.0). The shader morph moved after the
    benchmarks: today 54 places read the CPU positions during a transition (edges, labels,
    volumetric nodes), so it only moves to the GPU if phase 4 shows the CPU morph is a bottleneck.
-3. Control panel that edits the spec (with undo/redo and swap axes); save/load already exists
-   and gets buttons there.
+3. Control panel that edits the spec (done): the graph editor in 3D Layouts
+   (`custom/GraphEditor.tsx`, pure helpers in `custom/specEdit.ts`, store `graphEditor.ts`) edits
+   constellations, grid (swap axes), timeline, rings, orbits and tree; dates, projects, color,
+   size, view, counts and links; undo/redo (Ctrl+Z / Ctrl+Y); save, save changes and import.
+   Each edit is shown live. Every spec it can produce passes `GraphSpec::validate`
+   (`specEdit.selfcheck.ts` + `editor_specs_are_valid`).
 4. Benchmarks with 12,000 and 1,000,000 synthetic nodes; report the bottlenecks.
 5. `calendar`, `bars`, `ranking`, `flow` and `rings.spokes`.
 6. Natural language: the assistant already creates graphs; its tool schema learns the v2 fields.

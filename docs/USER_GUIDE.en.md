@@ -984,9 +984,26 @@ Where: 3D Brain → 3D Layouts → My graphs.
 3. Open the graph in My graphs. Click Export to share it.
 4. Click Delete graph and confirm with Delete?.
 
-Limits: The export contains only the graph settings. Dates like “this week” update each time. Encrypted memories are skipped. A graph draws up to 20,000 dots and makes them smaller in crowded groups. The selector has no import option.
+Limits: The export contains only the graph settings. Dates like “this week” update each time. Encrypted memories are skipped. A graph draws up to 20,000 dots and makes them smaller in crowded groups. To import a `.cobalt-graph` file, use Import in 3D Layouts.
 
 Keywords: my graphs, save a view, graph by day.
+
+### Create or edit a graph without the chat
+
+The graph editor lets you build a view by hand and see each change at once: the dots travel smoothly to their new place.
+
+Where: 3D Brain → 3D Layouts → Create graph. To change an existing one, click the pencil next to a graph in My graphs, or Edit graph on the bar of the open graph (it also works with graphs the chat showed you).
+
+1. Pick the Shape: Constellations, Table, Timeline, Rings, Solar system, or Folder tree.
+2. Choose how to group (by project, topic, note type, folder, source AI, or date). In Table you pick Rows and Columns; click Swap axes to turn it.
+3. Filter by Dates and Projects, and choose Color, Size, 2D or 3D, Show counts, and Link similar notes.
+4. If you make a mistake, click Undo or Redo (or Ctrl+Z / Ctrl+Y).
+5. Type a Name and click Save in My graphs. When editing a saved graph, click Save changes.
+6. To bring in a graph someone shared, click Import and choose the `.cobalt-graph` file.
+
+Limits: Focus views, comparisons, pairs, free shapes, and scenes (like “a city”) are requested from the chat; the editor changes the rest of their settings. Closing the graph (Back to the brain) closes the editor; unsaved changes are lost.
+
+Keywords: create graph, edit graph, swap axes, undo, import graph.
 
 ### Group your notes by topic
 

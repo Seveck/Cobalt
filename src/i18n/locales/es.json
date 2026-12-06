@@ -2156,7 +2156,99 @@
     "createdBy": "Creado por {{client}}",
     "delete": "Eliminar gráfico",
     "confirmDelete": "Pulsa otra vez para eliminarlo",
-    "confirmDeleteShort": "¿Eliminar?"
+    "confirmDeleteShort": "¿Eliminar?",
+    "editor": {
+      "title": "Editor de gráficos",
+      "create": "Crear gráfico",
+      "import": "Importar",
+      "edit": "Editar gráfico",
+      "newTitle": "Mi gráfico",
+      "undo": "Deshacer (Ctrl+Z)",
+      "redo": "Rehacer (Ctrl+Y)",
+      "closeEditor": "Cerrar el editor",
+      "shape": "Forma",
+      "chatOnlyShape": "Esta forma se ajusta desde el chat. Aquí puedes cambiar el resto.",
+      "rows": "Filas",
+      "columns": "Columnas",
+      "swapAxes": "Intercambiar ejes",
+      "timeUnit": "Escala de tiempo",
+      "lanes": "Carriles",
+      "ringsBy": "Anillos según",
+      "ringCount": "Anillos",
+      "groupBy": "Agrupar por",
+      "dates": "Fechas",
+      "customDates": "Fechas a medida (desde el chat)",
+      "view": "Vista",
+      "projects": "Proyectos",
+      "allProjects": "Todos los proyectos",
+      "colorBy": "Color",
+      "sizeBy": "Tamaño",
+      "counts": "Mostrar conteos",
+      "links": "Unir notas parecidas",
+      "name": "Nombre",
+      "namePlaceholder": "Ej.: Temas de esta semana",
+      "titleRequired": "Ponle un nombre para guardarlo.",
+      "save": "Guardar en Mis gráficos",
+      "saveChanges": "Guardar cambios",
+      "saved": "Guardado",
+      "kinds": {
+        "constellations": "Constelaciones",
+        "grid": "Tabla",
+        "timeline": "Línea de tiempo",
+        "rings": "Anillos",
+        "orbits": "Sistema solar",
+        "tree": "Árbol de carpetas"
+      },
+      "dims": {
+        "project": "Proyecto",
+        "cluster": "Tema",
+        "category": "Tipo de nota",
+        "source_type": "Tipo de archivo",
+        "client": "IA de origen",
+        "folder": "Carpeta",
+        "day": "Día",
+        "weekday": "Día de la semana",
+        "week": "Semana",
+        "month": "Mes",
+        "year": "Año"
+      },
+      "units": {
+        "day": "Días",
+        "week": "Semanas",
+        "month": "Meses"
+      },
+      "metrics": {
+        "age": "Antigüedad",
+        "usage": "Uso",
+        "relevance": "Relevancia",
+        "tokens": "Tokens"
+      },
+      "size": {
+        "fixed": "Igual para todas",
+        "usage": "Uso",
+        "tokens": "Tokens",
+        "recency": "Recientes más grandes",
+        "relevance": "Relevancia"
+      },
+      "color": {
+        "theme": "Del tema",
+        "project": "Proyecto",
+        "category": "Tipo de nota",
+        "source_type": "Tipo de archivo",
+        "client": "IA de origen",
+        "age": "Antigüedad"
+      },
+      "ranges": {
+        "all": "Todas",
+        "today": "Hoy",
+        "this_week": "Esta semana",
+        "last_7_days": "Últimos 7 días",
+        "this_month": "Este mes",
+        "last_30_days": "Últimos 30 días",
+        "last_90_days": "Últimos 90 días",
+        "this_year": "Este año"
+      }
+    }
   },
   "help": {
     "title": "Ayuda",

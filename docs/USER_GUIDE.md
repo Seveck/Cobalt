@@ -984,9 +984,26 @@ Dónde: Cerebro 3D → Disposiciones 3D → Mis gráficos.
 3. Abre el gráfico en Mis gráficos. Pulsa Exportar para compartirlo.
 4. Usa Eliminar gráfico y confirma en ¿Eliminar?.
 
-Límites: Exporta la configuración sin las memorias. Las fechas relativas se recalculan. Excluye cifradas. Dibuja todos los nodos (hasta 20.000); en bloques muy llenos los puntos se hacen más finos para que quepan. El selector carece de opción de importación.
+Límites: Exporta la configuración sin las memorias. Las fechas relativas se recalculan. Excluye cifradas. Dibuja todos los nodos (hasta 20.000); en bloques muy llenos los puntos se hacen más finos para que quepan. Para importar un archivo `.cobalt-graph`, usa Importar en Disposiciones 3D.
 
 Palabras clave: mis gráficos, guardar vista, gráfico por día.
+
+### Crear o editar un gráfico sin el chat
+
+El editor de gráficos te deja armar una vista a mano y ver cada cambio al instante: los puntos viajan suavemente a su nuevo lugar.
+
+Dónde: Cerebro 3D → Disposiciones 3D → Crear gráfico. Para cambiar uno existente, pulsa el lápiz junto a un gráfico de Mis gráficos o Editar gráfico en la barra del gráfico abierto (también sirve con los gráficos que te mostró el chat).
+
+1. Elige la Forma: Constelaciones, Tabla, Línea de tiempo, Anillos, Sistema solar o Árbol de carpetas.
+2. Ajusta cómo agrupar (por proyecto, tema, tipo de nota, carpeta, IA de origen o fecha). En Tabla eliges Filas y Columnas; pulsa Intercambiar ejes para girarla.
+3. Filtra por Fechas y Proyectos, y elige Color, Tamaño, 2D o 3D, Mostrar conteos y Unir notas parecidas.
+4. Si te equivocas, pulsa Deshacer o Rehacer (o Ctrl+Z / Ctrl+Y).
+5. Escribe un Nombre y pulsa Guardar en Mis gráficos. Si editabas uno guardado, pulsa Guardar cambios.
+6. Para traer un gráfico que te compartieron, pulsa Importar y elige el archivo `.cobalt-graph`.
+
+Límites: Focos, comparaciones, pares, formas libres y escenas (como «una ciudad») se piden al chat; el editor cambia el resto de sus ajustes. Cerrar el gráfico (Volver al cerebro) cierra el editor; lo no guardado se pierde.
+
+Palabras clave: crear gráfico, editar gráfico, intercambiar ejes, deshacer, importar gráfico.
 
 ### Agrupar tus notas por tema
 

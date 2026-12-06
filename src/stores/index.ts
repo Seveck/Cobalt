@@ -76,3 +76,4 @@ export {
   type ActiveCustomGraph,
   type CustomGraphState,
 } from "./customGraph";
+export { useGraphEditorStore, type GraphEditorState } from "./graphEditor";
