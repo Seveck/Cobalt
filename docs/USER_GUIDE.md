@@ -183,6 +183,8 @@ Dónde: Cerebro 3D → Alternar historial reciente cuando hay actividad.
 2. Pulsa un elemento de Memorias consultadas o el aviso de puntos fuera de vista.
 3. Usa Replay para repetir una actividad.
 
+El recuadro de actividad se oculta solo 5 segundos después de la última consulta. Si pasas el ratón por encima o abres el historial, se queda abierto.
+
 Límites: Los pulsos corresponden a consultas de IAs. Revisa los avisos de memorias desactualizadas.
 
 Palabras clave: actividad en vivo, pulsos, luces.

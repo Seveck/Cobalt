@@ -183,6 +183,8 @@ Where: 3D Brain → Toggle recent activity feed when there is activity.
 2. Click an item under Matched memories or click the notice about nodes out of view.
 3. Use Replay to see an activity again.
 
+The activity card hides itself 5 seconds after the latest request. It stays open while your pointer is over it or the history is open.
+
 Limits: The flashes come from AI searches. Check any notices about memories that may be out of date.
 
 Keywords: live activity, pulses, lights.
