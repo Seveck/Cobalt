@@ -23,8 +23,9 @@ A marked block (`<!-- cobalt:begin -->` … `<!-- cobalt:end -->`) is added to t
 instructions file (backup `.bak-<stamp>` first; removal deletes only the block):
 - Claude Code: `~/.claude/CLAUDE.md` · Codex CLI: `~/.codex/AGENTS.md` · Gemini CLI: `~/.gemini/GEMINI.md`
 - Text: call `list_project_rules` at session start; `search_memory` before reading big files or
-  asking for context; `save_memory` for decisions, fixed bugs and preferences; `update_memory`
-  when something changed; `create_handoff` when stopping mid-task.
+  asking for context; never save on its own: ask the user first, then `save_memory` /
+  `update_memory` / `create_handoff` only if they say yes.
+- Cobalt refreshes an installed block in place at startup when its text changed (backup first).
 - Antigravity (v1.24.0) has no global `GEMINI.md`: Cobalt installs its own plugin
   `~/.gemini/config/plugins/cobalt/` (`plugin.json` + `rules/AGENTS.md` with the same block).
   Disabling removes that plugin folder; nothing else is touched.

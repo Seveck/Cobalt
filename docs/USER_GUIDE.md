@@ -417,9 +417,11 @@ Dónde: Conectores → Captura automática.
 4. En la barra superior, usa Ver actividad reciente para consultar los eventos recibidos.
 5. Desactiva cada interruptor para retirar su integración.
 
+Con las instrucciones globales, la IA te pregunta antes de guardar algo en Cobalt y te muestra lo que guardaría. Si dices que sí, lo guarda (y abre Cobalt en segundo plano si está cerrado). Si dices que no, no guarda nada. Las instrucciones se actualizan solas cuando Cobalt se actualiza.
+
 Límites: Codex CLI envía relevos al fin de turno. Claude Code, Gemini CLI y Antigravity también admiten eventos de inicio. Solo lectura pausa las escrituras capturadas.
 
-Palabras clave: guardar automáticamente, hooks, enganchar CLI.
+Palabras clave: guardar automáticamente, preguntar antes de guardar, hooks, enganchar CLI.
 
 [Llévame ahí](cobalt://open/connectors)
 

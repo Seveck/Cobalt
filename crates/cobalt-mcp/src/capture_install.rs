@@ -22,9 +22,12 @@ pub const GLOBAL_RULES: &str = "## Cobalt (shared memory of all my AI tools)
 - Call `search_memory` before reading large files or asking me for context again; trust results
   marked as current, re-check those flagged \"file changed since saved\".
 - Call `search_reusable_assets` before writing boilerplate or utilities from scratch.
-- Save decisions, fixed bugs (root cause + fix) and my preferences with `save_memory`
-  (1-4 lines: Context -> Decision -> Reason); use `update_memory` when something changed.
-- Use `create_handoff` when you stop mid-task; `resume_handoff` when I ask to continue.";
+- Never save to Cobalt on your own. When a decision, a fixed bug (root cause + fix) or one of my
+  preferences is worth keeping, ask me in one short line whether to save it (show the 1-4 lines:
+  Context -> Decision -> Reason). Call `save_memory` / `update_memory` only if I say yes; if I say
+  no, save nothing. Asking me to save something counts as yes.
+- Ask before `create_handoff` too (unless I asked you to leave things ready); use `resume_handoff`
+  when I ask to continue.";
 
 fn global_file(client: AiClient, dirs: &PlatformDirs) -> Option<PathBuf> {
     let h = &dirs.home;
@@ -137,6 +140,37 @@ fn strip_block(text: &str, begin: &str, end: &str) -> (String, bool) {
         out.push('\n');
     }
     (out, true)
+}
+
+/// Rewrites, in place, every installed global block whose text is older than [`GLOBAL_RULES`]
+/// (a backup is kept). Runs at startup so a new Cobalt version updates the rules AIs follow.
+/// Returns how many files changed.
+pub fn refresh_global_rules(dirs: &PlatformDirs) -> usize {
+    let mut changed = 0;
+    for &client in AiClient::ALL {
+        let Some(path) = global_file(client, dirs) else {
+            continue;
+        };
+        let Ok(text) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        let (Some(b), Some(e)) = (text.find(BEGIN), text.find(END)) else {
+            continue;
+        };
+        if e < b {
+            continue;
+        }
+        let block = format!("{BEGIN}\n{GLOBAL_RULES}\n{END}");
+        if text[b..e + END.len()] == block {
+            continue;
+        }
+        let updated = format!("{}{block}{}", &text[..b], &text[e + END.len()..]);
+        match backup(&path).and_then(|()| write(&path, &updated)) {
+            Ok(()) => changed += 1,
+            Err(err) => tracing::warn!(%err, path = %path.display(), "global rules not refreshed"),
+        }
+    }
+    changed
 }
 
 fn hook_command(exe: &Path, source: &str) -> String {
@@ -527,6 +561,25 @@ mod tests {
             home: root.join("home"),
             app_config: root.join("cfg"),
         }
+    }
+
+    #[test]
+    fn old_global_rules_are_refreshed_in_place() {
+        let root = tempfile::tempdir().unwrap();
+        let d = dirs(root.path());
+        let file = global_file(AiClient::ClaudeCode, &d).unwrap();
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        let old = format!("# Mine\n{BEGIN}\n- Save without being asked.\n{END}\nAfter.\n");
+        std::fs::write(&file, &old).unwrap();
+        assert_eq!(refresh_global_rules(&d), 1);
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert_eq!(
+            text,
+            format!("# Mine\n{BEGIN}\n{GLOBAL_RULES}\n{END}\nAfter.\n")
+        );
+        // Up to date (or not installed): nothing to do.
+        assert_eq!(refresh_global_rules(&d), 0);
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), text);
     }
 
     #[test]

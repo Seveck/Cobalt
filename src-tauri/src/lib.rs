@@ -270,6 +270,12 @@ pub fn run() {
             spawn_snapshot_retention(handle.clone());
             spawn_database_watcher(handle.clone());
             spawn_background_start_sync(handle.clone());
+            if let Ok(dirs) = cobalt_mcp::connectors::PlatformDirs::detect() {
+                let refreshed = cobalt_mcp::capture_install::refresh_global_rules(&dirs);
+                if refreshed > 0 {
+                    tracing::info!(refreshed, "global AI rules updated");
+                }
+            }
             if headless {
                 spawn_idle_exit(handle.clone());
             }
