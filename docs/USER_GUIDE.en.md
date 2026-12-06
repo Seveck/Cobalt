@@ -1118,9 +1118,9 @@ Keywords: keyboard, shortcut, open chat.
 
 This setting protects your memories while you and your AI assistants look them up.
 
-Where: Settings → General → Read-Only Mode or 3D Brain → Writable / Read-only.
+Where: Settings → General → Read-Only Mode.
 
-1. Turn on Read-Only Mode. Look for the Read-only indicator.
+1. Turn on Read-Only Mode. While it is on, the Read-only notice shows in the top bar.
 2. To change permissions for one AI, use its Access setting under Connectors.
 3. Turn off Read-Only Mode when you want to edit or import again.
 

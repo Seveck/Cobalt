@@ -1118,9 +1118,9 @@ Palabras clave: teclado, shortcut, abrir chat.
 
 El modo global protege tus memorias mientras tú y tus IAs las consultan.
 
-Dónde: Ajustes → General → Modo Solo Lectura o Cerebro 3D → Escritura / Solo lectura.
+Dónde: Ajustes → General → Modo Solo Lectura.
 
-1. Activa Modo Solo Lectura. Comprueba el indicador Solo lectura.
+1. Activa Modo Solo Lectura. Mientras esté activo, verás el aviso Solo lectura en la barra superior.
 2. Para una sola IA, cambia su Acceso en Conectores.
 3. Desactiva el modo global cuando quieras volver a editar o importar.
 

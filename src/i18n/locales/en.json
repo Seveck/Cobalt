@@ -183,8 +183,6 @@
     "webglFallbackTitle": "WebGL unavailable",
     "webglFallbackDesc": "Could not initialize the 3D canvas in this environment.",
     "legendTitle": "Legend",
-    "writable": "Writable",
-    "toggleReadOnlyHint": "Toggle global Read-Only lock for AI & UI writes",
     "daemonOnline": "Daemon · {{clients}} AI",
     "daemonOffline": "Daemon offline",
     "daemonTooltip": "Local Cobalt daemon ({{clients}} connected AI clients)",

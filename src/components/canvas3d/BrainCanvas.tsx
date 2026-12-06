@@ -31,7 +31,6 @@ import {
   RotateCcw,
   SearchCode,
   Share2,
-  Shield,
   Sparkles,
   Upload,
   X,
@@ -238,13 +237,11 @@ export function BrainCanvas() {
     return null;
   }, [appInfo?.data_dir, installedThemes, manifest.id]);
 
-  const { hardwareTier, readOnly, savingSettings, daemonStatus, setReadOnly } = useSettingsStore(
+  const { hardwareTier, readOnly, daemonStatus } = useSettingsStore(
     useShallow((s) => ({
       hardwareTier: s.settings.hardware_tier,
       readOnly: s.settings.read_only,
-      savingSettings: s.saving,
       daemonStatus: s.daemonStatus,
-      setReadOnly: s.setReadOnly,
     })),
   );
   const hardwareProfile = useHardwareStore((s) => s.profile);
@@ -713,22 +710,6 @@ export function BrainCanvas() {
             <span className="rounded-[2px] border border-cobalt-rule bg-cobalt-wash px-2 py-1 font-mono text-[10px] font-medium text-cobalt-ink">
               {t(fpsBadgeKey)}
             </span>
-
-            {/* Interactive Read-Only indicator synced with cobalt://read-only-changed */}
-            <button
-              type="button"
-              disabled={savingSettings}
-              onClick={() => void setReadOnly(!readOnly)}
-              title={t("brain.toggleReadOnlyHint")}
-              className={`pointer-events-auto inline-flex items-center gap-1.5 rounded-[2px] border px-2 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.08em] transition-colors ${
-                readOnly
-                  ? "border-ochre bg-ochre-wash text-ochre"
-                  : "border-rule-strong bg-surface/95 text-bone-subtle hover:border-ochre-rule hover:text-bone"
-              }`}
-            >
-              <Shield size={11} aria-hidden />
-              <span>{readOnly ? t("shell.readOnly") : t("brain.writable")}</span>
-            </button>
 
             {daemonStatus && (
               <span
