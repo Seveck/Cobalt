@@ -1,4 +1,4 @@
-import { memo, useEffect, type CSSProperties } from "react";
+import { memo, useEffect, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Activity, AlertTriangle, ChevronDown, ChevronUp, Crosshair, Search, X } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
@@ -33,6 +33,10 @@ function extractMemoryHeadline(preview: string): string {
   return preview.trim();
 }
 
+/** How long the card stays after the latest activity. */
+const AUTO_HIDE_MS = 5_000;
+const FADE_OUT_MS = 300;
+
 export const SynapticHud = memo(function SynapticHud() {
   const { t, i18n } = useTranslation();
   const prefersReducedMotion = usePrefersReducedMotion();
@@ -66,6 +70,28 @@ export const SynapticHud = memo(function SynapticHud() {
       selectedNodeId: s.selectedNodeId,
     })),
   );
+
+  // The card hides itself AUTO_HIDE_MS after the latest activity (eased fade), unless the user is
+  // reading it: pointer over the card or the history open.
+  const [hovered, setHovered] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    setLeaving(false);
+    if (!hudVisible || hudExpanded || hovered) return;
+    let fade: number | undefined;
+    const hide = window.setTimeout(() => {
+      if (prefersReducedMotion) {
+        dismissHud();
+        return;
+      }
+      setLeaving(true);
+      fade = window.setTimeout(dismissHud, FADE_OUT_MS);
+    }, AUTO_HIDE_MS);
+    return () => {
+      window.clearTimeout(hide);
+      window.clearTimeout(fade);
+    };
+  }, [activityEpoch, hudVisible, hudExpanded, hovered, prefersReducedMotion, dismissHud]);
 
   useEffect(() => {
     if (!hudExpanded) return;
@@ -125,9 +151,14 @@ export const SynapticHud = memo(function SynapticHud() {
     <div
       key={activityEpoch}
       style={cardGlowVars}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
       className={`${
-        prefersReducedMotion ? "" : "cobalt-synaptic-card-enter"
-      } pointer-events-auto w-[26rem] max-w-[min(92vw,28rem)] overflow-hidden rounded-[2px] border border-rule-strong bg-surface/98 shadow-[0_14px_36px_rgba(0,0,0,0.78)]`}
+        // The enter animation pins opacity (fill "both"): drop it so the fade-out can run.
+        prefersReducedMotion || leaving ? "" : "cobalt-synaptic-card-enter"
+      } ${
+        leaving ? "translate-y-1 opacity-0" : "translate-y-0 opacity-100"
+      } transition-[opacity,translate] duration-300 ease-out pointer-events-auto w-[26rem] max-w-[min(92vw,28rem)] overflow-hidden rounded-[2px] border border-rule-strong bg-surface/98 shadow-[0_14px_36px_rgba(0,0,0,0.78)]`}
       role="status"
       aria-live="polite"
     >
