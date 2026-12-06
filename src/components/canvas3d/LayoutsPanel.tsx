@@ -8,15 +8,23 @@ import {
   ChevronLeft,
   ChevronRight,
   Compass,
+  FileUp,
   Layers,
   LayoutGrid,
   Orbit,
+  Pencil,
+  Plus,
   Sparkles,
   Trash2,
   type LucideIcon,
 } from "lucide-react";
-import { useCustomGraphStore, useUiStore } from "@/stores";
+import { backendCall } from "@/lib/backend";
+import { pickSinglePath } from "@/lib/dialogs";
+import { toDisplayError } from "@/lib/friendlyError";
+import { useCustomGraphStore, useGraphEditorStore, useUiStore } from "@/stores";
 import type { ClusterSizeMetric, LayoutType } from "@/types/contracts";
+import { GraphEditor } from "./custom/GraphEditor";
+import { defaultSpec } from "./custom/specEdit";
 import { BUILTIN_LAYOUT_TYPES } from "./layouts";
 
 interface LayoutsPanelProps {
@@ -66,6 +74,26 @@ export const LayoutsPanel = memo(function LayoutsPanel({
     })),
   );
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
+  const editorOpen = useGraphEditorStore((s) => s.draft !== null);
+  const startEditor = useGraphEditorStore((s) => s.start);
+  const closeEditor = useGraphEditorStore((s) => s.close);
+
+  const handleImport = async () => {
+    setImportError(null);
+    const path = await pickSinglePath({
+      filters: [{ name: "Cobalt graph", extensions: ["cobalt-graph"] }],
+    });
+    if (!path) return;
+    try {
+      const graph = await backendCall("import_saved_graph", { path });
+      await loadSaved();
+      void show(graph.spec, false, graph.created_by);
+    } catch (err) {
+      setImportError(toDisplayError(err, t, "import_saved_graph").message);
+    }
+  };
+
   useEffect(() => {
     if (!savedLoaded) void loadSaved();
   }, [loadSaved, savedLoaded]);
@@ -153,6 +181,7 @@ export const LayoutsPanel = memo(function LayoutsPanel({
               onClick={() => {
                 // Picking a built-in layout leaves any custom graph (nodes travel back).
                 if (activeGraph) close();
+                closeEditor();
                 onSelectLayout(layout);
               }}
               aria-pressed={active}
@@ -215,6 +244,38 @@ export const LayoutsPanel = memo(function LayoutsPanel({
           );
         })}
 
+        {/* Graph editor (graph spec v2 phase 3): create or edit a graph without the chat */}
+        {!collapsed &&
+          (editorOpen ? (
+            <GraphEditor />
+          ) : (
+            <div className="mt-3 border-t border-rule pt-3">
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => startEditor(defaultSpec(t("customGraph.editor.newTitle")), null)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-[2px] border border-cobalt-rule bg-cobalt-wash px-2 py-1.5 font-mono text-[11px] text-cobalt-ink transition-colors hover:bg-surface-2 focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none"
+                >
+                  <Plus size={12} aria-hidden />
+                  {t("customGraph.editor.create")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleImport()}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-[2px] border border-rule px-2 py-1.5 font-mono text-[11px] text-bone-muted transition-colors hover:border-rule-strong hover:text-bone focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none"
+                >
+                  <FileUp size={12} aria-hidden />
+                  {t("customGraph.editor.import")}
+                </button>
+              </div>
+              {importError && (
+                <p role="alert" className="mt-1.5 text-[11px] leading-relaxed text-cinnabar">
+                  {importError}
+                </p>
+              )}
+            </div>
+          ))}
+
         {/* "Mis gráficos": graphs the user asked an AI to create (v1.25.0) */}
         {saved.length > 0 && (
           <div className={collapsed ? "mt-2 border-t border-rule pt-2" : "mt-3 border-t border-rule pt-3"}>
@@ -236,7 +297,7 @@ export const LayoutsPanel = memo(function LayoutsPanel({
                       aria-label={collapsed ? g.spec.title : undefined}
                       title={g.spec.description ?? g.spec.title}
                       className={`flex w-full rounded-[2px] border transition-colors focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none ${
-                        collapsed ? "h-9 items-center justify-center" : "items-start gap-2.5 px-2.5 py-2 pr-8 text-left"
+                        collapsed ? "h-9 items-center justify-center" : "items-start gap-2.5 px-2.5 py-2 pr-14 text-left"
                       } ${
                         isActive
                           ? "border-cobalt-rule/70 border-l-2 border-l-cobalt bg-cobalt-wash text-bone"
@@ -257,6 +318,17 @@ export const LayoutsPanel = memo(function LayoutsPanel({
                         </span>
                       )}
                     </button>
+                    {!collapsed && !askingDelete && (
+                      <button
+                        type="button"
+                        onClick={() => startEditor(g.spec, g.spec.id)}
+                        aria-label={t("customGraph.editor.edit")}
+                        title={t("customGraph.editor.edit")}
+                        className="absolute right-8 top-2 inline-flex h-6 items-center justify-center rounded-[2px] px-1 text-bone-subtle opacity-0 transition-opacity hover:text-cobalt-ink focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none group-hover/graph:opacity-100"
+                      >
+                        <Pencil size={12} aria-hidden />
+                      </button>
+                    )}
                     {!collapsed && (
                       <button
                         type="button"

@@ -2156,7 +2156,99 @@
     "createdBy": "Created by {{client}}",
     "delete": "Delete graph",
     "confirmDelete": "Press again to delete it",
-    "confirmDeleteShort": "Delete?"
+    "confirmDeleteShort": "Delete?",
+    "editor": {
+      "title": "Graph editor",
+      "create": "Create graph",
+      "import": "Import",
+      "edit": "Edit graph",
+      "newTitle": "My graph",
+      "undo": "Undo (Ctrl+Z)",
+      "redo": "Redo (Ctrl+Y)",
+      "closeEditor": "Close the editor",
+      "shape": "Shape",
+      "chatOnlyShape": "This shape is adjusted from the chat. You can change everything else here.",
+      "rows": "Rows",
+      "columns": "Columns",
+      "swapAxes": "Swap axes",
+      "timeUnit": "Time scale",
+      "lanes": "Lanes",
+      "ringsBy": "Rings by",
+      "ringCount": "Rings",
+      "groupBy": "Group by",
+      "dates": "Dates",
+      "customDates": "Custom dates (from the chat)",
+      "view": "View",
+      "projects": "Projects",
+      "allProjects": "All projects",
+      "colorBy": "Color",
+      "sizeBy": "Size",
+      "counts": "Show counts",
+      "links": "Link similar notes",
+      "name": "Name",
+      "namePlaceholder": "E.g. This week's topics",
+      "titleRequired": "Give it a name to save it.",
+      "save": "Save in My graphs",
+      "saveChanges": "Save changes",
+      "saved": "Saved",
+      "kinds": {
+        "constellations": "Constellations",
+        "grid": "Table",
+        "timeline": "Timeline",
+        "rings": "Rings",
+        "orbits": "Solar system",
+        "tree": "Folder tree"
+      },
+      "dims": {
+        "project": "Project",
+        "cluster": "Topic",
+        "category": "Note type",
+        "source_type": "File type",
+        "client": "Source AI",
+        "folder": "Folder",
+        "day": "Day",
+        "weekday": "Weekday",
+        "week": "Week",
+        "month": "Month",
+        "year": "Year"
+      },
+      "units": {
+        "day": "Days",
+        "week": "Weeks",
+        "month": "Months"
+      },
+      "metrics": {
+        "age": "Age",
+        "usage": "Usage",
+        "relevance": "Relevance",
+        "tokens": "Tokens"
+      },
+      "size": {
+        "fixed": "Same for all",
+        "usage": "Usage",
+        "tokens": "Tokens",
+        "recency": "Recent ones bigger",
+        "relevance": "Relevance"
+      },
+      "color": {
+        "theme": "From the theme",
+        "project": "Project",
+        "category": "Note type",
+        "source_type": "File type",
+        "client": "Source AI",
+        "age": "Age"
+      },
+      "ranges": {
+        "all": "All",
+        "today": "Today",
+        "this_week": "This week",
+        "last_7_days": "Last 7 days",
+        "this_month": "This month",
+        "last_30_days": "Last 30 days",
+        "last_90_days": "Last 90 days",
+        "this_year": "This year"
+      }
+    }
   },
   "help": {
     "title": "Help",

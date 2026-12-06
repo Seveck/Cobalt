@@ -911,6 +911,23 @@ impl GraphSpec {
 pub(crate) mod tests {
     use super::*;
 
+    /// Every spec the UI graph editor can produce passes validation. The specs come from
+    /// `src/components/canvas3d/custom/specEdit.selfcheck.ts <dump.json>`; without
+    /// `COBALT_SPEC_CHECK` this test has nothing to check.
+    #[test]
+    fn editor_specs_are_valid() {
+        let Some(path) = std::env::var_os("COBALT_SPEC_CHECK") else {
+            return;
+        };
+        let specs: Vec<GraphSpec> =
+            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        assert!(!specs.is_empty());
+        for spec in specs {
+            let json = serde_json::to_string(&spec).unwrap();
+            spec.validate().unwrap_or_else(|e| panic!("{e}: {json}"));
+        }
+    }
+
     #[test]
     fn range_presets_match_the_contract_names() {
         for (name, preset) in [

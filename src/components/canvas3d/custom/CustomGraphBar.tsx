@@ -4,13 +4,13 @@
  * view. Saved graphs can also be exported.
  */
 import { useTranslation } from "react-i18next";
-import { ChartScatter, Download, Loader2, X } from "lucide-react";
+import { ChartScatter, Download, Loader2, Pencil, X } from "lucide-react";
 import { ErrorAlert } from "@/components/ui";
 import { toDisplayError } from "@/lib/friendlyError";
 import { backendCall } from "@/lib/backend";
 import { pickSavePath } from "@/lib/dialogs";
 import { formatCount } from "@/lib/format";
-import type { ActiveCustomGraph } from "@/stores";
+import { useGraphEditorStore, useUiStore, type ActiveCustomGraph } from "@/stores";
 
 export interface CustomGraphBarProps {
   graph: ActiveCustomGraph | null;
@@ -31,6 +31,16 @@ export function CustomGraphBar({
 }: CustomGraphBarProps) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? i18n.language;
+  const editing = useGraphEditorStore((s) => s.draft !== null);
+  const startEditor = useGraphEditorStore((s) => s.start);
+
+  const handleEdit = () => {
+    if (!graph) return;
+    // The editor lives in the layouts panel: open the panel if it is collapsed.
+    const ui = useUiStore.getState();
+    if (ui.layoutsPanelCollapsed) ui.toggleLayoutsPanel();
+    startEditor(graph.spec, graph.temporary ? null : graph.spec.id);
+  };
 
   const handleExport = async () => {
     if (!graph || graph.temporary) return;
@@ -89,6 +99,16 @@ export function CustomGraphBar({
           </div>
           {graph && (
             <div className="flex shrink-0 items-center gap-1.5">
+              {!editing && (
+                <button
+                  type="button"
+                  onClick={handleEdit}
+                  className="inline-flex items-center gap-1.5 rounded-[2px] border border-rule px-2.5 py-1 font-mono text-[11px] text-bone-muted transition-colors hover:border-rule-strong hover:text-bone focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none"
+                >
+                  <Pencil size={12} aria-hidden />
+                  <span>{t("customGraph.editor.edit")}</span>
+                </button>
+              )}
               {!graph.temporary && (
                 <button
                   type="button"
