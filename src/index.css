@@ -77,6 +77,20 @@
     background-color: var(--color-void);
     color: var(--color-bone);
     font-size: var(--cobalt-font-scale, 100%);
+    /* A desktop app: dragging over the interface never selects it like a web page. Text the user
+       may want to copy (fields, memory content, chat, code, the guide) stays selectable. */
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  input,
+  textarea,
+  [contenteditable]:not([contenteditable="false"]),
+  pre,
+  code,
+  .whitespace-pre-wrap,
+  .cobalt-selectable {
+    -webkit-user-select: text;
+    user-select: text;
   }
 
   html,
