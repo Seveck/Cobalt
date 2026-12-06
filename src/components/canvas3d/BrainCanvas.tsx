@@ -205,6 +205,15 @@ export function BrainCanvas() {
   const prefersReducedMotion = usePrefersReducedMotion();
   const sceneVisible = useSceneVisibility(containerRef);
   const vectorMap = useVectorMap(activeLayout === "vector_space", graph);
+  // While the first PCA of a session is loading, keep showing the previous layout: laying out the
+  // raw positions first looked like a detour through "galaxy" before the real vector space.
+  const vectorPending =
+    activeLayout === "vector_space" &&
+    vectorMap.layoutDataKey === "raw" &&
+    (vectorMap.state.status === "loading" || vectorMap.state.status === "idle");
+  const shownLayoutRef = useRef(activeLayout);
+  if (!vectorPending) shownLayoutRef.current = activeLayout;
+  const sceneLayout = vectorPending ? shownLayoutRef.current : activeLayout;
 
   const { appInfo, setActiveNav, openToolsTab, openUnsortedView } = useUiStore(
     useShallow((s) => ({
@@ -869,19 +878,25 @@ export function BrainCanvas() {
         </div>
 
         {/* Non-blocking theme shader / custom mesh warnings (THEME_SPEC §6.2) */}
-        <div className="pointer-events-auto absolute top-14 right-3 z-25 max-w-md">
+        <div
+          style={{ top: indicatorSafeInsets.top }}
+          className="pointer-events-auto absolute right-3 z-25 max-w-md transition-[top] duration-300 ease-out"
+        >
           <ThemeWarningsBanner />
         </div>
 
         {/* Vector space: what the PCA keeps of the real embeddings (v1.32.0) */}
         {activeLayout === "vector_space" && graph && graph.nodes.length > 0 && (
-          <VectorSpaceLegend state={vectorMap.state} />
+          <VectorSpaceLegend state={vectorMap.state} top={indicatorSafeInsets.top} />
         )}
 
         {/* Project / Folder Legend Overlay (when project_islands layout is active) */}
         {activeLayout === "project_islands" &&
           projectContainers.length > 0 && (
-            <div className="pointer-events-none absolute top-16 left-3 z-10 hidden max-w-xs flex-wrap gap-1.5 rounded-[2px] border border-rule bg-surface/90 p-2 font-mono text-[10px] sm:flex">
+            <div
+              style={{ top: indicatorSafeInsets.top }}
+              className="pointer-events-none absolute left-3 z-10 hidden max-w-xs flex-wrap gap-1.5 rounded-[2px] border border-rule bg-surface/90 p-2 font-mono text-[10px] transition-[top] duration-300 ease-out sm:flex"
+            >
               {projectContainers.map((c) => {
                 const proj = c.projectId ? projectById.get(c.projectId) : null;
                 const displayLabel = c.projectId === null ? t("brain.globalScope") : c.label;
@@ -946,7 +961,8 @@ export function BrainCanvas() {
                   graph={vectorMap.graph ?? graph}
                   manifest={manifest}
                   themeBasePath={themeBasePath}
-                  activeLayout={activeLayout}
+                  activeLayout={sceneLayout}
+                  layoutDataKey={vectorMap.layoutDataKey}
                   clusterSizeMetric={clusterSizeMetric}
                   showConnections={showConnections}
                   autoRotatePaused={autoRotatePaused}

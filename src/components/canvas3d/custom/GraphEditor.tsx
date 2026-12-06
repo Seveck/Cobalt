@@ -37,6 +37,8 @@ import {
 /** Wait this long after the last change before resolving the draft (dragging through a menu). */
 const APPLY_DELAY_MS = 280;
 const ALL_PROJECTS = "__all__";
+/** Selects fill their column and cut long labels (the panel is narrow). */
+const FULL_WIDTH = "w-full min-w-0";
 
 function isTextTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -45,8 +47,8 @@ function isTextTarget(target: EventTarget | null): boolean {
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className="block">
-      <span className="mb-1 block font-mono text-[10px] uppercase tracking-[0.12em] text-bone-subtle">
+    <label className="block min-w-0">
+      <span className="mb-1 block truncate font-mono text-[10px] uppercase tracking-[0.12em] text-bone-subtle">
         {label}
       </span>
       {children}
@@ -230,6 +232,7 @@ export function GraphEditor() {
         {editable ? (
           <Select
             size="sm"
+            className={FULL_WIDTH}
             value={a.kind as (typeof EDITABLE_KINDS)[number]}
             options={opts.kinds}
             onChange={(kind) => edit((s) => withKind(s, kind))}
@@ -247,6 +250,7 @@ export function GraphEditor() {
           <Field label={t("customGraph.editor.rows")}>
             <Select
               size="sm"
+              className={FULL_WIDTH}
               value={a.rows ?? "project"}
               options={opts.dims}
               onChange={(v) => edit((s) => withArrangeField(s, "rows", v))}
@@ -256,6 +260,7 @@ export function GraphEditor() {
           <Field label={t("customGraph.editor.columns")}>
             <Select
               size="sm"
+              className={FULL_WIDTH}
               value={a.columns ?? "weekday"}
               options={opts.dims}
               onChange={(v) => edit((s) => withArrangeField(s, "columns", v))}
@@ -279,6 +284,7 @@ export function GraphEditor() {
           <Field label={t("customGraph.editor.timeUnit")}>
             <Select
               size="sm"
+              className={FULL_WIDTH}
               value={a.by}
               options={opts.units}
               onChange={(v) => edit((s) => withArrangeField(s, "by", v))}
@@ -288,6 +294,7 @@ export function GraphEditor() {
           <Field label={t("customGraph.editor.lanes")}>
             <Select
               size="sm"
+              className={FULL_WIDTH}
               value={(a.lanes ?? "project") as (typeof GROUP_DIMENSIONS)[number]}
               options={opts.groups}
               onChange={(v) => edit((s) => withArrangeField(s, "lanes", v))}
@@ -302,6 +309,7 @@ export function GraphEditor() {
           <Field label={t("customGraph.editor.ringsBy")}>
             <Select
               size="sm"
+              className={FULL_WIDTH}
               value={a.by}
               options={opts.metrics}
               onChange={(v) => edit((s) => withArrangeField(s, "by", v))}
@@ -311,6 +319,7 @@ export function GraphEditor() {
           <Field label={t("customGraph.editor.ringCount")}>
             <Select
               size="sm"
+              className={FULL_WIDTH}
               value={String(a.rings)}
               options={opts.rings}
               onChange={(v) => edit((s) => withArrangeField(s, "rings", Number(v)))}
@@ -324,6 +333,7 @@ export function GraphEditor() {
         <Field label={t("customGraph.editor.groupBy")}>
           <Select
             size="sm"
+            className={FULL_WIDTH}
             value={
               ((a.kind === "orbits" ? a.by : a.group_by) ??
                 "project") as (typeof GROUP_DIMENSIONS)[number]
@@ -344,6 +354,7 @@ export function GraphEditor() {
           ) : (
             <Select
               size="sm"
+              className={FULL_WIDTH}
               value={range}
               options={opts.ranges}
               onChange={(v) => edit((s) => withRange(s, v))}
@@ -380,6 +391,7 @@ export function GraphEditor() {
       <Field label={t("customGraph.editor.projects")}>
         <Select
           size="sm"
+          className={FULL_WIDTH}
           value={selectedProject}
           options={projectOptions}
           onChange={(v) => edit((s) => withProjects(s, v === ALL_PROJECTS ? [] : [v]))}
@@ -391,6 +403,7 @@ export function GraphEditor() {
         <Field label={t("customGraph.editor.colorBy")}>
           <Select
             size="sm"
+            className={FULL_WIDTH}
             value={draft.color?.by ?? "theme"}
             options={opts.colors}
             onChange={(by) => edit((s) => ({ ...s, color: { by } }))}
@@ -400,6 +413,7 @@ export function GraphEditor() {
         <Field label={t("customGraph.editor.sizeBy")}>
           <Select
             size="sm"
+            className={FULL_WIDTH}
             value={draft.size?.by ?? "fixed"}
             options={opts.sizes}
             onChange={(by) => edit((s) => ({ ...s, size: { by } }))}
