@@ -83,12 +83,17 @@ export function useVectorMap(active: boolean, graph: GraphData | null): VectorMa
 
   const vectorGraph = useMemo(() => {
     if (!active || !graph || !positions || positions.size === 0) return graph;
+    // Only notes with a vector exist in a vector database: old versions, archived and encrypted
+    // notes have none, and keeping their galaxy positions drew a faint second galaxy.
+    const nodes: GraphData["nodes"] = [];
+    for (const node of graph.nodes) {
+      const position = positions.get(node.id);
+      if (position) nodes.push({ ...node, position });
+    }
     return {
       ...graph,
-      nodes: graph.nodes.map((node) => {
-        const position = positions.get(node.id);
-        return position ? { ...node, position } : node;
-      }),
+      nodes,
+      edges: graph.edges.filter((e) => positions.has(e.source_id) && positions.has(e.target_id)),
     };
   }, [active, graph, positions]);
 
