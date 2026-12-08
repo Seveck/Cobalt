@@ -166,7 +166,7 @@ pub fn input_schema(name: &str) -> Value {
                 "category": { "type": "string", "enum": ["preference","decision","code","doc","note","ocr"] },
                 "project": { "type": "string", "description": "Project name or path; omit to auto-detect; 'global' only for facts true everywhere." },
                 "original_file_path": { "type": "string", "description": "Absolute path of the file it describes." },
-                "confidence": { "type": "number", "minimum": 0, "maximum": 1, "default": 1.0 },
+                "confidence": { "type": "number", "minimum": 0, "maximum": 1, "description": "1 = verified; lower if inferred or unsure." },
                 "is_reusable": { "type": "boolean", "default": false, "description": "Reusable code/config worth copying elsewhere." },
                 "reusable_snippet": { "type": "string", "description": "Short interface/signature fallback." }
             },
@@ -1727,7 +1727,8 @@ mod schema_budget {
         );
         assert!(
             // Optional tools (v1.25.0 adds create_graph) only cost tokens when enabled.
-            all.len() <= 8_100,
+            // 8_200 since save_memory explains `confidence` (AIs now rate how sure they are).
+            all.len() <= 8_200,
             "all tool schemas grew to {} chars",
             all.len()
         );

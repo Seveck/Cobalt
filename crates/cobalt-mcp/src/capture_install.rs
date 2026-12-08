@@ -24,8 +24,10 @@ pub const GLOBAL_RULES: &str = "## Cobalt (shared memory of all my AI tools)
 - Call `search_reusable_assets` before writing boilerplate or utilities from scratch.
 - Never save to Cobalt on your own. When a decision, a fixed bug (root cause + fix) or one of my
   preferences is worth keeping, ask me in one short line whether to save it (show the 1-4 lines:
-  Context -> Decision -> Reason). Call `save_memory` / `update_memory` only if I say yes; if I say
-  no, save nothing. Asking me to save something counts as yes.
+  Context -> Decision -> Reason, and how sure you are). Call `save_memory` / `update_memory` only
+  if I say yes; if I say no, save nothing. Asking me to save something counts as yes.
+- Set `confidence` to how sure you are: 1 only if verified (you saw it in code, docs or a test
+  result, or I said it); 0.6-0.8 if inferred or not yet tested; 0.3-0.5 for an educated guess.
 - Ask before `create_handoff` too (unless I asked you to leave things ready); use `resume_handoff`
   when I ask to continue.";
 

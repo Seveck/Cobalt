@@ -86,9 +86,15 @@ pub fn search_memory(o: &SearchMemoryOutput) -> String {
         } else {
             ""
         };
+        // Only a doubt is worth tokens: 1.0 (verified, the default) prints nothing.
+        let unsure = if m.confidence < 0.995 {
+            format!(" ⚠ unverified (confidence {:.1})", m.confidence)
+        } else {
+            String::new()
+        };
         let _ = writeln!(
             s,
-            "{} {:<10} {}{}{}{}{} conf={:.2} [id:{}]",
+            "{} {:<10} {}{}{}{}{}{} [id:{}]",
             m.similarity
                 .map_or_else(|| "text".to_owned(), |v| format!("{v:.2}")),
             m.category.as_str(),
@@ -100,8 +106,8 @@ pub fn search_memory(o: &SearchMemoryOutput) -> String {
             file,
             stale,
             injected,
+            unsure,
             via,
-            m.confidence,
             short_id(&m.id)
         );
     }
@@ -320,5 +326,41 @@ mod tests {
         assert_eq!(span(Some(one)), ":L7");
         assert_eq!(span(Some(pages)), " p.3-4");
         assert_eq!(span(None), "");
+    }
+
+    #[test]
+    fn only_unverified_results_carry_their_confidence() {
+        let mem = |id: u128, confidence: f64| cobalt_core::mcp::CompactMemory {
+            id: uuid::Uuid::from_u128(id),
+            content: format!("fact {id}"),
+            category: cobalt_core::enums::MemoryCategory::Decision,
+            source_type: cobalt_core::enums::SourceType::Rs,
+            confidence,
+            similarity: Some(0.8),
+            project: None,
+            is_core_pin: false,
+            is_reusable: false,
+            file_path: None,
+            file_changed: false,
+            updated_at: cobalt_core::ids::now(),
+            excerpt: false,
+            already_sent: false,
+            suspicious: false,
+            related_to: None,
+            outranked_by: None,
+            location: None,
+        };
+        let out = cobalt_core::mcp::SearchMemoryOutput {
+            project: None,
+            core_rules: vec![],
+            results: vec![mem(1, 1.0), mem(2, 0.6)],
+            savings: Default::default(),
+            hint: None,
+        };
+        let text = super::search_memory(&out);
+        let verified = text.lines().find(|l| l.contains("fact 1")).unwrap();
+        let unsure = text.lines().find(|l| l.contains("fact 2")).unwrap();
+        assert!(!verified.contains("confidence"), "{verified}");
+        assert!(unsure.contains("⚠ unverified (confidence 0.6)"), "{unsure}");
     }
 }

@@ -68,11 +68,13 @@ Dónde: Mapa → clic en una memoria → Detalles de la memoria.
 1. Lee Contenido y IAs que usan esta memoria.
 2. Pulsa Editar, corrige el texto e indica el Motivo de la versión si quieres.
 3. Pulsa Guardar versión. Consulta Historial de Versiones.
-4. En Gobernanza, ajusta Categoría, Confianza o Ley Nuclear.
+4. En Gobernanza, ajusta Categoría, Certeza o Ley Nuclear.
+
+La certeza indica qué tan segura estaba la IA de lo que guardó: 100 % si lo comprobó (lo vio en el código, en la documentación o se lo dijiste tú), menos si lo dedujo o aún no lo probó. Tus IAs la indican al guardar y te la dicen cuando te preguntan si guardar algo. Al pasar el cursor por una memoria, la certeza solo aparece, en color de aviso, si es menor del 100 %. Las memorias menos seguras bajan un poco en las búsquedas, y tus IAs las ven marcadas como no verificadas.
 
 Límites: Solo lectura bloquea la edición. Una Ley Nuclear debe dejar de estar fijada antes de archivarla.
 
-Palabras clave: modificar nota, corregir texto, historial.
+Palabras clave: modificar nota, corregir texto, historial, certeza, confianza, no verificado.
 
 ### Revisar el archivo original de una memoria
 
