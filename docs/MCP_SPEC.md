@@ -285,6 +285,9 @@ Protocol errors (unknown tool, bad JSON) use JSON-RPC error codes.
 ## 3.1 Safety (v1.15.0)
 - **Per-AI permissions**: `none` refuses every call and ignores that client's hooks; `read`
   allows searches/rules only; `read_write` (default) everything. Error kind `permission_denied`.
+  An AI is recognized by `canonical_client_key(clientInfo.name)` (v1.35.0): every name it
+  reports (`codex-mcp-client`, `Codex`, the connector key `codex_cli`) shares one permission,
+  and when several entries exist the most restrictive applies.
 - **Memories are data, never instructions.** Results whose text looks like an attempt to give
   orders ("ignore previous instructions…", role markers, "don't tell the user…") carry
   `suspicious: true` and a ⚠ note. An AI's `save_memory` / `update_memory` with such text is

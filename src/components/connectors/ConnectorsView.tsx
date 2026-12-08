@@ -18,7 +18,7 @@ import { toDisplayError, type DisplayError } from "@/lib/friendlyError";
 import { staggerStyle } from "@/lib/motion";
 import {
   isInternalClient,
-  normalizeClientKey,
+  canonicalAiKey,
   resolveClientPermission,
 } from "@/lib/savings";
 import { useSettingsStore } from "@/stores";
@@ -132,13 +132,13 @@ export function ConnectorsView() {
   // Clients seen in telemetry or already configured in permissions that are outside AI_CLIENTS
   const extraClients = useMemo<Array<{ key: string; label: string; stats: ClientStats | null }>>(
     () => {
-      const connectorNorms = new Set<string>(AI_CLIENTS.map((c) => normalizeClientKey(c)));
+      const connectorNorms = new Set<string>(AI_CLIENTS.map((c) => canonicalAiKey(c)));
       const seenNorms = new Set<string>(connectorNorms);
       const result: Array<{ key: string; label: string; stats: ClientStats | null }> = [];
 
       for (const client of telemetryClients) {
         if (isInternalClient(client.client_name)) continue;
-        const norm = normalizeClientKey(client.client_name);
+        const norm = canonicalAiKey(client.client_name);
         if (seenNorms.has(norm)) continue;
         seenNorms.add(norm);
         result.push({
@@ -150,7 +150,7 @@ export function ConnectorsView() {
 
       for (const key of Object.keys(settings.mcp.client_permissions ?? {})) {
         if (isInternalClient(key)) continue;
-        const norm = normalizeClientKey(key);
+        const norm = canonicalAiKey(key);
         if (seenNorms.has(norm)) continue;
         seenNorms.add(norm);
         result.push({
@@ -171,10 +171,11 @@ export function ConnectorsView() {
       setError(null);
       try {
         const currentPerms = { ...(settings.mcp.client_permissions ?? {}) };
-        const targetNorm = normalizeClientKey(clientKey);
-        // Remove stale alias keys that normalize to the same client before writing the canonical key.
+        const targetNorm = canonicalAiKey(clientKey);
+        // One entry per AI: drop every other name of the same AI (they would also count, and the
+        // daemon applies the most restrictive one), then write this one.
         for (const existingKey of Object.keys(currentPerms)) {
-          if (existingKey !== clientKey && normalizeClientKey(existingKey) === targetNorm) {
+          if (existingKey !== clientKey && canonicalAiKey(existingKey) === targetNorm) {
             delete currentPerms[existingKey];
           }
         }

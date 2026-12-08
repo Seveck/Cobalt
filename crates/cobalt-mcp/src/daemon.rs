@@ -175,14 +175,12 @@ impl Daemon {
     // ------------------------------------------------------------------ permissions
 
     /// What the user allows this AI client to do (contract v1.15.0); default read + write.
+    /// Every name the same AI reports shares its permission (contract v1.35.0).
     pub fn permission(&self, client: &str) -> cobalt_core::config::ClientPermission {
-        self.config
-            .get()
-            .mcp
-            .client_permissions
-            .get(client)
-            .copied()
-            .unwrap_or_default()
+        cobalt_core::config::resolve_client_permission(
+            &self.config.get().mcp.client_permissions,
+            client,
+        )
     }
 
     // ------------------------------------------------------------------ themes
