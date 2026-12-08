@@ -1448,8 +1448,8 @@
       "description": "Find memories that repeat or contradict each other."
     },
     "timeTravel": {
-      "label": "Go back in time",
-      "description": "See your memory as it was on another date."
+      "label": "Restore points",
+      "description": "Save a copy of your memory and go back to it if something goes wrong."
     },
     "rag": {
       "label": "See how search works",
