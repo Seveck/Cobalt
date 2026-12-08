@@ -255,7 +255,7 @@ Where: Activity → Call log → Savings & Activity.
 
 1. Choose All time, Session, 7 days, or 30 days.
 2. Check Compression ratio, Ranking by AI client, Reads vs Reusable Assets, or Most valuable memories.
-3. For estimated time and money saved, go to Settings → Savings.
+3. For estimated time and money saved, go to Settings → Advanced options → Savings.
 
 Limits: Cobalt counts up to 2,000 tokens per file and counts each file once every 30 minutes per AI. Saving a memory counts as zero.
 
@@ -699,6 +699,8 @@ Keywords: community, empty catalog, online themes.
 
 ## Settings
 
+The settings you change most are at the top: General, Appearance, Automatic capture, Assistant and About. At the bottom, Advanced options groups Savings, Hardware profile & engine, Text in images (OCR), Detected hardware and Uninstall Cobalt; click to unfold them. Cobalt remembers whether you left them open.
+
 ### Decide whether AIs can open Cobalt in the background
 
 When an AI (Claude Code, Codex…) needs your memory and Cobalt is closed, it can open it without a window; you only see the tray icon. That is why Cobalt can come back after you close it.
@@ -765,7 +767,7 @@ Keywords: stop watching, pause everything, startup context.
 
 OCR reads text in images and scanned documents on your device.
 
-Where: Settings → Text in images (OCR).
+Where: Settings → Advanced options → Text in images (OCR).
 
 1. Click Install next to PaddleOCR or ocrs.
 2. Click Use this to select it and check for the In use label.
@@ -782,7 +784,7 @@ Keywords: read a photo, screenshot text, scanned PDF.
 
 Cobalt uses the tokens you saved to estimate time and money savings. You can adjust the estimates for the AIs you use.
 
-Where: Settings → Savings.
+Where: Settings → Advanced options → Savings.
 
 1. Set Global price (USD / 1M tokens) and Reference speed (tokens / second).
 2. If you want, set Price per AI (optional).
@@ -798,7 +800,7 @@ Keywords: money saved, dollars, cost by model.
 
 The profile adjusts Cobalt to suit your device. The search model helps find text with a similar meaning.
 
-Where: Settings → Hardware profile & engine.
+Where: Settings → Advanced options → Hardware profile & engine.
 
 1. Choose Eco, Balanced, or Ultra. Check the engine, model, and download size.
 2. Click Save preferences or Install & Apply Engine.
@@ -832,7 +834,7 @@ Keywords: set up chat, connect Ollama, OpenRouter.
 
 Removes everything Cobalt installed on your computer: connections to your AIs, global instructions, session and git hooks, autostart, launcher and, if you want, your data.
 
-Where: Settings → Uninstall Cobalt.
+Where: Settings → Advanced options → Uninstall Cobalt.
 
 1. Click Uninstall Cobalt… and review the list of what will be removed.
 2. Choose what to do with your memories: save a copy and then delete everything (recommended), delete everything, or keep your data on this computer.
@@ -1229,7 +1231,7 @@ Yes. It gives you steps and a Take me there button. You can also open Help.
 - **Can I delete all memories from one source with one button?** Not yet. Deleting by source is planned.
 - **Can I see which AI read a memory?** Yes. Check **AI tools using this memory** in the Node Inspector.
 - **Can I replay an AI search on the map?** Yes. Use **Replay in 3D** in **Request History**.
-- **Can I see how much money I saved?** Yes, as an estimate. Set your prices in **Settings → Savings**.
+- **Can I see how much money I saved?** Yes, as an estimate. Set your prices in **Settings → Advanced options → Savings**.
 - **Can I see which model my external AI used in Activity?** Activity only shows the name of the AI app.
 - **Can I connect several AI assistants to the same memory?** Yes. Turn on the supported assistants in **Connectors**.
 - **Can I let an AI read my memories without changing them?** Yes. Choose **Read only** under its **Access** setting.
@@ -1262,4 +1264,4 @@ Yes. It gives you steps and a Take me there button. You can also open Help.
 - **Can I use Cobalt on a phone or sync it across my devices?** Not yet. A mobile app and encrypted sync are long-term plans.
 - **Can I share a live brain with my team?** Not yet. Shared brains are a long-term plan.
 - **Can I get signed automatic updates?** Not yet. It's planned.
-- **Can I uninstall Cobalt, its connections, and all its data from Settings?** Yes. Use **Settings → Uninstall Cobalt**; you can save a copy of your memories first.
+- **Can I uninstall Cobalt, its connections, and all its data from Settings?** Yes. Use **Settings → Advanced options → Uninstall Cobalt**; you can save a copy of your memories first.

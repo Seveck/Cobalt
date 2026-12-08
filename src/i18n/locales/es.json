@@ -477,6 +477,10 @@
     "possibleToast_other": "Guardado, pero podría contradecir {{count}} memorias existentes:"
   },
   "settings": {
+    "advanced": {
+      "title": "Opciones avanzadas",
+      "description": "Ahorro estimado, motor de búsqueda, texto en imágenes (OCR), hardware y desinstalar."
+    },
     "title": "Ajustes",
     "subtitle": "Configura idioma, perfil de hardware, motor vectorial y modelo de embeddings.",
     "generalTitle": "General",
@@ -1024,7 +1028,7 @@
     },
     "avoidedVsInjected": "{{avoided}} evitados · {{injected}} enviados",
     "conservativeSavingsNote": "Cálculo conservador: cada archivo cuenta como máximo 2.000 tokens y una vez cada 30 min por IA; guardar no cuenta como ahorro.",
-    "adjustPricingLink": "Ajustar precios en Ajustes → Ahorro",
+    "adjustPricingLink": "Ajustar precios en Ajustes → Opciones avanzadas → Ahorro",
     "sessionHint": "Tokens ahorrados desde que abriste Cobalt.",
     "injectedShare": "Solo se envió el {{pct}}% del tamaño completo",
     "readsVsReuseTitle": "Lecturas vs Reúso",

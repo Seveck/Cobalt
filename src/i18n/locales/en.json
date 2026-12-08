@@ -477,6 +477,10 @@
     "possibleToast_other": "Saved, but it may contradict {{count}} existing memories:"
   },
   "settings": {
+    "advanced": {
+      "title": "Advanced options",
+      "description": "Savings estimate, search engine, text in images (OCR), hardware and uninstall."
+    },
     "title": "Settings",
     "subtitle": "Configure language, hardware profile, vector engine and embedding model.",
     "generalTitle": "General",
@@ -1024,7 +1028,7 @@
     },
     "avoidedVsInjected": "{{avoided}} avoided · {{injected}} sent",
     "conservativeSavingsNote": "Conservative estimate: each file counts up to 2,000 tokens and at most once every 30 min per AI; saving does not count as savings.",
-    "adjustPricingLink": "Adjust prices in Settings → Savings",
+    "adjustPricingLink": "Adjust prices in Settings → Advanced options → Savings",
     "sessionHint": "Tokens saved since Cobalt started.",
     "injectedShare": "Only {{pct}}% of full file size sent",
     "readsVsReuseTitle": "Reads vs Reusable Assets",

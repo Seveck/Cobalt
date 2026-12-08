@@ -773,7 +773,7 @@ export function AssistantSettingsSection({ onSaved }: AssistantSettingsSectionPr
         <div>
           <h2 className="flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-bone-subtle">
             <Bot size={13} className="text-cobalt-ink" aria-hidden />
-            07 — {t("assistant.settings.title")}
+            04 — {t("assistant.settings.title")}
           </h2>
           <p className="mt-1 text-xs text-bone-muted">{t("assistant.settings.subtitle")}</p>
         </div>
