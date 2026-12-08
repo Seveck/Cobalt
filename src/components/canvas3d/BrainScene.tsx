@@ -20,7 +20,7 @@ import { formatCount } from "@/lib/format";
 import { GENERAL_FOLDER_COLOR, resolveProjectColor } from "@/lib/projects";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import {
-  hasActiveVisualFilters,
+  visualFilteringApplies,
   matchesVisualFilters,
   useFiltersStore,
   useMemoryStore,
@@ -1959,7 +1959,8 @@ export const BrainScene = memo(function BrainScene({
   // 4. Visible node set & Volumetric InstancedMesh (balanced/ultra, ≤ 5,000 visible)
   // ---------------------------------------------------------------------------
   // Skip allocating a 19k-entry Set when no visual filter is active (`null` means all visible).
-  const filtersActive = hasActiveVisualFilters(filters, searchQuery, filterNodeIdSet);
+  // Old versions are hidden by default, so the map filters even without user filters.
+  const filtersActive = visualFilteringApplies(filters, searchQuery, filterNodeIdSet);
   const visibleNodeIds = useMemo<ReadonlySet<Uuid> | null>(() => {
     // A custom graph shows exactly its own nodes (the dock filters do not apply to it).
     if (customLayout) return new Set(customLayout.positions.keys());

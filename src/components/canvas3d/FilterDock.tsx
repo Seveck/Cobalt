@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
 import {
@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { formatCount } from "@/lib/format";
+import { Toggle } from "@/components/ui";
 import {
   countActiveMemoriesByFolder,
   GENERAL_FOLDER_COLOR,
@@ -27,7 +28,9 @@ import {
 } from "@/lib/projects";
 import {
   hasActiveVisualFilters,
+  hidesOldVersion,
   matchesVisualFilters,
+  visualFilteringApplies,
   useFiltersStore,
   useUiStore,
 } from "@/stores";
@@ -47,6 +50,7 @@ interface FilterDockProps {
 }
 
 export const FilterDock = memo(function FilterDock({ nodes, projects }: FilterDockProps) {
+  const oldVersionsLabelId = useId();
   const { t, i18n } = useTranslation();
   const currentLanguage = i18n.resolvedLanguage ?? i18n.language;
   const containerRef = useRef<HTMLDivElement>(null);
@@ -82,6 +86,7 @@ export const FilterDock = memo(function FilterDock({ nodes, projects }: FilterDo
     toggleCategory,
     toggleStatus,
     setOnlyReusable,
+    setShowOldVersions,
     setSolo,
     setSearchQuery,
     clearFilterNodeIds,
@@ -96,6 +101,7 @@ export const FilterDock = memo(function FilterDock({ nodes, projects }: FilterDo
       toggleCategory: s.toggleCategory,
       toggleStatus: s.toggleStatus,
       setOnlyReusable: s.setOnlyReusable,
+      setShowOldVersions: s.setShowOldVersions,
       setSolo: s.setSolo,
       setSearchQuery: s.setSearchQuery,
       clearFilterNodeIds: s.clearFilterNodeIds,
@@ -118,11 +124,16 @@ export const FilterDock = memo(function FilterDock({ nodes, projects }: FilterDo
     const categoryCounts = new Map<MemoryCategory, number>();
     const statusCounts = new Map<MemoryStatus, number>();
     let reusableCount = 0;
+    // Memories the map draws before any user filter (old versions hidden by default).
+    let shownCount = 0;
 
     for (const node of nodes) {
+      // Status chips count every version, so you can see how many old ones exist.
+      statusCounts.set(node.status, (statusCounts.get(node.status) ?? 0) + 1);
+      if (hidesOldVersion(node, filters)) continue;
+      shownCount += 1;
       sourceTypeCounts.set(node.source_type, (sourceTypeCounts.get(node.source_type) ?? 0) + 1);
       categoryCounts.set(node.category, (categoryCounts.get(node.category) ?? 0) + 1);
-      statusCounts.set(node.status, (statusCounts.get(node.status) ?? 0) + 1);
       if (node.is_reusable) reusableCount += 1;
     }
 
@@ -134,13 +145,15 @@ export const FilterDock = memo(function FilterDock({ nodes, projects }: FilterDo
       categoryCounts,
       statusCounts,
       reusableCount,
+      shownCount,
     };
-  }, [nodes]);
+  }, [filters, nodes]);
 
   const hasActiveFilters = hasActiveVisualFilters(filters, searchQuery, filterNodeIdSet);
 
+  const filteringApplies = visualFilteringApplies(filters, searchQuery, filterNodeIdSet);
   const visibleCount = useMemo(() => {
-    if (!hasActiveFilters) return nodes.length;
+    if (!filteringApplies) return nodes.length;
     let count = 0;
     for (let i = 0; i < nodes.length; i += 1) {
       const node = nodes[i];
@@ -149,7 +162,7 @@ export const FilterDock = memo(function FilterDock({ nodes, projects }: FilterDo
       }
     }
     return count;
-  }, [activeFilterNodeIdSet, filters, hasActiveFilters, nodes, searchQuery]);
+  }, [activeFilterNodeIdSet, filteringApplies, filters, nodes, searchQuery]);
 
   const stats = useMemo(
     () => ({ ...baseCounts, visibleCount }),
@@ -507,6 +520,18 @@ export const FilterDock = memo(function FilterDock({ nodes, projects }: FilterDo
               </div>
             </div>
 
+            {/* Old versions: hidden by default, their text lives in each memory's history */}
+            <div className="flex items-center gap-3 pl-[6.375rem]">
+              <Toggle
+                checked={filters.showOldVersions}
+                onChange={setShowOldVersions}
+                ariaLabelledBy={oldVersionsLabelId}
+              />
+              <span id={oldVersionsLabelId} className="text-[11px] text-bone-muted">
+                {t("filterDock.showOldVersions")}
+              </span>
+            </div>
+
             {/* All source_type chips with live counts */}
             {stats.sortedSourceTypes.length > 0 && (
               <div className="flex flex-wrap items-start gap-1.5">
@@ -698,7 +723,7 @@ export const FilterDock = memo(function FilterDock({ nodes, projects }: FilterDo
         <span className="ml-auto font-mono text-[10px] tabular-nums text-bone-subtle">
           {t("filterDock.visibleCount", {
             visible: stats.visibleCount,
-            total: nodes.length,
+            total: stats.shownCount,
           })}
         </span>
 

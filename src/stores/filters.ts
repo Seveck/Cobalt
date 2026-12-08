@@ -15,6 +15,7 @@ function createInitialFilters(): VisualFilters {
     categories: [],
     statuses: [],
     onlyReusable: false,
+    showOldVersions: false,
     solo: null,
   };
 }
@@ -64,6 +65,30 @@ export function hasActiveVisualFilters(
   );
 }
 
+/**
+ * Replaced and archived versions stay off the map (their text lives on in the current
+ * memory's version history) unless the user asks for them: the "old versions" switch or a
+ * status chip for that state.
+ */
+export function hidesOldVersion(node: GraphNode, filters: VisualFilters): boolean {
+  if (node.status === "active" || filters.showOldVersions) return false;
+  if (filters.statuses.includes(node.status)) return false;
+  return !(filters.solo?.dimension === "status" && filters.solo.value === node.status);
+}
+
+/**
+ * Whether the renderer must test each node: user filters, or old versions to hide. Unlike
+ * `hasActiveVisualFilters`, hiding old versions is the default and does not light the
+ * "filters on" state of the dock.
+ */
+export function visualFilteringApplies(
+  filters: VisualFilters,
+  searchQuery: string,
+  filterNodeIds?: readonly Uuid[] | ReadonlySet<Uuid>,
+): boolean {
+  return !filters.showOldVersions || hasActiveVisualFilters(filters, searchQuery, filterNodeIds);
+}
+
 /** Pure filter predicate used by the 3D renderer (scales non-matching instances to 0). */
 export function matchesVisualFilters(
   node: GraphNode,
@@ -71,6 +96,7 @@ export function matchesVisualFilters(
   searchQuery: string,
   filterNodeIds?: readonly Uuid[] | ReadonlySet<Uuid>,
 ): boolean {
+  if (hidesOldVersion(node, filters)) return false;
   if (filterNodeIds) {
     if ("has" in filterNodeIds) {
       if (filterNodeIds.size > 0 && !filterNodeIds.has(node.id)) return false;
@@ -129,6 +155,7 @@ export interface FiltersState {
   toggleCategory: (category: MemoryCategory) => void;
   toggleStatus: (status: MemoryStatus) => void;
   setOnlyReusable: (onlyReusable: boolean) => void;
+  setShowOldVersions: (showOldVersions: boolean) => void;
   setSolo: (solo: VisualFilters["solo"]) => void;
   setSearchQuery: (query: string) => void;
   setFilterNodeIds: (ids: readonly Uuid[], label?: string | null) => void;
@@ -183,6 +210,8 @@ export const useFiltersStore = create<FiltersState>((set) => ({
 
   setOnlyReusable: (onlyReusable) =>
     set((state) => ({ filters: { ...state.filters, onlyReusable } })),
+  setShowOldVersions: (showOldVersions) =>
+    set((state) => ({ filters: { ...state.filters, showOldVersions } })),
 
   setSolo: (solo) => set((state) => ({ filters: { ...state.filters, solo } })),
   setSearchQuery: (searchQuery) => set({ searchQuery }),
@@ -229,11 +258,12 @@ export const useFiltersStore = create<FiltersState>((set) => ({
       };
     }),
   resetFilters: () =>
-    set({
-      filters: createInitialFilters(),
+    set((state) => ({
+      // A display preference, not a filter: "Clear filters" keeps it.
+      filters: { ...createInitialFilters(), showOldVersions: state.filters.showOldVersions },
       searchQuery: "",
       filterNodeIds: EMPTY_FILTER_NODE_IDS,
       filterNodeIdSet: EMPTY_FILTER_NODE_ID_SET,
       filterNodeLabel: null,
-    }),
+    })),
 }));
