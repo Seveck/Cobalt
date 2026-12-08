@@ -140,14 +140,17 @@ export const CanvasTooltipOverlay = memo(function CanvasTooltipOverlay({
   containerRef,
   tooltipElRef,
 }: CanvasTooltipOverlayProps) {
-  const { hoveredNodeId, nodeById } = useMemoryStore(
+  const { hoveredNodeId, selectedNodeId, nodeById } = useMemoryStore(
     useShallow((s) => ({
       hoveredNodeId: s.hoveredNodeId,
+      selectedNodeId: s.selectedNodeId,
       nodeById: s.nodeById,
     })),
   );
 
-  if (!hoveredNodeId) return null;
+  // The open memory already shows in Memory details: no hover card for it (it also sat
+  // half under the panel, placed for the map's width before the panel opened).
+  if (!hoveredNodeId || hoveredNodeId === selectedNodeId) return null;
   const node = nodeById.get(hoveredNodeId);
   if (!node) return null;
 

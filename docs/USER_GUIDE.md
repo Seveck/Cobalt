@@ -1,19 +1,19 @@
 # Guía de usuario de Cobalt
 
-Cobalt guarda notas, decisiones y fragmentos de archivos en tu equipo. Cada elemento guardado es una memoria y aparece como un punto en el Cerebro 3D.
+Cobalt guarda notas, decisiones y fragmentos de archivos en tu equipo. Cada elemento guardado es una memoria y aparece como un punto en el Mapa.
 
 En el primer inicio, revisa el tamaño de descarga y elige Aceptar e Instalar o Personalizar. Tu nombre es opcional. Puedes empezar con una nota rápida, un archivo o una IA conectada.
 
-## Cerebro 3D
+## Mapa
 
 ### Explorar las memorias y mover la cámara
 
 El mapa muestra tus memorias como puntos y permite acercarte a las que quieras leer.
 
-Dónde: Cerebro 3D.
+Dónde: Mapa.
 
 1. Arrastra para girar y usa la rueda para acercarte.
-2. Pasa el cursor sobre un punto o haz clic para abrir el Inspector de Nodo.
+2. Pasa el cursor sobre un punto o haz clic para abrir el Detalles de la memoria.
 3. Usa Pausar giro, Reanudar giro o Restablecer cámara. En Islas, usa Centrar vista.
 4. Pulsa Mostrar conexiones para ver relaciones.
 
@@ -29,7 +29,7 @@ Palabras clave: girar, zoom, mover cámara.
 
 Una disposición cambia cómo se colocan los puntos en el espacio.
 
-Dónde: Cerebro 3D → Disposiciones 3D.
+Dónde: Mapa → Disposiciones 3D.
 
 1. Pulsa Expandir panel de disposiciones si hace falta.
 2. Elige Galaxia, Cerebro, Red Neuronal, Islas o Espacio vectorial.
@@ -47,7 +47,7 @@ Palabras clave: diseño del mapa, galaxia, espacio vectorial, base vectorial.
 
 Los filtros reducen lo que ves en el mapa para que puedas concentrarte en una parte.
 
-Dónde: Cerebro 3D → Filtros.
+Dónde: Mapa → Filtros.
 
 1. Escribe en Filtrar vista previa… o abre Filtros.
 2. Elige Carpetas, Categorías, Estado, Tipos o Solo Reutilizables.
@@ -55,7 +55,7 @@ Dónde: Cerebro 3D → Filtros.
 
 Límites: Los filtros solo cambian lo visible. Sobre un punto, Shift+clic cambia la selección múltiple.
 
-Palabras clave: buscar puntos, solo una carpeta, ocultar nodos.
+Palabras clave: buscar puntos, solo una carpeta, ocultar memorias.
 
 [Llévame ahí](cobalt://open/brain)
 
@@ -63,9 +63,9 @@ Palabras clave: buscar puntos, solo una carpeta, ocultar nodos.
 
 El inspector muestra el texto, su procedencia, su historial y qué IAs lo han usado.
 
-Dónde: Cerebro 3D → clic en una memoria → Inspector de Nodo.
+Dónde: Mapa → clic en una memoria → Detalles de la memoria.
 
-1. Lee Contenido y Agentes que usan este nodo.
+1. Lee Contenido y IAs que usan esta memoria.
 2. Pulsa Editar, corrige el texto e indica el Motivo de la versión si quieres.
 3. Pulsa Guardar versión. Consulta Historial de Versiones.
 4. En Gobernanza, ajusta Categoría, Confianza o Ley Nuclear.
@@ -78,7 +78,7 @@ Palabras clave: modificar nota, corregir texto, historial.
 
 El inspector muestra de qué archivo proviene un fragmento y, cuando se conoce, su página o líneas.
 
-Dónde: Cerebro 3D → Inspector de Nodo → Archivo de origen.
+Dónde: Mapa → Detalles de la memoria → Archivo de origen.
 
 1. Lee la ruta y la página o líneas disponibles.
 2. Usa Copiar ruta o Re-enlazar archivo si se movió.
@@ -92,7 +92,7 @@ Palabras clave: fuente, documento original, página.
 
 Puedes ocultar una memoria de las búsquedas o borrarla definitivamente.
 
-Dónde: Cerebro 3D → clic en una memoria → Inspector de Nodo.
+Dónde: Mapa → clic en una memoria → Detalles de la memoria.
 
 1. Revisa quién la usa y pulsa Archivar.
 2. Para recuperarla, encuéntrala con Estado y pulsa Restaurar memoria.
@@ -107,7 +107,7 @@ Palabras clave: ocultar nota, desarchivar, recuperar memoria.
 
 Limpiar Cerebro encuentra memorias parecidas o afirmaciones que podrían contradecirse.
 
-Dónde: Cerebro 3D → Más herramientas → Limpiar duplicados.
+Dónde: Mapa → Más herramientas → Limpiar duplicados.
 
 1. En Duplicados, usa Elegir principal y luego Fusionar … en principal.
 2. En Contradicciones, elige Quedarme con A o Quedarme con B para archivar la otra. Si las dos sirven, pulsa Ambas son correctas.
@@ -121,7 +121,7 @@ Palabras clave: limpiar cerebro, repetir, fusionar notas.
 
 Muestra qué guardó cada IA o herramienta y permite borrarlo todo de una vez, por ejemplo datos de prueba o una IA que ya no usas.
 
-Dónde: Cerebro 3D → Más herramientas → Limpiar duplicados → Por origen.
+Dónde: Mapa → Más herramientas → Limpiar duplicados → Por origen.
 
 1. Mira la lista: cada origen muestra cuántas memorias y documentos guardó, y su fecha más reciente.
 2. Pulsa Borrar todo en el origen que quieras quitar.
@@ -137,7 +137,7 @@ Palabras clave: borrar por origen, datos de prueba, borrar lo de una IA, limpiar
 
 El Depurador RAG muestra qué memorias encuentra Cobalt y cómo las ordena.
 
-Dónde: Cerebro 3D → Más herramientas → Ver cómo busca.
+Dónde: Mapa → Más herramientas → Ver cómo busca.
 
 1. Escribe una pregunta y elige el Ámbito.
 2. Activa Incluir archivados o Expandir grafo (1 salto) si los necesitas.
@@ -151,7 +151,7 @@ Palabras clave: buscar todas las notas, búsqueda de prueba, por qué aparece.
 
 Un punto de control guarda un estado anterior del cerebro que puedes restaurar.
 
-Dónde: Cerebro 3D → Más herramientas → Puntos de restauración.
+Dónde: Mapa → Más herramientas → Puntos de restauración.
 
 1. Escribe una etiqueta y pulsa Crear snapshot.
 2. Desliza el selector hasta el punto y revisa su fecha.
@@ -167,7 +167,7 @@ Palabras clave: viaje en el tiempo, deshacer borrado de carpeta, snapshot.
 
 Una rama permite probar cambios en una versión separada de tus memorias.
 
-Dónde: Cerebro 3D → Más herramientas → Ramas de prueba. El selector de rama aparece arriba a la izquierda, y se queda visible mientras tengas más de una rama.
+Dónde: Mapa → Más herramientas → Ramas de prueba. El selector de rama aparece arriba a la izquierda, y se queda visible mientras tengas más de una rama.
 
 1. Escribe un nombre en el selector y pulsa Crear.
 2. Elige una rama. Activa indica cuál se usa.
@@ -181,7 +181,7 @@ Palabras clave: rama de prueba, separar cambios, versión de trabajo.
 
 El mapa ilumina las memorias que usan tus IAs y muestra actividad reciente.
 
-Dónde: Cerebro 3D → Alternar historial reciente cuando hay actividad.
+Dónde: Mapa → Alternar historial reciente cuando hay actividad.
 
 1. Observa los puntos iluminados cuando una IA consulta Cobalt.
 2. Pulsa un elemento de Memorias consultadas o el aviso de puntos fuera de vista.
@@ -204,7 +204,7 @@ La Biblioteca reutilizable reúne notas, plantillas y archivos que te sirven en 
 Dónde: Biblioteca → Añadir un archivo a tu Biblioteca reutilizable.
 
 1. Elige el Proyecto de origen si quieres y pulsa Añadir archivo. También puedes soltarlo aquí.
-2. Para una memoria previa, activa Marcar Reutilizable en Inspector de Nodo → Gobernanza.
+2. Para una memoria previa, activa Marcar Reutilizable en Detalles de la memoria → Gobernanza.
 3. Opcionalmente, escribe un Fragmento reutilizable y pulsa Guardar fragmento.
 
 Límites: La búsqueda específica por las IAs requiere Buscar código reutilizable en Conectores.
@@ -913,7 +913,7 @@ Palabras clave: agregar carpeta, organizar apuntes, proyecto sin código.
 
 El selector cambia la carpeta donde Cobalt organiza las memorias.
 
-Dónde: Cerebro 3D → Inspector de Nodo o Biblioteca → Mover a carpeta….
+Dónde: Mapa → Detalles de la memoria o Biblioteca → Mover a carpeta….
 
 1. Pulsa Mover a carpeta…. Para varios elementos, usa Shift+clic y Mover selección a carpeta….
 2. Elige el destino o usa Nueva carpeta.
@@ -948,9 +948,9 @@ Dónde: barra lateral Carpetas → Opciones de la carpeta → Eliminar carpeta�
 1. Pulsa Eliminar carpeta….
 2. Elige Mover su contenido a… o Eliminar también su contenido.
 3. Escribe el nombre exacto si se solicita y confirma.
-4. Para recuperar el estado, busca el punto en Cerebro 3D → Más herramientas → Puntos de restauración.
+4. Para recuperar el estado, busca el punto en Mapa → Más herramientas → Puntos de restauración.
 
-Límites: Conserva los originales. Si una IA vuelve a trabajar en la ruta, la carpeta vinculada puede reaparecer. Una carpeta grande (miles de nodos) puede tardar un rato: si pasan 5 segundos, el diálogo avisa que sigue trabajando; no cierres Cobalt.
+Límites: Conserva los originales. Si una IA vuelve a trabajar en la ruta, la carpeta vinculada puede reaparecer. Una carpeta grande (miles de memorias) puede tardar un rato: si pasan 5 segundos, el diálogo avisa que sigue trabajando; no cierres Cobalt.
 
 Palabras clave: borrar carpeta, conservar notas, quitar proyecto, tarda mucho, carpeta grande.
 
@@ -977,7 +977,7 @@ Palabras clave: aprobar memoria, propuesta pendiente, detectar decisiones.
 
 El chat de Cobalt puede mostrar una vista temporal para ilustrar una respuesta sobre tus memorias.
 
-Dónde: Asistente → Chat y Cerebro 3D → Gráfico de respuesta.
+Dónde: Asistente → Chat y Mapa → Gráfico de respuesta.
 
 1. Pide una vista, como «Muéstrame las notas de esta semana por carpeta y día, en 2D».
 2. Lee los grupos y pulsa un punto para inspeccionarlo.
@@ -991,14 +991,14 @@ Palabras clave: visualizar respuesta, tabla temporal, ordenar por fecha.
 
 Un gráfico guardado recuerda cómo quieres ver tus memorias y vuelve a reunirlas cada vez que lo abres.
 
-Dónde: Cerebro 3D → Disposiciones 3D → Mis gráficos.
+Dónde: Mapa → Disposiciones 3D → Mis gráficos.
 
 1. Pide al chat el gráfico y dile explícitamente que lo guarde («guárdalo en Mis gráficos»). Si no lo dices, el chat solo te lo muestra. Si usas una IA externa, activa Crear gráficos y vuelve a conectarla.
 2. Indica el tema, las fechas y cómo agrupar. Puedes pedir tablas, líneas de tiempo, focos, anillos, árboles, comparaciones, pares, formas, un sistema solar (cada proyecto es un planeta que orbita un sol), constelaciones, o cualquier otra imagen que imagines (una ciudad con un edificio por carpeta, un árbol, un mapa…): la IA la compone con formas llenas de tus memorias.
 3. Abre el gráfico en Mis gráficos. Pulsa Exportar para compartirlo.
 4. Usa Eliminar gráfico y confirma en ¿Eliminar?.
 
-Límites: Exporta la configuración sin las memorias. Las fechas relativas se recalculan. Excluye cifradas. Dibuja todos los nodos (hasta 20.000); en bloques muy llenos los puntos se hacen más finos para que quepan. Para importar un archivo `.cobalt-graph`, usa Importar en Disposiciones 3D.
+Límites: Exporta la configuración sin las memorias. Las fechas relativas se recalculan. Excluye cifradas. Dibuja todas las memorias (hasta 20.000); en bloques muy llenos los puntos se hacen más finos para que quepan. Para importar un archivo `.cobalt-graph`, usa Importar en Disposiciones 3D.
 
 Palabras clave: mis gráficos, guardar vista, gráfico por día.
 
@@ -1006,7 +1006,7 @@ Palabras clave: mis gráficos, guardar vista, gráfico por día.
 
 El editor de gráficos te deja armar una vista a mano y ver cada cambio al instante: los puntos viajan suavemente a su nuevo lugar.
 
-Dónde: Cerebro 3D → Disposiciones 3D → Crear gráfico. Para cambiar uno existente, pulsa el lápiz junto a un gráfico de Mis gráficos o Editar gráfico en la barra del gráfico abierto (también sirve con los gráficos que te mostró el chat).
+Dónde: Mapa → Disposiciones 3D → Crear gráfico. Para cambiar uno existente, pulsa el lápiz junto a un gráfico de Mis gráficos o Editar gráfico en la barra del gráfico abierto (también sirve con los gráficos que te mostró el chat).
 
 1. Elige la Forma: Constelaciones, Tabla, Línea de tiempo, Anillos, Sistema solar o Árbol de carpetas.
 2. Ajusta cómo agrupar (por proyecto, tema, tipo de nota, carpeta, IA de origen o fecha). En Tabla eliges Filas y Columnas; pulsa Intercambiar ejes para girarla.
@@ -1036,7 +1036,7 @@ Palabras clave: temas, clústeres, agrupar por significado, notas parecidas.
 
 Si mueves la cámara sin querer mientras ves un gráfico de la IA, puedes recuperar su encuadre.
 
-Dónde: Cerebro 3D → botón de reiniciar cámara (arriba a la derecha).
+Dónde: Mapa → botón de reiniciar cámara (arriba a la derecha).
 
 1. Pulsa el botón de reiniciar cámara.
 2. La cámara vuelve al encuadre original de ese gráfico, no al del cerebro.
@@ -1054,7 +1054,7 @@ Esta misma guía, para leerla tú. Tiene un buscador y botones Llévame ahí que
 
 Dónde: botón ? de la cabecera.
 
-El menú lateral tiene cinco entradas: Cerebro 3D, Biblioteca, Actividad (Resumen y Registro de llamadas), Conectores y Ajustes (General, Datos y herramientas, y Temas). Las que agrupan varias pantallas muestran pestañas arriba.
+El menú lateral tiene cinco entradas: Mapa, Biblioteca, Actividad (Resumen y Registro de llamadas), Conectores y Ajustes (General, Datos y herramientas, y Temas). Las que agrupan varias pantallas muestran pestañas arriba.
 
 1. Abre Ayuda en la barra lateral.
 2. Escribe en Buscar en la ayuda, o elige un tema en Contenido.
@@ -1146,7 +1146,7 @@ Palabras clave: incógnito, congelar cambios, proteger memoria.
 
 La bóveda protege el texto de una memoria para que tus IAs no puedan leerlo.
 
-Dónde: Cerebro 3D → Inspector de Nodo → Contenido.
+Dónde: Mapa → Detalles de la memoria → Contenido.
 
 1. Pulsa Cifrar. Usa Configurar clave de bóveda o Desbloquear bóveda si se solicita.
 2. Usa Revelar texto u Ocultar texto para controlar lo que ves.
@@ -1207,8 +1207,8 @@ Sí. Responde con los pasos y un botón Llévame ahí. También tienes la secci�
 - **¿Mover varias notas a la vez?** Sí. Usa **Shift+clic** y **Mover selección a carpeta…**.
 - **¿Mover solo una página de un PDF a otra carpeta?** Desde **Mover a carpeta…** se mueve el documento completo.
 - **¿Eliminar una carpeta y conservar su contenido?** Sí. Elige **Mover su contenido a…** al eliminarla.
-- **¿Recuperar una carpeta que eliminé?** Sí. Busca su punto de restauración en **Cerebro 3D → Más herramientas → Puntos de restauración**.
-- **¿Importar un PDF o notas de texto?** Sí. Usa **Ajustes → Datos y herramientas → Importador** o arrástralos al **Cerebro 3D**.
+- **¿Recuperar una carpeta que eliminé?** Sí. Busca su punto de restauración en **Mapa → Más herramientas → Puntos de restauración**.
+- **¿Importar un PDF o notas de texto?** Sí. Usa **Ajustes → Datos y herramientas → Importador** o arrástralos al **Mapa**.
 - **¿Leer texto de una foto o de un PDF escaneado?** Sí. Instala OCR y activa **Extraer texto (OCR)** al importar.
 - **¿Importar notas de Obsidian?** Sí. Elige **Carpeta de notas Markdown (.md)**.
 - **¿Importar desde Notion en directo?** Todavía no. Está planificado. Puedes traer una exportación en Markdown.
@@ -1226,10 +1226,10 @@ Sí. Responde con los pasos y un botón Llévame ahí. También tienes la secci�
 - **¿Volver a enlazar un archivo que cambié de sitio?** Sí. Usa **Re-enlazar archivo**.
 - **¿Guardar una plantilla para otros proyectos?** Sí. Usa **Biblioteca → Añadir archivo** o **Marcar Reutilizable** en el inspector.
 - **¿Quitar una plantilla de la Biblioteca sin borrar la nota?** Sí. Pulsa **Retirar**.
-- **¿Fijar una regla para mis IAs?** Sí. Activa **Ley Nuclear** en **Inspector de Nodo → Gobernanza**.
+- **¿Fijar una regla para mis IAs?** Sí. Activa **Ley Nuclear** en **Detalles de la memoria → Gobernanza**.
 - **¿Ocultar una memoria y recuperarla después?** Sí. Usa **Archivar** y luego **Restaurar memoria**.
 - **¿Borrar todas las memorias de un origen con un botón?** Todavía no. **Borrar por origen** está pendiente.
-- **¿Ver qué IA leyó una memoria?** Sí. Abre **Agentes que usan este nodo** en el inspector.
+- **¿Ver qué IA leyó una memoria?** Sí. Abre **IAs que usan esta memoria** en el inspector.
 - **¿Repetir una búsqueda de mi IA en el mapa?** Sí. Usa **Replay en 3D** en **Historial de consultas**.
 - **¿Ver cuánto dinero ahorré?** Sí, como estimación. Configura precios en **Ajustes → Opciones avanzadas → Ahorro**.
 - **¿Ver qué modelo usó mi IA externa en Actividad?** La vista identifica la aplicación, no su modelo.
@@ -1255,7 +1255,7 @@ Sí. Responde con los pasos y un botón Llévame ahí. También tienes la secci�
 - **¿Importar un archivo de gráfico desde el selector?** Todavía no. **Mis gráficos** ofrece abrir, exportar y eliminar gráficos guardados.
 - **¿Compartir un tema con otra persona?** Sí. Pulsa **Exportar** en **Mis temas** y comparte el archivo.
 - **¿Publicar mi tema en el catálogo de la comunidad?** Todavía no. La publicación está planificada.
-- **¿Proteger una nota para que mis IAs no puedan leerla?** Sí. Pulsa **Cifrar** en **Inspector de Nodo → Contenido**.
+- **¿Proteger una nota para que mis IAs no puedan leerla?** Sí. Pulsa **Cifrar** en **Detalles de la memoria → Contenido**.
 - **¿Llevar a otro equipo las notas cifradas y los puntos de control?** Todavía no. Los respaldos portátiles los omiten. El traslado está pendiente.
 - **¿Proteger con contraseña una copia portátil?** Sí. Usa **Ajustes → Datos y herramientas → Respaldo** y escribe una contraseña para el archivo.
 - **¿Poner contraseña a una cápsula?** Todavía no. Usa **Respaldo** si necesitas proteger la copia con contraseña.
