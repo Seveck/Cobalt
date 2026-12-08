@@ -1460,6 +1460,20 @@
       "description": "Try changes on a copy without touching your main memory."
     }
   },
+  "navGroup": {
+    "brain": "3D Brain",
+    "library": "Library",
+    "activity": "Activity",
+    "connectors": "Connectors",
+    "settings": "Settings"
+  },
+  "sectionTabs": {
+    "stats": "Summary",
+    "telemetry": "Call log",
+    "settings": "General",
+    "tools": "Data & tools",
+    "store": "Themes"
+  },
   "ingest": {
     "regionLabel": "Import activity",
     "panelTitle": "Import activity",

@@ -259,7 +259,7 @@ mod tests {
         assert!(blocks(true).len() > 40, "{}", blocks(true).len());
         let english = search("Can I change the app colors?", true);
         assert!(
-            english.iter().any(|(t, _)| t.contains("Theme Store")),
+            english.iter().any(|(t, _)| t.contains("Settings: themes")),
             "{english:?}"
         );
         let top = |q: &str| {
@@ -270,7 +270,7 @@ mod tests {
                 .join("\n---\n")
         };
         let colors = top("¿Cómo cambio los colores de la app?");
-        assert!(colors.contains("Tienda de temas"), "{colors}");
+        assert!(colors.contains("Ajustes: temas"), "{colors}");
         let mobile = top("¿Puedo usar Cobalt en el celular o el móvil?");
         assert!(mobile.contains("Todavía no"), "{mobile}");
         let updates = top("hay una actualización nueva?");

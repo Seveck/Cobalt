@@ -1,8 +1,9 @@
 import { memo, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Bell, Shield, Sparkles } from "lucide-react";
+import { Bell, CircleHelp, Shield, Sparkles } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
+import { navGroupOf } from "@/lib/navGroups";
 import { StatusPill } from "./StatusPill";
 import {
   useAssistantStore,
@@ -28,6 +29,8 @@ export const TopShellBar = memo(function TopShellBar() {
   const prefersReducedMotion = usePrefersReducedMotion();
 
   const activeNav = useUiStore((s) => s.activeNav);
+  const setActiveNav = useUiStore((s) => s.setActiveNav);
+  const activeGroup = navGroupOf(activeNav);
   const readOnly = useSettingsStore((s) => s.settings.read_only);
 
   const { proposalsOpen, pendingCount, toggleProposalsPanel } = useProposalsStore(
@@ -92,7 +95,7 @@ export const TopShellBar = memo(function TopShellBar() {
     <header className="relative z-30 flex h-10 shrink-0 items-center justify-between gap-3 border-b border-rule bg-surface/95 px-4">
       <div className="flex min-w-0 items-center gap-2.5">
         <span className="truncate font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-bone-muted">
-          {t(`nav.${activeNav}`)}
+          {activeGroup ? t(`navGroup.${activeGroup.key}`) : t("nav.help")}
         </span>
         <StatusPill />
         {readOnly && (
@@ -104,6 +107,20 @@ export const TopShellBar = memo(function TopShellBar() {
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setActiveNav("help")}
+          aria-current={activeNav === "help" ? "page" : undefined}
+          aria-label={t("nav.help")}
+          title={t("nav.help")}
+          className={`inline-flex h-7 w-7 items-center justify-center rounded-[2px] border transition-colors ${
+            activeNav === "help"
+              ? "border-cobalt-rule bg-cobalt-wash text-cobalt-ink"
+              : "border-rule bg-surface text-bone-muted hover:bg-surface-2 hover:text-bone"
+          }`}
+        >
+          <CircleHelp size={14} aria-hidden />
+        </button>
         <button
           type="button"
           onClick={toggleAssistantPanel}

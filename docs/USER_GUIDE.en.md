@@ -245,13 +245,13 @@ Keywords: missing file, update path, fix link.
 
 [Take me there](cobalt://open/library)
 
-## Telemetry
+## Activity: call log
 
 ### Check savings and activity by AI
 
 This view measures how much text you avoided sending again by looking up memories. Tokens are the small units of text that AI models count.
 
-Where: Telemetry → Savings & Activity.
+Where: Activity → Call log → Savings & Activity.
 
 1. Choose All time, Session, 7 days, or 30 days.
 2. Check Compression ratio, Ranking by AI client, Reads vs Reusable Assets, or Most valuable memories.
@@ -267,7 +267,7 @@ Keywords: token savings, usage, spending.
 
 The history shows what an AI asked for and which memories it received in a recorded request.
 
-Where: Telemetry → Request History.
+Where: Activity → Call log → Request History.
 
 1. Search by request or AI. Use All AI clients and All projects to filter the list.
 2. Open a record and read any available passages.
@@ -279,13 +279,13 @@ Keywords: AI history, review requests, replay a search.
 
 [Take me there](cobalt://open/telemetry)
 
-## Statistics
+## Activity: summary
 
 ### See the activity calendar
 
 The calendar shows when your assistants used Cobalt and how much activity was recorded.
 
-Where: Statistics → Yearly activity.
+Where: Activity → Summary → Yearly activity.
 
 1. Check Today, This week, and This year.
 2. Use Change year to see another available year.
@@ -301,7 +301,7 @@ Keywords: calendar, heat map, daily requests.
 
 See a summary of when and how you use Cobalt.
 
-Where: Statistics → Your usage highlights.
+Where: Activity → Summary → Your usage highlights.
 
 1. Check Current streak, Best streak, and Most active day.
 2. Review Most active AI app, Most used project, Busiest hour of day, and Favorite day of the week.
@@ -467,13 +467,13 @@ Keywords: local API, Swagger, port.
 
 [Take me there](cobalt://open/connectors)
 
-## Tools
+## Settings: data & tools
 
 ### Folders & projects — create, edit, or archive
 
 This tab lists your Cobalt folders and projects linked to files on your device.
 
-Where: Tools → Folders & projects.
+Where: Settings → Data & tools → Folders & projects.
 
 1. Under Create a folder or project, enter a Name and choose a Color.
 2. Use Choose project folder if you want to link a folder on your device. Click Create.
@@ -489,7 +489,7 @@ Keywords: create project, notes folder, change color.
 
 Watching a project keeps its imported passages up to date when linked files change.
 
-Where: Tools → Folders & projects → Your folders & projects.
+Where: Settings → Data & tools → Folders & projects → Your folders & projects.
 
 1. Link a folder on your device to the project.
 2. On the project row, turn on Watch this project.
@@ -505,7 +505,7 @@ Keywords: follow changes, sync folders, background updates.
 
 Cobalt puts relevant rules and memories into text you can paste into a web chat.
 
-Where: Tools → Web AI Bridge → Take context to your web AI.
+Where: Settings → Data & tools → Web AI Bridge → Take context to your web AI.
 
 1. Describe what you want to ask and choose a project or All projects.
 2. Set Max tokens and click Build context.
@@ -521,7 +521,7 @@ Keywords: ChatGPT in a browser, Claude web, Gemini web.
 
 Cobalt looks for decisions, fixes, and preferences in text you paste. You decide what to save.
 
-Where: Tools → Web AI Bridge → Bring back.
+Where: Settings → Data & tools → Web AI Bridge → Bring back.
 
 1. Paste the conversation or summary.
 2. Choose a Destination folder. You can also fill in Which AI it came from (optional).
@@ -537,7 +537,7 @@ Keywords: paste a ChatGPT reply, save chat decisions, bring back a conversation.
 
 Cobalt reads supported files and saves passages you can find later.
 
-Where: Tools → Importer → Import files & folders.
+Where: Settings → Data & tools → Importer → Import files & folders.
 
 1. Use Add files or Add folder and choose a destination.
 2. You can turn on Watch for changes, Mark as reusable, or Extract text (OCR).
@@ -554,7 +554,7 @@ Keywords: import notes, add a PDF, drop files.
 
 You can bring in supported exports from other AIs and folders of Markdown notes.
 
-Where: Tools → Importer → Import from other AIs & note folders.
+Where: Settings → Data & tools → Importer → Import from other AIs & note folders.
 
 1. In Source format, choose ChatGPT export (conversations.json), Claude export (JSON), Markdown notes folder (.md), Cursor rules (.cursorrules), or CLAUDE.md instructions.
 2. Choose the Target project. Click Browse to select the source.
@@ -587,7 +587,7 @@ Keywords: stuck import, cancel import, pause.
 
 A capsule is a file you can use to share a project's memories or take them to another copy of Cobalt.
 
-Where: Tools → Capsules.
+Where: Settings → Data & tools → Capsules.
 
 1. Under What to include, choose the project to share.
 2. Click Export capsule and choose where to save it.
@@ -603,7 +603,7 @@ Keywords: share project, export study topic, .cbrain, capsule.
 
 A backup puts memories, projects, and branches in one file you can move.
 
-Where: Tools → Backup.
+Where: Settings → Data & tools → Backup.
 
 1. To protect the file, enter an Encryption password (optional).
 2. Decide whether to select Include telemetry & activity history, then click Create backup.
@@ -616,13 +616,13 @@ Keywords: backup copy, move data, switch computers.
 
 [Take me there](cobalt://open/tools/backup)
 
-## Theme Store
+## Settings: themes
 
 ### Apply an included theme
 
 Themes change how the app, the 3D map, or both look.
 
-Where: Theme Store → Included with Cobalt.
+Where: Settings → Themes → Included with Cobalt.
 
 1. Choose Cobalt Minimal, Grafito, Porcelana, Abisal, or Niebla.
 2. Check Whole app or 3D brain only, then click Apply.
@@ -637,7 +637,7 @@ Keywords: dark mode, light theme, change colors.
 
 The Theme editor shows your changes as you choose colors and sizes.
 
-Where: Theme Store → Customize or Settings → Appearance → Customize theme.
+Where: Settings → Themes → Customize or Settings → Appearance → Customize theme.
 
 1. Adjust Mode, Accent, Base hue, Base tint, and Contrast.
 2. Change Density, Corners, Interface size, and 3D brain colors.
@@ -654,9 +654,9 @@ Keywords: create a theme, make text bigger, custom color.
 
 You can save a theme to a file and take it to another copy of Cobalt.
 
-Where: Theme Store → Install from file or My themes.
+Where: Settings → Themes → Install from file or My themes.
 
-1. Click Install from file or drop a .cobalt-theme file in the Theme Store.
+1. Click Install from file or drop a .cobalt-theme file in Settings → Themes.
 2. Under My themes, use Apply, Edit, Export, or Delete.
 
 Limits: Cobalt checks the theme file. If the theme fails to apply, Cobalt switches back to Cobalt Minimal.
@@ -669,7 +669,7 @@ Keywords: install a downloaded theme, share colors, export theme.
 
 A connected AI can make a theme based on your description.
 
-Where: Connectors → Tools for your AIs → Create themes and Theme Store → My themes.
+Where: Connectors → Tools for your AIs → Create themes and Settings → Themes → My themes.
 
 1. Turn on Create themes and reconnect the AI.
 2. Describe the look you want.
@@ -685,7 +685,7 @@ Keywords: design a theme with AI, colors, create a look.
 
 The store shows the themes from the catalog and how much space they take up.
 
-Where: Theme Store → Community registry.
+Where: Settings → Themes → Community registry.
 
 1. Use Search themes… if the catalog has results.
 2. Check Download, Unpacked, and compatibility.
@@ -925,7 +925,7 @@ Keywords: reclassify, reassign, change folder.
 
 The Sin clasificar list holds memories an AI saved without a known project.
 
-Where: Tools → Folders & projects → Sin clasificar.
+Where: Settings → Data & tools → Folders & projects → Sin clasificar.
 
 1. Click Review & move.
 2. Select memories or use Select all.
@@ -958,7 +958,7 @@ Keywords: delete a folder, keep notes, remove a project, takes long, large folde
 
 The inbox collects possible decisions, fixes, and preferences. You decide what to save.
 
-Where: top bar → Open proposals inbox, or Tools → Web AI Bridge → Open proposals inbox after finding proposals.
+Where: top bar → Open proposals inbox, or Settings → Data & tools → Web AI Bridge → Open proposals inbox after finding proposals.
 
 1. Open Pending. Click Show more to see the Context.
 2. Use Edit to change the text and Done when you finish.
@@ -1050,7 +1050,9 @@ Keywords: camera moved, recenter, reset view, lost the graph.
 
 You can read this guide in Cobalt. Search for a topic or use a Take me there button to open its screen.
 
-Where: sidebar → Help.
+Where: the ? button in the header.
+
+The sidebar has five entries: 3D Brain, Library, Activity (Summary and Call log), Connectors and Settings (General, Data & tools, and Themes). Entries that group several screens show tabs at the top.
 
 1. Open Help in the sidebar.
 2. Type in Search help… or choose a topic in Contents.
@@ -1064,7 +1066,7 @@ Keywords: manual, guide, instructions, how it works, tutorial.
 
 Cobalt chat can use this guide. Ask “How do I…?” or “Can I…?” for a direct answer, steps, and a Take me there button.
 
-Where: Help → Ask the chat, or the Assistant button.
+Where: the ? button in the header → Ask the chat, or the Assistant button.
 
 1. Open the chat.
 2. Ask in your own words, for example, “Can I change the app colors?”
@@ -1170,7 +1172,7 @@ Keywords: what leaves my device, cloud, chat privacy.
 
 Choose which files Cobalt can read and keep a portable copy of supported memories.
 
-Where: Tools → Importer → Ingestion report and Tools → Backup.
+Where: Settings → Data & tools → Importer → Ingestion report and Settings → Data & tools → Backup.
 
 1. Check Skipped files.
 2. Add your own exclusions to a .memoryignore file in the project or installation.
@@ -1199,12 +1201,12 @@ Yes. It gives you steps and a Take me there button. You can also open Help.
 - **Can I save an idea without opening the main window?** Yes. Press **Alt+Space**, type your note, and press **Enter**.
 - **Can I make a folder for class notes?** Yes. Use **Folders → New** and leave the code folder unlinked.
 - **Can I make a memory available in all my folders?** Yes. Save or move it directly to **General**.
-- **Can I find something my AI saved without a project?** Yes. Look for **Sin clasificar** in **Tools → Folders & projects**.
+- **Can I find something my AI saved without a project?** Yes. Look for **Sin clasificar** in **Settings → Data & tools → Folders & projects**.
 - **Can I move several notes at once?** Yes. Use **Shift+click** and **Move selection to folder…**.
 - **Can I move just one page of a PDF to another folder?** **Move to folder…** moves the whole document.
 - **Can I delete a folder and keep its contents?** Yes. Choose **Move its contents to…** when deleting it.
 - **Can I recover a folder I deleted?** Yes. Look for its restore point in **3D Brain → More tools → Restore points**.
-- **Can I import a PDF or text notes?** Yes. Use **Tools → Importer** or drag them into the **3D Brain**.
+- **Can I import a PDF or text notes?** Yes. Use **Settings → Data & tools → Importer** or drag them into the **3D Brain**.
 - **Can I read text from a photo or scanned PDF?** Yes. Install OCR and turn on **Extract text (OCR)** when importing.
 - **Can I import notes from Obsidian?** Yes. Choose **Markdown notes folder (.md)**.
 - **Can I import directly from Notion?** Not yet. Direct import is planned. You can use a Markdown export.
@@ -1228,7 +1230,7 @@ Yes. It gives you steps and a Take me there button. You can also open Help.
 - **Can I see which AI read a memory?** Yes. Check **AI tools using this memory** in the Node Inspector.
 - **Can I replay an AI search on the map?** Yes. Use **Replay in 3D** in **Request History**.
 - **Can I see how much money I saved?** Yes, as an estimate. Set your prices in **Settings → Savings**.
-- **Can I see which model my external AI used in Statistics?** Statistics only shows the name of the AI app.
+- **Can I see which model my external AI used in Activity?** Activity only shows the name of the AI app.
 - **Can I connect several AI assistants to the same memory?** Yes. Turn on the supported assistants in **Connectors**.
 - **Can I let an AI read my memories without changing them?** Yes. Choose **Read only** under its **Access** setting.
 - **Can I use an AI I only have in my browser?** Yes. Copy information to and from it with **Web AI Bridge**.
@@ -1253,7 +1255,7 @@ Yes. It gives you steps and a Take me there button. You can also open Help.
 - **Can I publish my theme in the community catalog?** Not yet. Publishing is planned.
 - **Can I protect a note so my AI assistants can't read it?** Yes. Click **Encrypt** in **Node Inspector → Content**.
 - **Can I move encrypted notes and checkpoints to another device?** Not yet. Portable backups skip both. Support for moving them is planned.
-- **Can I protect a portable backup with a password?** Yes. Use **Tools → Backup** and enter a password for the file.
+- **Can I protect a portable backup with a password?** Yes. Use **Settings → Data & tools → Backup** and enter a password for the file.
 - **Can I put a password on a capsule?** Not yet. Use **Backup** if you need a password-protected copy.
 - **Can I add sign-in details for a remote Qdrant or a Chroma server that requires them?** Not yet. It's planned.
 - **Can I install any search engine or model as an add-on?** Not yet. Add-ons and custom models are planned.

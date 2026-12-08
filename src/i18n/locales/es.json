@@ -1460,6 +1460,20 @@
       "description": "Prueba cambios en una copia sin tocar tu memoria principal."
     }
   },
+  "navGroup": {
+    "brain": "Cerebro 3D",
+    "library": "Biblioteca",
+    "activity": "Actividad",
+    "connectors": "Conectores",
+    "settings": "Ajustes"
+  },
+  "sectionTabs": {
+    "stats": "Resumen",
+    "telemetry": "Registro de llamadas",
+    "settings": "General",
+    "tools": "Datos y herramientas",
+    "store": "Temas"
+  },
   "ingest": {
     "regionLabel": "Actividad de importación",
     "panelTitle": "Actividad de importación",
