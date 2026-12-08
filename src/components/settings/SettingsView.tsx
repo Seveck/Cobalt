@@ -38,6 +38,7 @@ import {
   useUiStore,
 } from "@/stores";
 import { DownloadProgressBar } from "@/components/onboarding/DownloadProgressBar";
+import { AdvancedSettings } from "./AdvancedSettings";
 import { HardwareConfigForm } from "@/components/onboarding/HardwareConfigForm";
 import { WelcomeExplainer } from "@/components/onboarding/WelcomeExplainer";
 import { AssistantSettingsSection } from "@/components/settings/AssistantSettingsSection";
@@ -277,6 +278,11 @@ export function SettingsView() {
       }
     });
   };
+
+  // A deep link to an advanced section (OCR, savings) unfolds the advanced part first.
+  const advancedFocus = useUiStore(
+    (s) => s.settingsFocusSection === "ocr" || s.settingsFocusSection === "savings",
+  );
 
   return (
     <div className="h-full overflow-y-auto bg-void p-6 lg:p-8">
@@ -657,185 +663,15 @@ export function SettingsView() {
           </div>
         </section>
 
-        {/* 04 — Savings estimation section */}
-        <SavingsSettingsSection onSaved={showSavedFlash} />
-
-        {/* 05 — Hardware & Engine section */}
-        <section className="rounded-[2px] border border-rule bg-surface">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-5 py-3">
-            <div>
-              <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-bone-subtle">
-                05 — {t("settings.engineTitle")}
-              </h2>
-              <p className="mt-1 text-xs text-bone-muted">{t("settings.engineSubtitle")}</p>
-            </div>
-
-            {engineStatus && (
-              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-                <span className="rounded-[2px] border border-rule bg-void px-2.5 py-1 text-bone-muted">
-                  {t("settings.currentStatus")}:{" "}
-                  <strong className="font-semibold text-cobalt-ink">
-                    {t(`engineState.${engineStatus.engine_state}`)}
-                  </strong>
-                </span>
-                <span className="rounded-[2px] border border-rule bg-void px-2.5 py-1 tabular-nums text-bone-muted">
-                  {engineStatus.dimensions}d · {formatBytes(engineStatus.installed_bytes)}
-                </span>
-              </div>
-            )}
-          </div>
-
-          <div className="space-y-5 p-5">
-            <HardwareConfigForm
-              tier={tier}
-              engine={engine}
-              modelId={modelId}
-              proMode={proMode}
-              models={models}
-              profile={profile}
-              engineStatus={engineStatus}
-              disabled={isInstalling || isSwapping || saving}
-              onTierChange={setTier}
-              onEngineChange={setEngine}
-              onModelChange={setModelId}
-              onProModeChange={setProMode}
-            />
-
-            <DownloadProgressBar
-              progress={downloadProgress}
-              isInstalling={isInstalling}
-              isCancelling={isCancelling}
-              error={displayError}
-              onCancel={() => void cancelDownload()}
-            />
-
-            {(isSwapping || swapProgress) && (
-              <div className="space-y-2 rounded-[2px] border border-cobalt-rule bg-cobalt-wash/50 p-3">
-                <div className="flex items-center justify-between font-mono text-[11px]">
-                  <span className="inline-flex items-center gap-1.5 text-cobalt-ink">
-                    {isSwapping && <Loader2 size={12} className="animate-spin" aria-hidden />}
-                    {t(`pro.swapPhase.${swapProgress?.phase ?? "staging"}`)}
-                  </span>
-                  <span className="tabular-nums text-bone">
-                    {swapProgress ? `${swapProgress.processed} / ${swapProgress.total}` : "…"} ({swapPercent}%)
-                  </span>
-                </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-[1px] bg-void">
-                  <div
-                    className="h-full bg-cobalt transition-all duration-200"
-                    style={{ width: `${swapPercent}%` }}
-                  />
-                </div>
-              </div>
-            )}
-
-            {swapReport && swapReport.reclaimable_bytes > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[2px] border border-verdigris-rule bg-verdigris-wash/60 p-3 text-xs">
-                <span className="font-mono text-[11px] text-bone">
-                  {t("pro.swapSummary", {
-                    reembedded: swapReport.reembedded,
-                    verified: swapReport.verified_count,
-                  })}
-                </span>
-                <button
-                  type="button"
-                  disabled={removingOld}
-                  onClick={() => void handleRemoveOldEngine()}
-                  className="inline-flex items-center gap-1.5 rounded-[2px] border border-ochre-rule bg-ochre-wash px-3 py-1 font-mono text-[11px] font-semibold text-ochre hover:bg-ochre hover:text-void disabled:opacity-45"
-                >
-                  {removingOld ? (
-                    <Loader2 size={11} className="animate-spin" aria-hidden />
-                  ) : (
-                    <Trash2 size={11} aria-hidden />
-                  )}
-                  {t("pro.removeOldEngine", { size: formatBytes(swapReport.reclaimable_bytes) })}
-                </button>
-              </div>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-rule bg-surface-2 px-5 py-3.5">
-            <button
-              type="button"
-              disabled={isInstalling || isSwapping || saving}
-              onClick={() => void handleSavePreferences()}
-              className="inline-flex items-center gap-2 rounded-[2px] border border-rule-strong bg-surface px-4 py-2 text-xs font-medium text-bone transition-colors hover:border-cobalt-ink/60 hover:bg-surface-3 focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none disabled:opacity-45"
-            >
-              <Save size={13} aria-hidden />
-              {t("settings.saveConfigOnly")}
-            </button>
-            <button
-              type="button"
-              disabled={isInstalling || isSwapping || saving}
-              onClick={() => void handleApplyAndInstall()}
-              className="inline-flex items-center gap-2 rounded-[2px] border border-cobalt-rule bg-cobalt px-4 py-2 text-xs font-semibold text-bone transition-colors hover:bg-cobalt-bright focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none disabled:opacity-45"
-            >
-              {needsLiveSwap ? (
-                <>
-                  <ArrowRightLeft size={13} aria-hidden />
-                  <span>{isSwapping ? t("pro.swapping") : t("pro.swapButton")}</span>
-                </>
-              ) : isAlreadyInstalled ? (
-                <>
-                  <Check size={13} aria-hidden />
-                  <span>{t("onboarding.apply")}</span>
-                </>
-              ) : (
-                <>
-                  <Download size={13} aria-hidden />
-                  <span>{t("settings.applyAndInstall")}</span>
-                  <span className="font-mono tabular-nums opacity-85">
-                    ({formatBytes(downloadBytes)})
-                  </span>
-                </>
-              )}
-            </button>
-          </div>
-        </section>
-
-        {/* 06 — Text in images (OCR) section */}
-        <OcrSettingsSection onSaved={showSavedFlash} />
-
-        {/* 07 — Assistant providers section */}
+        {/* 04 — Assistant providers section */}
         <AssistantSettingsSection onSaved={showSavedFlash} />
 
-        {/* 08 — Detected hardware & re-open onboarding */}
-        <section className="rounded-[2px] border border-rule bg-surface">
-          <div className="border-b border-rule px-5 py-3">
-            <h2 className="flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-bone-subtle">
-              <Cpu size={13} className="text-cobalt-ink" aria-hidden />
-              08 — {t("settings.hardwareTitle")}
-            </h2>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-4 p-5">
-            <div>
-              {profile && (
-                <p className="font-mono text-xs text-bone">
-                  {profile.cpu_brand} · {formatRamGb(profile.total_ram_bytes)} GB RAM ·{" "}
-                  {t("onboarding.cores", { count: profile.logical_cores })}
-                </p>
-              )}
-              <p className="mt-1 text-xs text-bone-muted">{t("settings.rerunOnboardingDesc")}</p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setShowOnboardingOverride(true)}
-              className="inline-flex items-center gap-2 rounded-[2px] border border-rule-strong bg-surface-2 px-4 py-2 text-xs font-medium text-bone transition-colors hover:border-cobalt-ink/60 hover:bg-surface-3 focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none"
-            >
-              <RotateCcw size={13} aria-hidden />
-              {t("settings.rerunButton")}
-            </button>
-          </div>
-        </section>
-
-        {/* 09 — About section (app version + contract version) */}
+        {/* 05 — About section (app version + contract version) */}
         <section className="rounded-[2px] border border-rule bg-surface">
           <div className="border-b border-rule px-5 py-3">
             <h2 className="flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-bone-subtle">
               <Info size={13} className="text-cobalt-ink" aria-hidden />
-              09 — {t("settings.aboutTitle")}
+              05 — {t("settings.aboutTitle")}
             </h2>
           </div>
 
@@ -868,7 +704,180 @@ export function SettingsView() {
           </div>
         </section>
 
-        <UninstallSection index="10" />
+        {/* Advanced: folded by default; a deep link to one of its sections unfolds it. */}
+        <AdvancedSettings forceOpen={advancedFocus}>
+          {/* 06 — Savings estimation section */}
+          <SavingsSettingsSection onSaved={showSavedFlash} />
+
+          {/* 07 — Hardware & Engine section */}
+          <section className="rounded-[2px] border border-rule bg-surface">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-5 py-3">
+              <div>
+                <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-bone-subtle">
+                  07 — {t("settings.engineTitle")}
+                </h2>
+                <p className="mt-1 text-xs text-bone-muted">{t("settings.engineSubtitle")}</p>
+              </div>
+
+              {engineStatus && (
+                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                  <span className="rounded-[2px] border border-rule bg-void px-2.5 py-1 text-bone-muted">
+                    {t("settings.currentStatus")}:{" "}
+                    <strong className="font-semibold text-cobalt-ink">
+                      {t(`engineState.${engineStatus.engine_state}`)}
+                    </strong>
+                  </span>
+                  <span className="rounded-[2px] border border-rule bg-void px-2.5 py-1 tabular-nums text-bone-muted">
+                    {engineStatus.dimensions}d · {formatBytes(engineStatus.installed_bytes)}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-5 p-5">
+              <HardwareConfigForm
+                tier={tier}
+                engine={engine}
+                modelId={modelId}
+                proMode={proMode}
+                models={models}
+                profile={profile}
+                engineStatus={engineStatus}
+                disabled={isInstalling || isSwapping || saving}
+                onTierChange={setTier}
+                onEngineChange={setEngine}
+                onModelChange={setModelId}
+                onProModeChange={setProMode}
+              />
+
+              <DownloadProgressBar
+                progress={downloadProgress}
+                isInstalling={isInstalling}
+                isCancelling={isCancelling}
+                error={displayError}
+                onCancel={() => void cancelDownload()}
+              />
+
+              {(isSwapping || swapProgress) && (
+                <div className="space-y-2 rounded-[2px] border border-cobalt-rule bg-cobalt-wash/50 p-3">
+                  <div className="flex items-center justify-between font-mono text-[11px]">
+                    <span className="inline-flex items-center gap-1.5 text-cobalt-ink">
+                      {isSwapping && <Loader2 size={12} className="animate-spin" aria-hidden />}
+                      {t(`pro.swapPhase.${swapProgress?.phase ?? "staging"}`)}
+                    </span>
+                    <span className="tabular-nums text-bone">
+                      {swapProgress ? `${swapProgress.processed} / ${swapProgress.total}` : "…"} ({swapPercent}%)
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-[1px] bg-void">
+                    <div
+                      className="h-full bg-cobalt transition-all duration-200"
+                      style={{ width: `${swapPercent}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {swapReport && swapReport.reclaimable_bytes > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[2px] border border-verdigris-rule bg-verdigris-wash/60 p-3 text-xs">
+                  <span className="font-mono text-[11px] text-bone">
+                    {t("pro.swapSummary", {
+                      reembedded: swapReport.reembedded,
+                      verified: swapReport.verified_count,
+                    })}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={removingOld}
+                    onClick={() => void handleRemoveOldEngine()}
+                    className="inline-flex items-center gap-1.5 rounded-[2px] border border-ochre-rule bg-ochre-wash px-3 py-1 font-mono text-[11px] font-semibold text-ochre hover:bg-ochre hover:text-void disabled:opacity-45"
+                  >
+                    {removingOld ? (
+                      <Loader2 size={11} className="animate-spin" aria-hidden />
+                    ) : (
+                      <Trash2 size={11} aria-hidden />
+                    )}
+                    {t("pro.removeOldEngine", { size: formatBytes(swapReport.reclaimable_bytes) })}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-rule bg-surface-2 px-5 py-3.5">
+              <button
+                type="button"
+                disabled={isInstalling || isSwapping || saving}
+                onClick={() => void handleSavePreferences()}
+                className="inline-flex items-center gap-2 rounded-[2px] border border-rule-strong bg-surface px-4 py-2 text-xs font-medium text-bone transition-colors hover:border-cobalt-ink/60 hover:bg-surface-3 focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none disabled:opacity-45"
+              >
+                <Save size={13} aria-hidden />
+                {t("settings.saveConfigOnly")}
+              </button>
+              <button
+                type="button"
+                disabled={isInstalling || isSwapping || saving}
+                onClick={() => void handleApplyAndInstall()}
+                className="inline-flex items-center gap-2 rounded-[2px] border border-cobalt-rule bg-cobalt px-4 py-2 text-xs font-semibold text-bone transition-colors hover:bg-cobalt-bright focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none disabled:opacity-45"
+              >
+                {needsLiveSwap ? (
+                  <>
+                    <ArrowRightLeft size={13} aria-hidden />
+                    <span>{isSwapping ? t("pro.swapping") : t("pro.swapButton")}</span>
+                  </>
+                ) : isAlreadyInstalled ? (
+                  <>
+                    <Check size={13} aria-hidden />
+                    <span>{t("onboarding.apply")}</span>
+                  </>
+                ) : (
+                  <>
+                    <Download size={13} aria-hidden />
+                    <span>{t("settings.applyAndInstall")}</span>
+                    <span className="font-mono tabular-nums opacity-85">
+                      ({formatBytes(downloadBytes)})
+                    </span>
+                  </>
+                )}
+              </button>
+            </div>
+          </section>
+
+          {/* 08 — Text in images (OCR) section */}
+          <OcrSettingsSection onSaved={showSavedFlash} />
+
+          {/* 09 — Detected hardware & re-open onboarding */}
+          <section className="rounded-[2px] border border-rule bg-surface">
+            <div className="border-b border-rule px-5 py-3">
+              <h2 className="flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-bone-subtle">
+                <Cpu size={13} className="text-cobalt-ink" aria-hidden />
+                09 — {t("settings.hardwareTitle")}
+              </h2>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-4 p-5">
+              <div>
+                {profile && (
+                  <p className="font-mono text-xs text-bone">
+                    {profile.cpu_brand} · {formatRamGb(profile.total_ram_bytes)} GB RAM ·{" "}
+                    {t("onboarding.cores", { count: profile.logical_cores })}
+                  </p>
+                )}
+                <p className="mt-1 text-xs text-bone-muted">{t("settings.rerunOnboardingDesc")}</p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowOnboardingOverride(true)}
+                className="inline-flex items-center gap-2 rounded-[2px] border border-rule-strong bg-surface-2 px-4 py-2 text-xs font-medium text-bone transition-colors hover:border-cobalt-ink/60 hover:bg-surface-3 focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none"
+              >
+                <RotateCcw size={13} aria-hidden />
+                {t("settings.rerunButton")}
+              </button>
+            </div>
+          </section>
+
+          <UninstallSection index="10" />
+        </AdvancedSettings>
       </div>
     </div>
   );

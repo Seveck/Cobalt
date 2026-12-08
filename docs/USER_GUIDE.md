@@ -255,7 +255,7 @@ Dónde: Actividad → Registro de llamadas → Ahorro y actividad.
 
 1. Elige Histórico, Sesión, 7 días o 30 días.
 2. Consulta Ratio de compresión, Ranking por cliente IA, Lecturas vs Reúso o Memorias más valiosas.
-3. Para estimar dinero y tiempo, entra en Ajustes → Ahorro.
+3. Para estimar dinero y tiempo, entra en Ajustes → Opciones avanzadas → Ahorro.
 
 Límites: Cada archivo cuenta hasta 2.000 tokens y una vez cada 30 minutos por IA. Guardar aporta cero.
 
@@ -699,6 +699,8 @@ Palabras clave: comunidad, catálogo vacío, temas en línea.
 
 ## Ajustes
 
+Arriba están los ajustes que más se usan: General, Apariencia, Captura automática, Asistente y Acerca de. Al final, Opciones avanzadas agrupa Ahorro, Perfil de hardware y motor, Texto en imágenes (OCR), Hardware detectado y Desinstalar Cobalt; pulsa para desplegarlas. Cobalt recuerda si las dejaste abiertas.
+
 ### Decidir si las IAs pueden abrir Cobalt en segundo plano
 
 Cuando una IA (Claude Code, Codex…) necesita tu memoria y Cobalt está cerrado, puede abrirlo sin ventana; solo verás el icono en la bandeja. Por eso Cobalt puede volver a aparecer aunque lo hayas cerrado.
@@ -765,7 +767,7 @@ Palabras clave: dejar de vigilar, pausa global, contexto de inicio.
 
 El OCR lee texto dentro de imágenes y documentos escaneados en tu equipo.
 
-Dónde: Ajustes → Texto en imágenes (OCR).
+Dónde: Ajustes → Opciones avanzadas → Texto en imágenes (OCR).
 
 1. Pulsa Instalar en PaddleOCR u ocrs.
 2. Pulsa Usar este si quieres seleccionarlo y comprueba que diga En uso.
@@ -782,7 +784,7 @@ Palabras clave: leer foto, texto de captura, PDF escaneado.
 
 Cobalt convierte los tokens ahorrados en estimaciones que puedes adaptar a tus IAs.
 
-Dónde: Ajustes → Ahorro.
+Dónde: Ajustes → Opciones avanzadas → Ahorro.
 
 1. Indica Precio global (USD / 1M tokens) y Velocidad de referencia (tokens / segundo).
 2. Si quieres, indica un Precio por IA (opcional).
@@ -798,7 +800,7 @@ Palabras clave: cuánto dinero ahorré, dólares, costo por modelo.
 
 El perfil adapta Cobalt a tu equipo. El modelo de búsqueda ayuda a encontrar textos con un significado parecido.
 
-Dónde: Ajustes → Perfil de hardware y motor.
+Dónde: Ajustes → Opciones avanzadas → Perfil de hardware y motor.
 
 1. Elige Eco, Balanceado o Ultra. Revisa motor, modelo y descarga.
 2. Pulsa Guardar preferencias o Instalar y aplicar motor.
@@ -832,7 +834,7 @@ Palabras clave: configurar chat, conectar Ollama, OpenRouter.
 
 Quita todo lo que Cobalt instaló en tu equipo: conexiones con tus IAs, instrucciones globales, hooks de sesión y de git, arranque automático, lanzador y, si quieres, tus datos.
 
-Dónde: Ajustes → Desinstalar Cobalt.
+Dónde: Ajustes → Opciones avanzadas → Desinstalar Cobalt.
 
 1. Pulsa Desinstalar Cobalt… y revisa la lista de lo que se quitará.
 2. Elige qué hacer con tus memorias: guardar una copia y luego borrar todo (recomendado), borrar todo, o conservar tus datos en este equipo.
@@ -1229,7 +1231,7 @@ Sí. Responde con los pasos y un botón Llévame ahí. También tienes la secci�
 - **¿Borrar todas las memorias de un origen con un botón?** Todavía no. **Borrar por origen** está pendiente.
 - **¿Ver qué IA leyó una memoria?** Sí. Abre **Agentes que usan este nodo** en el inspector.
 - **¿Repetir una búsqueda de mi IA en el mapa?** Sí. Usa **Replay en 3D** en **Historial de consultas**.
-- **¿Ver cuánto dinero ahorré?** Sí, como estimación. Configura precios en **Ajustes → Ahorro**.
+- **¿Ver cuánto dinero ahorré?** Sí, como estimación. Configura precios en **Ajustes → Opciones avanzadas → Ahorro**.
 - **¿Ver qué modelo usó mi IA externa en Actividad?** La vista identifica la aplicación, no su modelo.
 - **¿Conectar varias IAs a la misma memoria?** Sí. Activa los clientes compatibles en **Conectores**.
 - **¿Dejar que una IA lea sin cambiar nada?** Sí. Elige **Solo lectura** en su **Acceso**.
@@ -1262,4 +1264,4 @@ Sí. Responde con los pasos y un botón Llévame ahí. También tienes la secci�
 - **¿Usar Cobalt en el móvil o sincronizar entre dispositivos?** Todavía no. La app móvil y la sincronización cifrada están previstas a largo plazo.
 - **¿Compartir un cerebro en vivo con mi equipo?** Todavía no. Los cerebros compartidos están previstos a largo plazo.
 - **¿Recibir actualizaciones automáticas firmadas?** Todavía no. Está planificado.
-- **¿Desinstalar Cobalt, sus conexiones y todos sus datos desde Ajustes?** Sí. Usa **Ajustes → Desinstalar Cobalt**; antes puedes guardar una copia de tus memorias.
+- **¿Desinstalar Cobalt, sus conexiones y todos sus datos desde Ajustes?** Sí. Usa **Ajustes → Opciones avanzadas → Desinstalar Cobalt**; antes puedes guardar una copia de tus memorias.
