@@ -1,10 +1,13 @@
 // Dev-only: renders dense inputs to SVG for visual review.
 import { mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { GraphArrange, GraphView, ResolvedGraph, ResolvedGroup } from "@/types/contracts";
 import { computeCustomLayout } from "./positions";
 import type { Vec3 } from "./types";
 
-const out = process.argv[2] ?? ".";
+// Default outside the repo: the folder watcher would index SVGs left in the project.
+const out = process.argv[2] ?? join(tmpdir(), "cobalt-graph-previews");
 const projects = ["Website", "Shop", "Notes"];
 const colors = ["#5b8def", "#d4a359", "#34b37e", "#bc9cde", "#df8293", "#75bef5"];
 const days = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];

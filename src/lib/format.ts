@@ -396,12 +396,8 @@ export function getDayPeriod(date: Date = new Date()): DayPeriod {
 
 /** Format an integer token count with locale separators. */
 export function formatTokenCount(count: number, language?: string): string {
-  const safe = Number.isFinite(count) ? Math.max(0, Math.round(count)) : 0;
-  try {
-    return safe.toLocaleString(language === "es" ? "es-ES" : "en-US");
-  } catch {
-    return String(safe);
-  }
+  // Same grouping everywhere: es-ES would print "8678" next to "12.641".
+  return formatCount(count, language);
 }
 
 /**

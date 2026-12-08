@@ -17,6 +17,8 @@ Where: 3D Brain.
 3. Use Pause rotation, Resume rotation, or Reset camera. In Islands, use Center view.
 4. Click Show connections to see how memories are related.
 
+The legend at the bottom right explains the colors on screen: each category has its own (Code, Documentation, Note…), and reusable memories and Nuclear Laws have their own color. When you open a memory, the layouts panel folds to give the map room and comes back when you close it.
+
 Limits: Reduced motion stops rotation. The map requires 3D graphics. After 3 minutes without using Cobalt, rotation and orbits ease to a stop to save memory, CPU and battery; they resume when you move the mouse or press a key.
 
 Keywords: rotate, zoom, move camera.
@@ -33,7 +35,7 @@ Where: 3D Brain → 3D Layouts.
 2. Choose Galaxy, Brain, Neural Net, Islands, or Vector space.
 3. In Islands, set Cluster size metric to Vectors or Tokens.
 
-Vector space shows your notes as they would look in a real vector database: each dot is a note's vector, reduced to 3 dimensions. Notes with similar meaning sit close together. The card at the top left says how much information those 3 dimensions keep. While it is computed the first time, the previous layout stays on screen. Galaxy and Vector space grow when you have many notes, so the dots do not pile up.
+Vector space shows your notes as they would look in a real vector database: each dot is a note's vector, reduced to 3 dimensions. Notes with similar meaning sit close together. The card at the top left says how much information those 3 dimensions keep. While it is computed the first time, the previous layout stays on screen. Galaxy and Vector space grow when you have many notes, so the dots do not pile up. When you switch layouts, the camera adjusts so the new shape fills the view.
 
 Limits: Custom requires a shape supplied by the active theme. Vector space needs an installed search model and only shows notes with a vector: it hides encrypted and archived notes and old versions. Themes that used Tree or Projects now show as Galaxy.
 

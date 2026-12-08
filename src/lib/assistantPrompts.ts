@@ -49,6 +49,27 @@ export interface BuildExamplePromptsInput {
   rotationSeed: number;
   nowMs?: number;
   t: TFunction;
+  /** UI language: topics clearly written in another language are skipped (no mixed prompts). */
+  language?: string;
+}
+
+const EN_WORDS = new Set(["the", "and", "of", "to", "with", "for", "is", "was", "user", "wanted", "when", "this", "that", "from", "on", "it", "be", "are", "not", "should", "must", "use", "uses", "instead", "after", "before", "without", "never", "always", "only", "add", "fix", "fixed"]);
+const ES_WORDS = new Set(["el", "la", "los", "las", "de", "del", "y", "que", "con", "para", "por", "es", "un", "una", "en", "se", "no", "lo", "al"]);
+
+/** `true` when a topic reads as the other UI language (es ↔ en). Names and mixed text: kept. */
+export function topicInOtherLanguage(topic: string, language: string | undefined): boolean {
+  if (!language) return false;
+  const words = topic.toLowerCase().match(/[a-záéíóúñü]+/g) ?? [];
+  let en = 0;
+  let es = 0;
+  for (const w of words) {
+    if (EN_WORDS.has(w)) en += 1;
+    if (ES_WORDS.has(w)) es += 1;
+  }
+  if (/[áéíóúñ¿¡]/.test(topic)) es += 2;
+  if (/n['’]t\b|['’](s|re|ll|ve)\b/i.test(topic)) en += 2;
+  // One clear sign of the other language and none of the UI language is enough.
+  return language.startsWith("es") ? en >= 1 && es === 0 : es >= 1 && en === 0;
 }
 
 interface InternalCandidate extends AssistantExamplePrompt {
@@ -384,6 +405,7 @@ export function buildAssistantExamplePrompts({
   rotationSeed,
   nowMs = Date.now(),
   t,
+  language,
 }: BuildExamplePromptsInput): AssistantExamplePrompt[] {
   const activeNodes = nodes.filter((n) => n.status === "active");
 
@@ -558,7 +580,7 @@ export function buildAssistantExamplePrompts({
   for (const node of decisionNodes) {
     if (decisionPool.length >= 6) break;
     const topic = extractCleanPromptTopic(node.preview, MAX_PROMPT_TOPIC_LENGTH);
-    if (!topic) continue;
+    if (!topic || topicInOtherLanguage(topic, language)) continue;
     const normKey = topic.toLowerCase();
     if (usedDecisionTopics.has(normKey)) continue;
     usedDecisionTopics.add(normKey);
@@ -692,7 +714,7 @@ export function buildAssistantExamplePrompts({
   for (const item of topicCandidates) {
     if (recentTopicPool.length >= 4) break;
     const topic = extractCleanPromptTopic(item.preview, MAX_PROMPT_TOPIC_LENGTH);
-    if (!topic) continue;
+    if (!topic || topicInOtherLanguage(topic, language)) continue;
     const key = topic.toLowerCase();
     if (seenTopics.has(key)) continue;
     seenTopics.add(key);

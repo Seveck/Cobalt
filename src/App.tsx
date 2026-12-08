@@ -29,6 +29,7 @@ import { DropIngestHost } from "@/components/projects/DropIngestHost";
 import { CliActivityShellBar } from "@/components/shell/CliActivityShellBar";
 import { CobaltMark } from "@/components/shell/CobaltMark";
 import { DesktopOnlyNotice } from "@/components/shell/DesktopOnlyNotice";
+import { EasedRow } from "@/components/shell/EasedRow";
 import { IngestShellIndicator } from "@/components/shell/IngestShellIndicator";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { TopShellBar } from "@/components/shell/TopShellBar";
@@ -521,8 +522,12 @@ function DesktopApp() {
       <Sidebar />
       <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-void">
         <TopShellBar />
-        <IngestShellIndicator />
-        <CliActivityShellBar />
+        <EasedRow layer="z-30">
+          <IngestShellIndicator />
+        </EasedRow>
+        <EasedRow layer="z-25">
+          <CliActivityShellBar />
+        </EasedRow>
         <div className="flex min-h-0 flex-1 overflow-hidden">
           <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-void">
             <div

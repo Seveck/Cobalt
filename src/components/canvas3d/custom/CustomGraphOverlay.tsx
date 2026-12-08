@@ -14,6 +14,9 @@ const FADE_IN_DELAY_SEC = 0.55;
 const FADE_SEC = 0.7;
 /** World units per canvas pixel of label text. */
 const LABEL_WORLD_PER_PX = 0.075;
+/** Smallest on-screen height of a label (px) and the most it may grow to reach it. */
+const MIN_LABEL_PX = 14;
+const MAX_LABEL_BOOST = 8;
 
 function cssColor(name: string, fallback: string): string {
   if (typeof document === "undefined") return fallback;
@@ -124,6 +127,8 @@ interface Built {
   baseOpacity: number[];
   /** Labels that travel with an orbiting planet: sprite, angle-0 position, angular speed. */
   orbiting: Array<{ sprite: THREE.Sprite; base: Vec3; speed: number }>;
+  /** Every label with its world size, to keep a readable size on screen. */
+  labels: Array<{ sprite: THREE.Sprite; w: number; h: number }>;
   flat: boolean;
   dispose: () => void;
 }
@@ -265,6 +270,7 @@ function build(layout: CustomGraphLayout): Built {
     materials,
     baseOpacity,
     orbiting,
+    labels: labelSprites.map((sprite) => ({ sprite, w: sprite.scale.x, h: sprite.scale.y })),
     flat: layout.flat,
     dispose: () => {
       for (const d of extraDisposals) d();
@@ -321,8 +327,22 @@ export function CustomGraphOverlay({
   const built = useMemo(() => (shown ? build(shown.layout) : null), [shown]);
   useEffect(() => () => built?.dispose(), [built]);
 
-  useFrame((_, rawDelta) => {
+  const labelPos = useMemo(() => new THREE.Vector3(), []);
+  useFrame((state, rawDelta) => {
     if (!built) return;
+    // Big graphs are framed from far away, where the labels' world size is a few pixels: scale
+    // each one up to at least MIN_LABEL_PX on screen (never down, at most MAX_LABEL_BOOST).
+    const camera = state.camera;
+    if (camera instanceof THREE.PerspectiveCamera && built.labels.length > 0) {
+      const pxPerWorldAtUnit = state.size.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
+      for (const { sprite, w, h } of built.labels) {
+        sprite.getWorldPosition(labelPos);
+        const dist = Math.max(1e-3, camera.position.distanceTo(labelPos));
+        const screenH = (h * pxPerWorldAtUnit) / dist;
+        const k = Math.min(MAX_LABEL_BOOST, Math.max(1, MIN_LABEL_PX / screenH));
+        if (Math.abs(sprite.scale.y - h * k) > h * 0.01) sprite.scale.set(w * k, h * k, 1);
+      }
+    }
     if (built.orbiting.length > 0 && orbitClock) {
       const t = orbitClock.current.time;
       for (const { sprite, base, speed } of built.orbiting) {

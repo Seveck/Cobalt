@@ -7,7 +7,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeftRight, Check, Loader2, Redo2, Save, Undo2, X } from "lucide-react";
-import { Select, type SelectOption } from "@/components/ui";
+import { Select, Toggle, type SelectOption } from "@/components/ui";
 import { backendCall } from "@/lib/backend";
 import { toDisplayError } from "@/lib/friendlyError";
 import { useCustomGraphStore, useGraphEditorStore, useMemoryStore } from "@/stores";
@@ -422,27 +422,24 @@ export function GraphEditor() {
         </Field>
       </div>
 
-      <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] text-bone-muted">
-        <label className="inline-flex cursor-pointer items-center gap-1.5">
-          <input
-            type="checkbox"
+      {/* App switches: native checkboxes render almost invisible in WebKitGTK's dark theme. */}
+      <div className="space-y-1.5 text-[11px] text-bone-muted">
+        <div className="flex items-center justify-between gap-2">
+          <span id={`${titleId}-counts`}>{t("customGraph.editor.counts")}</span>
+          <Toggle
+            ariaLabelledBy={`${titleId}-counts`}
             checked={draft.labels?.counts ?? true}
-            onChange={(e) =>
-              edit((s) => ({ ...s, labels: { ...s.labels, counts: e.target.checked } }))
-            }
-            className="accent-[var(--cobalt-cobalt,#3b82f6)]"
+            onChange={(counts) => edit((s) => ({ ...s, labels: { ...s.labels, counts } }))}
           />
-          {t("customGraph.editor.counts")}
-        </label>
-        <label className="inline-flex cursor-pointer items-center gap-1.5">
-          <input
-            type="checkbox"
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <span id={`${titleId}-links`}>{t("customGraph.editor.links")}</span>
+          <Toggle
+            ariaLabelledBy={`${titleId}-links`}
             checked={(draft.edges ?? "none") !== "none"}
-            onChange={(e) => edit((s) => ({ ...s, edges: e.target.checked ? "similar" : "none" }))}
-            className="accent-[var(--cobalt-cobalt,#3b82f6)]"
+            onChange={(on) => edit((s) => ({ ...s, edges: on ? "similar" : "none" }))}
           />
-          {t("customGraph.editor.links")}
-        </label>
+        </div>
       </div>
 
       <div className="space-y-1.5 border-t border-rule pt-3">

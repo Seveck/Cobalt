@@ -3213,7 +3213,7 @@ export const BrainScene = memo(function BrainScene({
   }, [gl.domElement, pauseAmbientRotationOnInteraction]);
 
   // Apply bounding-sphere framing ONLY on first load (immediate) and theme switch (smooth ~0.8 s ease).
-  // Switching layouts NEVER touches camera position, target, zoom, FOV, or auto-rotate state (f25).
+  // Layout switches re-frame separately, once the new positions are ready (see below).
   const cameraInitializedRef = useRef(false);
   const lastThemeIdRef = useRef<string | null>(null);
 
@@ -3258,6 +3258,30 @@ export const BrainScene = memo(function BrainScene({
       );
     }
   }, [camera, computeCurrentFraming, manifest.camera, manifest.id, startCameraAnimation]);
+
+  // A new layout (or new input positions, e.g. the PCA) re-frames the camera with the same eased
+  // move once its positions are ready. Layouts differ a lot in size (the galaxy grows with the
+  // node count), so keeping the old distance left the brain or the islands as a tiny dot.
+  // Incremental updates (new memories) keep the same key and never move the camera.
+  const framedLayoutKey = customKey ? null : (activeBaseline?.transitionKey ?? null);
+  const lastFramedLayoutKeyRef = useRef(framedLayoutKey);
+  useEffect(() => {
+    if (framedLayoutKey === null) return;
+    const previous = lastFramedLayoutKeyRef.current;
+    lastFramedLayoutKeyRef.current = framedLayoutKey;
+    if (previous === null || previous === framedLayoutKey || !cameraInitializedRef.current) {
+      return;
+    }
+    const framing = computeCurrentFraming(false);
+    startCameraAnimation(
+      framing.position,
+      framing.target,
+      framing.fov,
+      CAMERA_TRANSITION_DURATION_SEC * 1.25,
+      "inOut",
+      true,
+    );
+  }, [computeCurrentFraming, framedLayoutKey, startCameraAnimation]);
 
   /** The original framing of the custom graph on screen (flat graphs face the camera). */
   const frameCustomGraph = useCallback(

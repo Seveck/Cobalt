@@ -54,7 +54,7 @@ const ALL_SCOPE_VALUE = "__all__";
 const EMPTY_ACTIONS: readonly AssistantAction[] = [];
 
 export function AssistantPanel() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const prefersReducedMotion = usePrefersReducedMotion();
   const scopeLabelId = useId();
 
@@ -400,6 +400,7 @@ export function AssistantPanel() {
       recentActivity: telemetryRecentActivity,
       rotationSeed: Math.max(0, emptyStateRotation),
       t,
+      language: i18n.language,
     });
   }, [
     docPathsVersion,

@@ -63,6 +63,7 @@ import { BranchSwitcher } from "@/components/tools/BranchSwitcher";
 import {
   DEFAULT_MAX_NODES_PER_GROUP,
   type GraphNode,
+  type MemoryCategory,
   type ProjectContainer,
   type Uuid,
 } from "@/types/contracts";
@@ -268,6 +269,43 @@ export function BrainCanvas() {
     () => (activeCustomGraph ? computeCustomLayout(activeCustomGraph.resolved) : null),
     [activeCustomGraph],
   );
+  // The filter dock counts what the scene draws: a custom graph's nodes, or the vector space's
+  // notes with a vector (not every node of the branch).
+  const sceneNodes = (vectorMap.graph ?? graph)?.nodes;
+  const allNodes = graph?.nodes;
+  const dockNodes = useMemo(() => {
+    if (!activeCustomGraph) return sceneNodes ?? [];
+    const shown = new Set(activeCustomGraph.resolved.nodes.map((n) => n.memory_id));
+    return (allNodes ?? []).filter((n) => shown.has(n.id));
+  }, [activeCustomGraph, allNodes, sceneNodes]);
+
+  // Legend entries for the colors actually on screen, most common first (resolveNodeColorHex:
+  // core pin > reusable > category color).
+  const legendItems = useMemo(() => {
+    const nodes = dockNodes;
+    if (nodes.length === 0) return [];
+    let pins = 0;
+    let reusable = 0;
+    const byCategory = new Map<MemoryCategory, number>();
+    for (const n of nodes) {
+      if (n.is_core_pin) pins += 1;
+      else if (n.is_reusable) reusable += 1;
+      else byCategory.set(n.category, (byCategory.get(n.category) ?? 0) + 1);
+    }
+    const palette = manifest.palette;
+    const items: { key: string; color: string; label: string }[] = [...byCategory.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
+      .map(([category]) => ({
+        key: category,
+        color: palette.category_colors[category] ?? palette.node,
+        label: t(`categories.${category}`),
+      }));
+    if (reusable > 0) items.push({ key: "reusable", color: palette.reusable, label: t("brain.reusable") });
+    if (pins > 0) items.push({ key: "pin", color: palette.core_pin, label: t("brain.corePin") });
+    return items;
+  }, [dockNodes, manifest.palette, t]);
+
   // A counted bubble opens its group: show the same graph with more nodes per group.
   const expandCustomGroups = useCallback(() => {
     const current = useCustomGraphStore.getState().active;
@@ -569,6 +607,34 @@ export function BrainCanvas() {
     setActiveDrawer("none");
   }, []);
 
+  // One right-side panel at a time: a drawer (inspector, RAG debugger, clean brain) folds the
+  // Layouts panel while it is open and unfolds it again when it closes. Unfolding Layouts by hand
+  // closes the drawer instead. Side by side they left the map a narrow strip.
+  const layoutsPanelCollapsed = useUiStore((s) => s.layoutsPanelCollapsed);
+  const foldedForDrawerRef = useRef(false);
+  const drawerOpen = activeDrawer !== "none";
+  const drawerOpenRef = useRef(drawerOpen);
+  drawerOpenRef.current = drawerOpen;
+  useEffect(() => {
+    const ui = useUiStore.getState();
+    if (drawerOpen && !ui.layoutsPanelCollapsed) {
+      foldedForDrawerRef.current = true;
+      ui.setLayoutsPanelCollapsed(true);
+    } else if (!drawerOpen && foldedForDrawerRef.current) {
+      foldedForDrawerRef.current = false;
+      ui.setLayoutsPanelCollapsed(false);
+    }
+  }, [drawerOpen]);
+  const wasCollapsedRef = useRef(layoutsPanelCollapsed);
+  useEffect(() => {
+    const unfolded = wasCollapsedRef.current && !layoutsPanelCollapsed;
+    wasCollapsedRef.current = layoutsPanelCollapsed;
+    if (!unfolded || !drawerOpenRef.current) return;
+    foldedForDrawerRef.current = false;
+    setActiveDrawer("none");
+    setSelectedNodeId(null);
+  }, [layoutsPanelCollapsed, setSelectedNodeId]);
+
   const toggleDrawer = (target: Exclude<ActiveDrawer, "none" | "inspector">) => {
     setActiveDrawer((prev) => (prev === target ? "none" : target));
   };
@@ -867,12 +933,13 @@ export function BrainCanvas() {
         </div>
 
         {/* Vector space: what the PCA keeps of the real embeddings (v1.32.0) */}
-        {activeLayout === "vector_space" && graph && graph.nodes.length > 0 && (
+        {!activeCustomGraph && activeLayout === "vector_space" && graph && graph.nodes.length > 0 && (
           <VectorSpaceLegend state={vectorMap.state} top={indicatorSafeInsets.top} />
         )}
 
         {/* Project / Folder Legend Overlay (when project_islands layout is active) */}
-        {activeLayout === "project_islands" &&
+        {!activeCustomGraph &&
+          activeLayout === "project_islands" &&
           projectContainers.length > 0 && (
             <div
               style={{ top: indicatorSafeInsets.top }}
@@ -1128,30 +1195,16 @@ export function BrainCanvas() {
               <SynapticHud />
             </div>
 
-            {/* Minimal palette legend */}
-            {graph && graph.nodes.length > 0 && (
+            {/* Color legend: what the dots on screen mean (category colors; pins and reusable
+                memories override them). Custom graphs bring their own legend. */}
+            {!activeCustomGraph && legendItems.length > 0 && (
               <div className="hidden items-center gap-3 rounded-[2px] border border-rule bg-surface/90 px-2.5 py-1 font-mono text-[10px] text-bone-muted lg:flex">
-                <span className="inline-flex items-center gap-1.5">
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: manifest.palette.core_pin }}
-                  />
-                  {t("brain.corePin")}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: manifest.palette.reusable }}
-                  />
-                  {t("brain.reusable")}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: manifest.palette.node }}
-                  />
-                  {t("categories.decision")}
-                </span>
+                {legendItems.map((item) => (
+                  <span key={item.key} className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
+                    {item.label}
+                  </span>
+                ))}
               </div>
             )}
           </div>
@@ -1249,7 +1302,7 @@ export function BrainCanvas() {
             )}
 
             {graph && graph.nodes.length > 0 && (
-              <FilterDock nodes={graph.nodes} projects={graph.projects} />
+              <FilterDock nodes={dockNodes} projects={graph.projects} />
             )}
           </div>
         </div>

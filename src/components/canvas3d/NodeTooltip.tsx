@@ -59,7 +59,7 @@ export const NodeTooltip = memo(function NodeTooltip({
       // Whole-pixel left/top (no translate3d): a GPU-composited layer at fractional
       // offsets renders blurry text in WebKitGTK.
       style={{ left, top }}
-      className="pointer-events-none absolute z-20 w-72 rounded-[2px] border border-rule-strong border-t-2 border-t-cobalt bg-surface p-3 shadow-[0_12px_32px_rgba(0,0,0,0.72)]"
+      className="pointer-events-none absolute z-30 w-72 rounded-[2px] border border-rule-strong border-t-2 border-t-cobalt bg-surface p-3 shadow-[0_12px_32px_rgba(0,0,0,0.72)]"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">

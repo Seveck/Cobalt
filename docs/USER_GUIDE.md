@@ -17,6 +17,8 @@ Dónde: Cerebro 3D.
 3. Usa Pausar giro, Reanudar giro o Restablecer cámara. En Islas, usa Centrar vista.
 4. Pulsa Mostrar conexiones para ver relaciones.
 
+La leyenda de abajo a la derecha explica los colores que ves: cada categoría tiene el suyo (Código, Documentación, Nota…), y las memorias reutilizables y las Leyes Nucleares tienen color propio. Al abrir una memoria, el panel de disposiciones se pliega para dejar sitio al mapa y vuelve al cerrarla.
+
 Límites: Movimiento reducido detiene el giro. El mapa requiere gráficos 3D. Tras 3 minutos sin usar Cobalt, el giro y las órbitas se detienen suavemente para ahorrar memoria, CPU y batería; vuelven al mover el ratón o pulsar una tecla.
 
 Palabras clave: girar, zoom, mover cámara.
@@ -33,7 +35,7 @@ Dónde: Cerebro 3D → Disposiciones 3D.
 2. Elige Galaxia, Cerebro, Red Neuronal, Islas o Espacio vectorial.
 3. En Islas, elige Vectores o Tokens en Métrica de tamaño de clúster.
 
-Espacio vectorial muestra tus notas como se verían en una base de datos vectorial real: cada punto es el vector de una nota, reducido a 3 dimensiones. Las notas con significado parecido quedan cerca. La tarjeta de arriba a la izquierda dice cuánta información conservan esas 3 dimensiones. Mientras se calcula la primera vez, sigues viendo el diseño anterior. Galaxia y Espacio vectorial se agrandan cuando tienes muchas notas, para que los puntos no se amontonen.
+Espacio vectorial muestra tus notas como se verían en una base de datos vectorial real: cada punto es el vector de una nota, reducido a 3 dimensiones. Las notas con significado parecido quedan cerca. La tarjeta de arriba a la izquierda dice cuánta información conservan esas 3 dimensiones. Mientras se calcula la primera vez, sigues viendo el diseño anterior. Galaxia y Espacio vectorial se agrandan cuando tienes muchas notas, para que los puntos no se amontonen. Al cambiar de disposición, la cámara se ajusta sola para que la nueva forma llene la vista.
 
 Límites: Personalizado requiere una forma del tema activo. Espacio vectorial necesita un modelo de búsqueda instalado y solo muestra notas con vector: oculta las cifradas, las archivadas y las versiones antiguas. Los temas que usaban Árbol o Proyectos ahora se muestran como Galaxia.
 

@@ -142,6 +142,33 @@ pub fn show_main(app: &AppHandle) {
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
+        // On Wayland the window only gets a monitor once it is mapped: check right after.
+        let w = w.clone();
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+            fit_to_monitor(&w);
+        });
+    }
+}
+
+/// The default window (1440×900) is bigger than small laptop screens (e.g. 1366×768), where its
+/// right edge and the header buttons ended up off screen. When it does not fit the monitor's
+/// work area, maximize it instead.
+fn fit_to_monitor(w: &tauri::WebviewWindow) {
+    if w.is_maximized().unwrap_or(false) {
+        return;
+    }
+    let monitor = w
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| w.primary_monitor().ok().flatten());
+    let (Some(monitor), Ok(size)) = (monitor, w.outer_size()) else {
+        return;
+    };
+    let area = monitor.work_area().size;
+    if size.width > area.width || size.height > area.height {
+        let _ = w.maximize();
     }
 }
 

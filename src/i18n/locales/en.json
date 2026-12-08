@@ -205,11 +205,11 @@
       "vector_space": "Vector space",
       "custom_mesh": "Custom",
       "descriptions": {
-        "galaxy": "Star cloud grouped by topic similarity",
-        "brain": "Two hemispheres organized by category",
-        "neural_net": "Connected layers ordered by importance",
-        "project_islands": "Flat islands separated by project",
-        "vector_space": "How your notes would look in a real vector database",
+        "galaxy": "Cloud grouped by similarity",
+        "brain": "Two hemispheres by category",
+        "neural_net": "Layers by importance",
+        "project_islands": "One island per project",
+        "vector_space": "As in a real vector database",
         "custom_mesh": "3D shape defined by the active theme"
       }
     },
@@ -232,7 +232,7 @@
     "visualOnlyBadge": "Visual only · AI search unaffected",
     "soloHint": "Shift+click or reticle icon for Solo isolation",
     "filtersButton": "Filters",
-    "searchPlaceholder": "Filter preview…",
+    "searchPlaceholder": "Search the map…",
     "clearSearch": "Clear filter query",
     "onlyReusable": "Reusable only",
     "projects": "Folders",
@@ -751,7 +751,7 @@
       "explanations": {
         "read_write": "Can search your memory and save new items.",
         "read": "Can search your memory, but cannot save or modify anything.",
-        "none": "No access: cannot read from or save to your memory."
+        "none": "Cannot read from or save to your memory."
       }
     },
     "aiPrefs": {
