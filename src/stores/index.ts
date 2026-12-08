@@ -27,6 +27,8 @@ export {
 export {
   useFiltersStore,
   hasActiveVisualFilters,
+  hidesOldVersion,
+  visualFilteringApplies,
   matchesVisualFilters,
   type FiltersState,
 } from "./filters";

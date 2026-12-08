@@ -53,9 +53,11 @@ Where: Map → Filters.
 2. Choose Folders, Categories, Status, Types, or Reusable only.
 3. Use Shift+click or Solo isolate. Click Reset to clear the filters. If a result is hidden, use Clear filter and show.
 
-Limits: Filters only affect what you see. Shift+clicking a dot adds it to or removes it from your selection.
+The map shows current memories only. When a memory is edited or its file is indexed again, the previous version is kept in its Version history and is no longer drawn; archived memories are not drawn either. To see them, turn on Show old and archived versions in Filters, or choose the Superseded or Archived status.
 
-Keywords: find dots, show one folder, hide memories.
+Limits: Filters only affect what you see. Shift+clicking a dot adds it to or removes it from your selection. Reset does not turn off Show old and archived versions.
+
+Keywords: find dots, show one folder, hide memories, old versions, superseded, archived.
 
 [Take me there](cobalt://open/brain)
 

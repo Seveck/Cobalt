@@ -222,6 +222,7 @@
     }
   },
   "filterDock": {
+    "showOldVersions": "Show old and archived versions",
     "title": "Visual Filter Dock",
     "visualOnlyBadge": "Visual only · AI search unaffected",
     "soloHint": "Shift+click or reticle icon for Solo isolation",

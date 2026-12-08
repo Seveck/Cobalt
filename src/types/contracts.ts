@@ -2109,6 +2109,8 @@ export interface VisualFilters {
   categories: MemoryCategory[];
   statuses: MemoryStatus[];
   onlyReusable: boolean;
+  /** Draw replaced and archived versions too (UI-only; off by default, the map shows current memories). */
+  showOldVersions: boolean;
   /** "Solo" isolation of a single chip, if any. */
   solo: { dimension: "source_type" | "project" | "category" | "status"; value: string } | null;
 }

@@ -222,6 +222,7 @@
     }
   },
   "filterDock": {
+    "showOldVersions": "Mostrar versiones antiguas y archivadas",
     "title": "Dock de Filtros Visuales",
     "visualOnlyBadge": "Solo visual · sin efecto en tus IAs",
     "soloHint": "Shift+clic o icono de mira para aislamiento Solo",

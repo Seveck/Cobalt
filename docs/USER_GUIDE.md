@@ -53,9 +53,11 @@ Dónde: Mapa → Filtros.
 2. Elige Carpetas, Categorías, Estado, Tipos o Solo Reutilizables.
 3. Usa Shift+clic o Aislar (Solo). Para limpiar, pulsa Restablecer. Si un resultado está oculto, usa Quitar filtro y mostrar.
 
-Límites: Los filtros solo cambian lo visible. Sobre un punto, Shift+clic cambia la selección múltiple.
+El mapa muestra solo las memorias actuales. Cuando una memoria se edita o su archivo se vuelve a indexar, la versión anterior se guarda en su Historial de versiones y deja de dibujarse; tampoco se dibujan las archivadas. Para verlas, activa Mostrar versiones antiguas y archivadas en Filtros, o elige el estado Reemplazado o Archivado.
 
-Palabras clave: buscar puntos, solo una carpeta, ocultar memorias.
+Límites: Los filtros solo cambian lo visible. Sobre un punto, Shift+clic cambia la selección múltiple. Restablecer no apaga Mostrar versiones antiguas y archivadas.
+
+Palabras clave: buscar puntos, solo una carpeta, ocultar memorias, versiones antiguas, reemplazado, archivado.
 
 [Llévame ahí](cobalt://open/brain)
 
