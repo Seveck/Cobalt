@@ -151,13 +151,15 @@ Palabras clave: buscar todas las notas, búsqueda de prueba, por qué aparece.
 
 Un punto de control guarda un estado anterior del cerebro que puedes restaurar.
 
-Dónde: Cerebro 3D → Más herramientas → Volver atrás en el tiempo.
+Dónde: Cerebro 3D → Más herramientas → Puntos de restauración.
 
 1. Escribe una etiqueta y pulsa Crear snapshot.
 2. Desliza el selector hasta el punto y revisa su fecha.
 3. Pulsa Restaurar y Confirmar restauración, o Eliminar snapshot si quieres retirarlo.
 
-Límites: Restaurar cambia el estado del cerebro. Los puntos de control son locales.
+Mover el selector solo elige el punto: el mapa no cambia hasta que pulsas Restaurar. Restaurar sustituye toda tu memoria por la de ese punto; antes, Cobalt guarda otro punto con el estado actual para que puedas deshacerlo.
+
+Límites: Las memorias guardadas después de ese punto desaparecen al restaurar (siguen en el punto de seguridad). Los puntos de control son locales.
 
 Palabras clave: viaje en el tiempo, deshacer borrado de carpeta, snapshot.
 
@@ -944,7 +946,7 @@ Dónde: barra lateral Carpetas → Opciones de la carpeta → Eliminar carpeta�
 1. Pulsa Eliminar carpeta….
 2. Elige Mover su contenido a… o Eliminar también su contenido.
 3. Escribe el nombre exacto si se solicita y confirma.
-4. Para recuperar el estado, busca el punto en Cerebro 3D → Más herramientas → Volver atrás en el tiempo.
+4. Para recuperar el estado, busca el punto en Cerebro 3D → Más herramientas → Puntos de restauración.
 
 Límites: Conserva los originales. Si una IA vuelve a trabajar en la ruta, la carpeta vinculada puede reaparecer. Una carpeta grande (miles de nodos) puede tardar un rato: si pasan 5 segundos, el diálogo avisa que sigue trabajando; no cierres Cobalt.
 
@@ -1201,7 +1203,7 @@ Sí. Responde con los pasos y un botón Llévame ahí. También tienes la secci�
 - **¿Mover varias notas a la vez?** Sí. Usa **Shift+clic** y **Mover selección a carpeta…**.
 - **¿Mover solo una página de un PDF a otra carpeta?** Desde **Mover a carpeta…** se mueve el documento completo.
 - **¿Eliminar una carpeta y conservar su contenido?** Sí. Elige **Mover su contenido a…** al eliminarla.
-- **¿Recuperar una carpeta que eliminé?** Sí. Busca su punto de restauración en **Cerebro 3D → Más herramientas → Volver atrás en el tiempo**.
+- **¿Recuperar una carpeta que eliminé?** Sí. Busca su punto de restauración en **Cerebro 3D → Más herramientas → Puntos de restauración**.
 - **¿Importar un PDF o notas de texto?** Sí. Usa **Herramientas → Importador** o arrástralos al **Cerebro 3D**.
 - **¿Leer texto de una foto o de un PDF escaneado?** Sí. Instala OCR y activa **Extraer texto (OCR)** al importar.
 - **¿Importar notas de Obsidian?** Sí. Elige **Carpeta de notas Markdown (.md)**.

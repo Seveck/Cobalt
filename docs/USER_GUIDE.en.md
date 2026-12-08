@@ -151,13 +151,15 @@ Keywords: search all notes, test a search, why a result appears.
 
 A checkpoint saves the current state of your brain so you can return to it later.
 
-Where: 3D Brain → More tools → Go back in time.
+Where: 3D Brain → More tools → Restore points.
 
 1. Enter a label and click Snapshot.
 2. Move the slider to the checkpoint and check its date.
 3. Click Restore and then Confirm restore. To remove the checkpoint, click Delete snapshot.
 
-Limits: Restoring changes the state of the brain. Checkpoints stay on your device.
+Moving the slider only picks the checkpoint: the map does not change until you click Restore. Restoring replaces your whole memory with that checkpoint; first, Cobalt saves another checkpoint with the current state so you can undo it.
+
+Limits: Memories saved after that checkpoint disappear when you restore (they stay in the safety checkpoint). Checkpoints stay on your device.
 
 Keywords: time travel, undo folder deletion, snapshot.
 
@@ -944,7 +946,7 @@ Where: sidebar → Folders → Options for folder (followed by its name) → Del
 1. Click Delete folder….
 2. Choose Move its contents to… or Delete its contents too.
 3. If asked, type the exact folder name and confirm.
-4. To recover the folder, find its restore point in 3D Brain → More tools → Go back in time.
+4. To recover the folder, find its restore point in 3D Brain → More tools → Restore points.
 
 Limits: Original files stay in place. A linked folder may reappear if an AI works in that location again. A large folder (thousands of nodes) can take a while: after 5 seconds the dialog says it is still working; keep Cobalt open.
 
@@ -1201,7 +1203,7 @@ Yes. It gives you steps and a Take me there button. You can also open Help.
 - **Can I move several notes at once?** Yes. Use **Shift+click** and **Move selection to folder…**.
 - **Can I move just one page of a PDF to another folder?** **Move to folder…** moves the whole document.
 - **Can I delete a folder and keep its contents?** Yes. Choose **Move its contents to…** when deleting it.
-- **Can I recover a folder I deleted?** Yes. Look for its restore point in **3D Brain → More tools → Go back in time**.
+- **Can I recover a folder I deleted?** Yes. Look for its restore point in **3D Brain → More tools → Restore points**.
 - **Can I import a PDF or text notes?** Yes. Use **Tools → Importer** or drag them into the **3D Brain**.
 - **Can I read text from a photo or scanned PDF?** Yes. Install OCR and turn on **Extract text (OCR)** when importing.
 - **Can I import notes from Obsidian?** Yes. Choose **Markdown notes folder (.md)**.
