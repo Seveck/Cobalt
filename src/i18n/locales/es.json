@@ -274,6 +274,8 @@
     }
   },
   "inspector": {
+    "moreDetails": "Más detalles",
+    "idLabel": "ID",
     "title": "Detalles de la memoria",
     "loading": "Cargando memoria…",
     "notFound": "No se pudo cargar la memoria.",

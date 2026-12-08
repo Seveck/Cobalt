@@ -61,14 +61,14 @@ Keywords: find dots, show one folder, hide memories.
 
 ### Read, edit, and review versions
 
-The inspector shows the text, where it came from, its history, and which AI tools have used it.
+Memory details shows its content and source file first. The rest (ID, tokens, hits, which AIs used it, Governance and Version history) is folded under More details; Cobalt remembers if you leave it open.
 
 Where: Map → click a memory → Memory details.
 
-1. Read Content and AI tools using this memory.
+1. Read the Content. To see which AIs used it, open More details.
 2. Click Edit and update the text. Fill in Version reason if you want.
-3. Click Save version. Check Version History to see earlier versions.
-4. Under Governance, adjust Category, Certainty, or Nuclear Law.
+3. Click Save version. Check More details → Version history to see earlier versions.
+4. Under More details → Governance, adjust Category, Certainty, or Nuclear Law.
 
 Certainty shows how sure the AI was about what it saved: 100% if it checked it (it saw it in the code or docs, or you told it), less if it inferred it or has not tested it yet. Your AIs set it when they save and tell you when they ask whether to save something. When you hover over a memory, certainty only shows, in a warning color, if it is below 100%. Less certain memories rank a little lower in searches, and your AIs see them marked as unverified.
 
@@ -206,7 +206,7 @@ The Reusable Library holds notes, templates, and files you can use in more than 
 Where: Library → Add a file to your Reusable Library.
 
 1. Choose an Origin project if you want and click Add file. You can also drop a file here.
-2. For a memory you already saved, turn on Mark Reusable in Memory details → Governance.
+2. For a memory you already saved, turn on Mark Reusable in Memory details → More details → Governance.
 3. If you want to add a Reusable snippet, enter it and click Save snippet.
 
 Limits: For AI assistants to search the Library directly, turn on Search reusable code in Connectors.
@@ -1228,10 +1228,10 @@ Yes. It gives you steps and a Take me there button. You can also open Help.
 - **Can I relink a file I moved?** Yes. Use **Relink file**.
 - **Can I save a template for other projects?** Yes. Use **Library → Add file** or **Mark Reusable** in Memory details.
 - **Can I take a template out of the Library and keep the note?** Yes. Click **Retire**.
-- **Can I pin a rule for my AI assistants?** Yes. Turn on **Nuclear Law** in **Memory details → Governance**.
+- **Can I pin a rule for my AI assistants?** Yes. Turn on **Nuclear Law** in **Memory details → More details → Governance**.
 - **Can I hide a memory and get it back later?** Yes. Use **Archive**, then **Restore memory**.
 - **Can I delete all memories from one source with one button?** Not yet. Deleting by source is planned.
-- **Can I see which AI read a memory?** Yes. Check **AI tools using this memory** in Memory details.
+- **Can I see which AI read a memory?** Yes. Check **More details → AI tools using this memory** in Memory details.
 - **Can I replay an AI search on the map?** Yes. Use **Replay in 3D** in **Request History**.
 - **Can I see how much money I saved?** Yes, as an estimate. Set your prices in **Settings → Advanced options → Savings**.
 - **Can I see which model my external AI used in Activity?** Activity only shows the name of the AI app.

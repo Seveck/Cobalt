@@ -59,7 +59,14 @@ import {
   useThemeStore,
 } from "@/stores";
 import { FolderPickerDialog } from "@/components/projects/FolderPickerDialog";
-import { ErrorAlert, Select, Skeleton, Toggle, type SelectOption } from "@/components/ui";
+import {
+  ErrorAlert,
+  FoldSection,
+  Select,
+  Skeleton,
+  Toggle,
+  type SelectOption,
+} from "@/components/ui";
 import {
   MEMORY_CATEGORIES,
   type ArchiveImpact,
@@ -548,11 +555,6 @@ export function NodeInspector({ memoryId, onClose }: NodeInspectorProps) {
           <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-cobalt-ink">
             {t("inspector.title")}
           </div>
-          {memory && (
-            <div className="mt-0.5 truncate font-mono text-[10px] text-bone-subtle">
-              {memory.id}
-            </div>
-          )}
         </div>
         <div className="flex items-center gap-1">
           <button
@@ -748,17 +750,18 @@ export function NodeInspector({ memoryId, onClose }: NodeInspectorProps) {
                 <span className="rounded-[2px] border border-rule-strong bg-surface-2 px-1.5 py-0.5 uppercase text-bone-muted">
                   {memory.source_type}
                 </span>
-                <span
-                  className={`rounded-[2px] border px-1.5 py-0.5 uppercase ${
-                    memory.status === "active"
-                      ? "border-verdigris-rule bg-verdigris-wash text-verdigris"
-                      : memory.status === "superseded"
+                {/* "Active" is the normal state: only a replaced or archived memory gets a badge. */}
+                {memory.status !== "active" && (
+                  <span
+                    className={`rounded-[2px] border px-1.5 py-0.5 uppercase ${
+                      memory.status === "superseded"
                         ? "border-ochre-rule bg-ochre-wash text-ochre"
                         : "border-rule bg-surface-2 text-bone-subtle"
-                  }`}
-                >
-                  {t(`statuses.${memory.status}`)}
-                </span>
+                    }`}
+                  >
+                    {t(`statuses.${memory.status}`)}
+                  </span>
+                )}
                 {memory.category === "ocr" && (
                   <span
                     title={t("ocr.badgeTooltip")}
@@ -787,67 +790,7 @@ export function NodeInspector({ memoryId, onClose }: NodeInspectorProps) {
                   </span>
                 )}
               </div>
-
-              <div className="grid grid-cols-3 divide-x divide-rule rounded-[2px] border border-rule bg-void font-mono text-[10px] tabular-nums">
-                <div className="px-2.5 py-1.5">
-                  <div className="text-bone-subtle">{t("inspector.tokensLabel")}</div>
-                  <div className="mt-0.5 font-semibold text-bone">{memory.chunk_tokens}</div>
-                </div>
-                <div className="px-2.5 py-1.5">
-                  <div className="text-bone-subtle">{t("inspector.hitsLabel")}</div>
-                  <div className="mt-0.5 font-semibold text-bone">{memory.hit_count}</div>
-                </div>
-                <div className="px-2.5 py-1.5">
-                  <div className="text-bone-subtle">{t("inspector.reusesLabel")}</div>
-                  <div className="mt-0.5 font-semibold text-bone">{memory.reuse_count}</div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => askAboutMemory(memory)}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-[2px] border border-cobalt-rule bg-cobalt-wash/75 px-3 py-1.5 text-xs font-medium text-cobalt-ink transition-colors hover:bg-cobalt hover:text-on-accent focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none"
-              >
-                <MessageSquare size={12} aria-hidden />
-                <span>{t("assistant.askAboutMemory")}</span>
-              </button>
             </div>
-
-            {/* Agents using this memory (`get_archive_impact`) */}
-            {archiveImpact && (
-              <section className="space-y-2 rounded-[2px] border border-rule bg-void p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-bone-subtle">
-                    <Users size={11} className="text-cobalt-ink" aria-hidden />
-                    {t("inspector.agentsUsingTitle")}
-                  </h3>
-                  <span className="font-mono text-[10px] tabular-nums text-bone-subtle">
-                    {archiveImpact.other_clients.length}
-                  </span>
-                </div>
-
-                {archiveImpact.other_clients.length === 0 ? (
-                  <p className="text-[11px] text-bone-subtle">{t("inspector.noAgentsUsing")}</p>
-                ) : (
-                  <div className="divide-y divide-rule">
-                    {archiveImpact.other_clients.map((client) => (
-                      <div
-                        key={client.client_name}
-                        className="flex items-center justify-between gap-2 py-1.5 font-mono text-[11px]"
-                      >
-                        <span className="font-medium text-bone">
-                          {formatAiClientName(client.client_name)}
-                        </span>
-                        <span className="tabular-nums text-bone-muted">
-                          {t("inspector.agentUsesCount", { count: client.uses })} ·{" "}
-                          {formatDate(client.last_used_at)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-            )}
 
             {/* Content / Encryption section */}
             <section className="space-y-2.5">
@@ -1035,6 +978,15 @@ export function NodeInspector({ memoryId, onClose }: NodeInspectorProps) {
               )}
             </section>
 
+          <button
+              type="button"
+              onClick={() => askAboutMemory(memory)}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-[2px] border border-cobalt-rule bg-cobalt-wash/75 px-3 py-1.5 text-xs font-medium text-cobalt-ink transition-colors hover:bg-cobalt hover:text-on-accent focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none"
+            >
+              <MessageSquare size={12} aria-hidden />
+              <span>{t("assistant.askAboutMemory")}</span>
+            </button>
+
             {/* Real Source Document (`get_source_document` + `verify_source_document`) */}
             <section className="space-y-2 rounded-[2px] border border-rule bg-surface-2 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1129,218 +1081,260 @@ export function NodeInspector({ memoryId, onClose }: NodeInspectorProps) {
               )}
             </section>
 
-            {/* Governance Controls (`patch_memory`) */}
-            <section className="space-y-3 border-t border-rule pt-4">
-              <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-bone-subtle">
-                {t("inspector.governanceSection")}
-              </h3>
-
-              {/* Move to folder (`move_to_project`) */}
-              <div className="flex items-center justify-between gap-3">
-                <span className="inline-flex items-center gap-1.5 text-xs text-bone-muted">
-                  <FolderInput size={12} className="text-cobalt-ink" aria-hidden />
-                  {t("folders.folderLabel")}
-                </span>
-                <button
-                  type="button"
-                  disabled={readOnly || busy}
-                  onClick={() => setMoveDialogOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-[2px] border border-rule-strong bg-surface-2 px-2.5 py-1 font-mono text-[11px] text-bone transition-colors hover:border-cobalt-rule hover:bg-cobalt-wash hover:text-cobalt-ink disabled:opacity-45"
-                >
-                  <FolderInput size={11} aria-hidden />
-                  <span>{t("folders.moveAction")}</span>
-                </button>
+            {/* Secondary details, folded by default: content comes first. */}
+            <FoldSection title={t("inspector.moreDetails")} storageKey="cobalt.inspectorDetailsOpen">
+              <div className="font-mono text-[10px] text-bone-subtle">
+                <span className="text-bone-muted">{t("inspector.idLabel")}</span>{" "}
+                <span className="select-text">{memory.id}</span>
               </div>
-
-              {/* Category */}
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-xs text-bone-muted">{t("inspector.categoryLabel")}</span>
-                <Select<MemoryCategory>
-                  value={memory.category}
-                  options={categoryOptions}
-                  disabled={readOnly || busy}
-                  size="sm"
-                  align="right"
-                  className="w-40"
-                  onChange={(category) => void handlePatch({ category })}
-                />
-              </div>
-
-              {/* Confidence slider */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-bone-muted">{t("inspector.confidenceLabel")}</span>
-                  <span className="font-mono text-[11px] tabular-nums text-cobalt-ink">
-                    {Math.round(confidenceDraft * 100)}%
-                  </span>
+              <div className="grid grid-cols-3 divide-x divide-rule rounded-[2px] border border-rule bg-void font-mono text-[10px] tabular-nums">
+                <div className="px-2.5 py-1.5">
+                  <div className="text-bone-subtle">{t("inspector.tokensLabel")}</div>
+                  <div className="mt-0.5 font-semibold text-bone">{memory.chunk_tokens}</div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    disabled={readOnly || busy}
-                    value={confidenceDraft}
-                    onChange={(e) => setConfidenceDraft(Number(e.target.value))}
-                    className="h-1.5 flex-1 cursor-pointer accent-cobalt"
-                  />
-                  {Math.abs(confidenceDraft - memory.confidence) > 0.001 && (
-                    <button
-                      type="button"
-                      disabled={readOnly || busy}
-                      onClick={() => void handlePatch({ confidence: confidenceDraft })}
-                      className="rounded-[2px] border border-cobalt-rule bg-cobalt-wash px-2 py-0.5 font-mono text-[10px] text-cobalt-ink hover:bg-cobalt hover:text-bone"
-                    >
-                      {t("common.apply")}
-                    </button>
-                  )}
+                <div className="px-2.5 py-1.5">
+                  <div className="text-bone-subtle">{t("inspector.hitsLabel")}</div>
+                  <div className="mt-0.5 font-semibold text-bone">{memory.hit_count}</div>
+                </div>
+                <div className="px-2.5 py-1.5">
+                  <div className="text-bone-subtle">{t("inspector.reusesLabel")}</div>
+                  <div className="mt-0.5 font-semibold text-bone">{memory.reuse_count}</div>
                 </div>
               </div>
 
-              {/* Nuclear Law (`is_core_pin`) */}
-              <div className="flex items-center justify-between gap-3 rounded-[2px] border border-rule bg-surface-2 px-3 py-2">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-bone">
-                    <Pin size={12} className="text-ochre" aria-hidden />
-                    <span>{t("brain.corePin")}</span>
+
+            {/* Agents using this memory (`get_archive_impact`) */}
+              {archiveImpact && (
+                <section className="space-y-2 rounded-[2px] border border-rule bg-void p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-bone-subtle">
+                      <Users size={11} className="text-cobalt-ink" aria-hidden />
+                      {t("inspector.agentsUsingTitle")}
+                    </h3>
+                    <span className="font-mono text-[10px] tabular-nums text-bone-subtle">
+                      {archiveImpact.other_clients.length}
+                    </span>
                   </div>
-                  <p className="mt-0.5 text-[11px] text-bone-subtle">
-                    {t("inspector.corePinHint")}
-                  </p>
-                </div>
-                <Toggle
-                  checked={memory.is_core_pin}
-                  disabled={readOnly || busy}
-                  ariaLabel={t("brain.corePin")}
-                  onChange={(is_core_pin) => void handlePatch({ is_core_pin })}
-                />
-              </div>
 
-              {/* Mark Reusable */}
-              <div className="space-y-2.5 rounded-[2px] border border-rule bg-surface-2 p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-xs font-medium text-bone">
-                      <Repeat size={12} className="text-pulse-reuse" aria-hidden />
-                      <span>{t("inspector.markReusable")}</span>
+                  {archiveImpact.other_clients.length === 0 ? (
+                    <p className="text-[11px] text-bone-subtle">{t("inspector.noAgentsUsing")}</p>
+                  ) : (
+                    <div className="divide-y divide-rule">
+                      {archiveImpact.other_clients.map((client) => (
+                        <div
+                          key={client.client_name}
+                          className="flex items-center justify-between gap-2 py-1.5 font-mono text-[11px]"
+                        >
+                          <span className="font-medium text-bone">
+                            {formatAiClientName(client.client_name)}
+                          </span>
+                          <span className="tabular-nums text-bone-muted">
+                            {t("inspector.agentUsesCount", { count: client.uses })} ·{" "}
+                            {formatDate(client.last_used_at)}
+                          </span>
+                        </div>
+                      ))}
                     </div>
-                    <p className="mt-0.5 text-[11px] text-bone-subtle">
-                      {t("inspector.reusableHint")}
-                    </p>
-                  </div>
-                  <Toggle
-                    checked={memory.is_reusable}
-                    disabled={readOnly || busy}
-                    ariaLabel={t("inspector.markReusable")}
-                    onChange={(is_reusable) => void handlePatch({ is_reusable })}
-                  />
-                </div>
+                  )}
+                </section>
+              )}
 
-                {memory.is_reusable && (
-                  <div className="space-y-1.5 border-t border-rule pt-2">
-                    <label className="block font-mono text-[10px] uppercase tracking-[0.1em] text-bone-subtle">
-                      {t("inspector.reusableSnippetLabel")}
-                    </label>
-                    <textarea
-                      rows={3}
-                      disabled={readOnly || busy}
-                      value={snippetDraft}
-                      onChange={(e) => setSnippetDraft(e.target.value)}
-                      placeholder={t("inspector.reusableSnippetPlaceholder")}
-                      className="w-full rounded-[2px] border border-rule bg-void p-2 font-mono text-[11px] text-bone focus:border-cobalt-ink focus:outline-none"
-                    />
-                    {snippetDraft !== (memory.reusable_snippet ?? "") && (
-                      <button
-                        type="button"
-                        disabled={readOnly || busy}
-                        onClick={() =>
-                          void handlePatch({
-                            reusable_snippet: snippetDraft.trim() ? snippetDraft : null,
-                          })
-                        }
-                        className="rounded-[2px] border border-cobalt-rule bg-cobalt-wash px-2.5 py-1 font-mono text-[10px] text-cobalt-ink hover:bg-cobalt hover:text-bone"
-                      >
-                        {t("inspector.saveSnippet")}
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
+              {/* Governance Controls (`patch_memory`) */}
+              <section className="space-y-3 border-t border-rule pt-4">
+                <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-bone-subtle">
+                  {t("inspector.governanceSection")}
+                </h3>
 
-              {/* Branch assignment */}
-              {branchOptions.length > 0 && (
+                {/* Category */}
                 <div className="flex items-center justify-between gap-3">
-                  <span className="inline-flex items-center gap-1.5 text-xs text-bone-muted">
-                    <GitBranch size={12} className="text-cobalt-ink" aria-hidden />
-                    {t("shell.branch")}
-                  </span>
-                  <Select<Uuid>
-                    value={memory.branch_id}
-                    options={branchOptions}
-                    disabled={readOnly || busy || branchOptions.length <= 1}
+                  <span className="text-xs text-bone-muted">{t("inspector.categoryLabel")}</span>
+                  <Select<MemoryCategory>
+                    value={memory.category}
+                    options={categoryOptions}
+                    disabled={readOnly || busy}
                     size="sm"
                     align="right"
                     className="w-40"
-                    onChange={(branch_id) => void handlePatch({ branch_id })}
+                    onChange={(category) => void handlePatch({ category })}
                   />
                 </div>
-              )}
-            </section>
 
-            {/* Version History (`get_memory_history` with `version_reason`) */}
-            <section className="space-y-2 border-t border-rule pt-4">
-              <div className="flex items-center justify-between">
-                <h3 className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-bone-subtle">
-                  <History size={11} aria-hidden />
-                  {t("inspector.historySection")}
-                </h3>
-                <span className="font-mono text-[10px] tabular-nums text-bone-subtle">
-                  {history.length}
-                </span>
-              </div>
-
-              {history.length === 0 ? (
-                <p className="text-xs text-bone-subtle">{t("inspector.noHistory")}</p>
-              ) : (
+                {/* Confidence slider */}
                 <div className="space-y-1.5">
-                  {history.map((ver, idx) => {
-                    const isCurrent = ver.id === memory.id;
-                    return (
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-bone-muted">{t("inspector.confidenceLabel")}</span>
+                    <span className="font-mono text-[11px] tabular-nums text-cobalt-ink">
+                      {Math.round(confidenceDraft * 100)}%
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      disabled={readOnly || busy}
+                      value={confidenceDraft}
+                      onChange={(e) => setConfidenceDraft(Number(e.target.value))}
+                      className="h-1.5 flex-1 cursor-pointer accent-cobalt"
+                    />
+                    {Math.abs(confidenceDraft - memory.confidence) > 0.001 && (
                       <button
-                        key={ver.id}
                         type="button"
-                        onClick={() => {
-                          if (!isCurrent) {
-                            focusNodes([ver.id], { mode: "focus", navigate: false, select: true });
-                          }
-                        }}
-                        className={`w-full rounded-[2px] border p-2.5 text-left transition-colors ${
-                          isCurrent
-                            ? "border-cobalt-rule bg-cobalt-wash/70"
-                            : "border-rule bg-void hover:border-rule-strong hover:bg-surface-2"
-                        }`}
+                        disabled={readOnly || busy}
+                        onClick={() => void handlePatch({ confidence: confidenceDraft })}
+                        className="rounded-[2px] border border-cobalt-rule bg-cobalt-wash px-2 py-0.5 font-mono text-[10px] text-cobalt-ink hover:bg-cobalt hover:text-bone"
                       >
-                        <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-                          <span className="font-semibold text-bone">
-                            v{idx + 1} · {t(`statuses.${ver.status}`)}
-                          </span>
-                          <span className="text-bone-subtle">{formatDate(ver.updated_at)}</span>
-                        </div>
-                        {ver.version_reason && (
-                          <div className="mt-1 font-mono text-[10px] text-ochre">
-                            {t("inspector.reasonPrefix")}: {ver.version_reason}
-                          </div>
-                        )}
-                        <p className="mt-1 line-clamp-2 text-[11px] text-bone-muted">
-                          {ver.is_encrypted ? t("inspector.encryptedHidden") : ver.content}
-                        </p>
+                        {t("common.apply")}
                       </button>
-                    );
-                  })}
+                    )}
+                  </div>
                 </div>
-              )}
-            </section>
+
+                {/* Nuclear Law (`is_core_pin`) */}
+                <div className="flex items-center justify-between gap-3 rounded-[2px] border border-rule bg-surface-2 px-3 py-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 text-xs font-medium text-bone">
+                      <Pin size={12} className="text-ochre" aria-hidden />
+                      <span>{t("brain.corePin")}</span>
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-bone-subtle">
+                      {t("inspector.corePinHint")}
+                    </p>
+                  </div>
+                  <Toggle
+                    checked={memory.is_core_pin}
+                    disabled={readOnly || busy}
+                    ariaLabel={t("brain.corePin")}
+                    onChange={(is_core_pin) => void handlePatch({ is_core_pin })}
+                  />
+                </div>
+
+                {/* Mark Reusable */}
+                <div className="space-y-2.5 rounded-[2px] border border-rule bg-surface-2 p-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-bone">
+                        <Repeat size={12} className="text-pulse-reuse" aria-hidden />
+                        <span>{t("inspector.markReusable")}</span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-bone-subtle">
+                        {t("inspector.reusableHint")}
+                      </p>
+                    </div>
+                    <Toggle
+                      checked={memory.is_reusable}
+                      disabled={readOnly || busy}
+                      ariaLabel={t("inspector.markReusable")}
+                      onChange={(is_reusable) => void handlePatch({ is_reusable })}
+                    />
+                  </div>
+
+                  {memory.is_reusable && (
+                    <div className="space-y-1.5 border-t border-rule pt-2">
+                      <label className="block font-mono text-[10px] uppercase tracking-[0.1em] text-bone-subtle">
+                        {t("inspector.reusableSnippetLabel")}
+                      </label>
+                      <textarea
+                        rows={3}
+                        disabled={readOnly || busy}
+                        value={snippetDraft}
+                        onChange={(e) => setSnippetDraft(e.target.value)}
+                        placeholder={t("inspector.reusableSnippetPlaceholder")}
+                        className="w-full rounded-[2px] border border-rule bg-void p-2 font-mono text-[11px] text-bone focus:border-cobalt-ink focus:outline-none"
+                      />
+                      {snippetDraft !== (memory.reusable_snippet ?? "") && (
+                        <button
+                          type="button"
+                          disabled={readOnly || busy}
+                          onClick={() =>
+                            void handlePatch({
+                              reusable_snippet: snippetDraft.trim() ? snippetDraft : null,
+                            })
+                          }
+                          className="rounded-[2px] border border-cobalt-rule bg-cobalt-wash px-2.5 py-1 font-mono text-[10px] text-cobalt-ink hover:bg-cobalt hover:text-bone"
+                        >
+                          {t("inspector.saveSnippet")}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Branch assignment */}
+                {branchOptions.length > 0 && (
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="inline-flex items-center gap-1.5 text-xs text-bone-muted">
+                      <GitBranch size={12} className="text-cobalt-ink" aria-hidden />
+                      {t("shell.branch")}
+                    </span>
+                    <Select<Uuid>
+                      value={memory.branch_id}
+                      options={branchOptions}
+                      disabled={readOnly || busy || branchOptions.length <= 1}
+                      size="sm"
+                      align="right"
+                      className="w-40"
+                      onChange={(branch_id) => void handlePatch({ branch_id })}
+                    />
+                  </div>
+                )}
+              </section>
+
+              {/* Version History (`get_memory_history` with `version_reason`) */}
+              <section className="space-y-2 border-t border-rule pt-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-bone-subtle">
+                    <History size={11} aria-hidden />
+                    {t("inspector.historySection")}
+                  </h3>
+                  <span className="font-mono text-[10px] tabular-nums text-bone-subtle">
+                    {history.length}
+                  </span>
+                </div>
+
+                {history.length === 0 ? (
+                  <p className="text-xs text-bone-subtle">{t("inspector.noHistory")}</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {history.map((ver, idx) => {
+                      const isCurrent = ver.id === memory.id;
+                      return (
+                        <button
+                          key={ver.id}
+                          type="button"
+                          onClick={() => {
+                            if (!isCurrent) {
+                              focusNodes([ver.id], { mode: "focus", navigate: false, select: true });
+                            }
+                          }}
+                          className={`w-full rounded-[2px] border p-2.5 text-left transition-colors ${
+                            isCurrent
+                              ? "border-cobalt-rule bg-cobalt-wash/70"
+                              : "border-rule bg-void hover:border-rule-strong hover:bg-surface-2"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+                            <span className="font-semibold text-bone">
+                              v{idx + 1} · {t(`statuses.${ver.status}`)}
+                            </span>
+                            <span className="text-bone-subtle">{formatDate(ver.updated_at)}</span>
+                          </div>
+                          {ver.version_reason && (
+                            <div className="mt-1 font-mono text-[10px] text-ochre">
+                              {t("inspector.reasonPrefix")}: {ver.version_reason}
+                            </div>
+                          )}
+                          <p className="mt-1 line-clamp-2 text-[11px] text-bone-muted">
+                            {ver.is_encrypted ? t("inspector.encryptedHidden") : ver.content}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            </FoldSection>
 
             {/* Archive & Delete Actions */}
             <section className="space-y-2 border-t border-rule pt-4">

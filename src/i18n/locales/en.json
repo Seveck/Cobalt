@@ -274,6 +274,8 @@
     }
   },
   "inspector": {
+    "moreDetails": "More details",
+    "idLabel": "ID",
     "title": "Memory details",
     "loading": "Loading memory…",
     "notFound": "Memory could not be loaded.",
