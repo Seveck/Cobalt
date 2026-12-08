@@ -220,6 +220,72 @@ pub enum ClientPermission {
     ReadWrite,
 }
 
+impl ClientPermission {
+    /// Lower = more restrictive.
+    fn rank(self) -> u8 {
+        match self {
+            Self::None => 0,
+            Self::Read => 1,
+            Self::ReadWrite => 2,
+        }
+    }
+}
+
+/// One key per AI, whatever name it reports (contract v1.35.0): lowercase, spaces and `-` as
+/// `_`, without a trailing `_mcp_client` / `_client`, then known aliases mapped to the
+/// connector key (`AiClient`). `codex-mcp-client`, `Codex` → `codex_cli`; `claude-code` →
+/// `claude_code`; `claude-ai` → `claude_desktop`.
+pub fn canonical_client_key(name: &str) -> String {
+    let mut key: String = name
+        .trim()
+        .to_lowercase()
+        .chars()
+        .map(|c| {
+            if c.is_whitespace() || c == '-' {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    for suffix in ["_mcp_client", "_client"] {
+        if let Some(stripped) = key.strip_suffix(suffix)
+            && !stripped.is_empty()
+        {
+            key = stripped.to_owned();
+            break;
+        }
+    }
+    let alias = match key.as_str() {
+        "claude_ai" | "claude_desktop_app" => "claude_desktop",
+        "cursor_vscode" => "cursor",
+        "codex" | "openai_codex" => "codex_cli",
+        "gemini" => "gemini_cli",
+        "agy" | "agy_cli" | "antigravity_cli" | "antigravity_ide" | "google_antigravity" => {
+            "antigravity"
+        }
+        _ => return key,
+    };
+    alias.to_owned()
+}
+
+/// The permission of the AI that reported `client` (contract v1.35.0): every entry for the
+/// same AI (see [`canonical_client_key`]) counts and the most restrictive wins, so blocking
+/// "Codex" in Connectors also blocks it when it connects as `codex-mcp-client`. Default:
+/// read + write.
+pub fn resolve_client_permission(
+    permissions: &BTreeMap<String, ClientPermission>,
+    client: &str,
+) -> ClientPermission {
+    let target = canonical_client_key(client);
+    permissions
+        .iter()
+        .filter(|(key, _)| canonical_client_key(key) == target)
+        .map(|(_, p)| *p)
+        .min_by_key(|p| p.rank())
+        .unwrap_or_default()
+}
+
 /// How saved tokens are shown as money and time (contract v1.15.0). Estimates.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -451,6 +517,49 @@ impl AppSettings {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn every_name_of_an_ai_maps_to_its_connector_key() {
+        for (name, key) in [
+            ("codex-mcp-client", "codex_cli"),
+            ("Codex", "codex_cli"),
+            ("codex_cli", "codex_cli"),
+            ("claude-code", "claude_code"),
+            ("claude-code-mcp-client", "claude_code"),
+            ("claude-ai", "claude_desktop"),
+            ("cursor-vscode", "cursor"),
+            ("gemini-cli-mcp-client", "gemini_cli"),
+            ("antigravity-client", "antigravity"),
+            ("agy", "antigravity"),
+            ("Windsurf", "windsurf"),
+            ("Cline", "cline"),
+            ("some-new-ai", "some_new_ai"),
+            ("_client", "_client"),
+        ] {
+            assert_eq!(canonical_client_key(name), key, "{name}");
+        }
+    }
+
+    #[test]
+    fn the_most_restrictive_permission_of_an_ai_wins() {
+        let mut map = BTreeMap::new();
+        map.insert("codex_cli".to_owned(), ClientPermission::Read);
+        map.insert("codex-mcp-client".to_owned(), ClientPermission::ReadWrite);
+        map.insert("Codex".to_owned(), ClientPermission::None);
+        map.insert("cursor".to_owned(), ClientPermission::Read);
+        assert_eq!(
+            resolve_client_permission(&map, "codex-mcp-client"),
+            ClientPermission::None
+        );
+        assert_eq!(
+            resolve_client_permission(&map, "cursor-vscode"),
+            ClientPermission::Read
+        );
+        assert_eq!(
+            resolve_client_permission(&map, "claude-code"),
+            ClientPermission::ReadWrite
+        );
+    }
+
     use super::*;
 
     #[test]

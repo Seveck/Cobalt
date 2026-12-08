@@ -355,6 +355,8 @@ Where: Connectors → Supported AI assistants (1-click) or Other detected AIs.
 2. Choose Read and write, Read only, or No access.
 3. Check the confirmation message.
 
+An AI can connect under several names (Codex, for example, also appears as codex-mcp-client). The permission you choose on its card applies to all of them, and Cobalt lists it once.
+
 Limits: When Read-Only Mode is on, it takes priority over each app's write permission. Cobalt recognizes each AI by the name it sends itself, so these permissions organize trusted AIs; they do not protect against a malicious program already running on your computer.
 
 Keywords: permissions, block AI, remove access.

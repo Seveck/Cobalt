@@ -26,22 +26,25 @@ export function isInternalClient(client: string): boolean {
   );
 }
 
-/** Resolve the effective permission for a client (`read_write` when absent). */
+/**
+ * The permission the daemon applies to `clientKey` (contract v1.35.0): every entry for the
+ * same AI counts and the most restrictive wins; `read_write` when absent.
+ */
 export function resolveClientPermission(
   permissions: Record<string, ClientPermission> | undefined,
   clientKey: string,
 ): ClientPermission {
   if (!permissions) return "read_write";
-  const exact = permissions[clientKey];
-  if (exact) return exact;
-  const targetNorm = normalizeClientKey(clientKey);
+  const target = canonicalAiKey(clientKey);
+  let result: ClientPermission = "read_write";
   for (const [key, value] of Object.entries(permissions)) {
-    if (normalizeClientKey(key) === targetNorm) {
-      return value;
-    }
+    if (canonicalAiKey(key) !== target) continue;
+    if (PERMISSION_RANK[value] < PERMISSION_RANK[result]) result = value;
   }
-  return "read_write";
+  return result;
 }
+
+const PERMISSION_RANK: Record<ClientPermission, number> = { none: 0, read: 1, read_write: 2 };
 
 /** Resolve USD per 1M tokens for an optional client, falling back to the global price. */
 export function resolvePricePerMillion(
@@ -93,31 +96,34 @@ export function resolvePricePerMillion(
 }
 
 /**
- * Names an AI reports over MCP mapped to its connector key (e.g. `codex-mcp-client` →
- * `codex_cli`). Used to show one price row per AI; never for permissions.
+ * One key per AI, whatever name it reports — the same rule as the daemon's
+ * `canonical_client_key` (contract v1.35.0): `codex-mcp-client`, `Codex` → `codex_cli`;
+ * `claude-code` → `claude_code`; `claude-ai` → `claude_desktop`.
  */
+export function canonicalAiKey(client: string): string {
+  let key = client.trim().toLowerCase().replace(/[\s-]/g, "_");
+  for (const suffix of ["_mcp_client", "_client"]) {
+    if (key.endsWith(suffix) && key.length > suffix.length) {
+      key = key.slice(0, -suffix.length);
+      break;
+    }
+  }
+  return AI_KEY_ALIASES[key] ?? key;
+}
+
 const AI_KEY_ALIASES: Record<string, string> = {
+  claude_ai: "claude_desktop",
+  claude_desktop_app: "claude_desktop",
+  cursor_vscode: "cursor",
   codex: "codex_cli",
-  codex_mcp_client: "codex_cli",
-  codex_cli_mcp_client: "codex_cli",
   openai_codex: "codex_cli",
-  claude_code_mcp_client: "claude_code",
   gemini: "gemini_cli",
-  gemini_cli_mcp_client: "gemini_cli",
   agy: "antigravity",
   agy_cli: "antigravity",
-  agy_mcp_client: "antigravity",
   antigravity_cli: "antigravity",
   antigravity_ide: "antigravity",
-  antigravity_client: "antigravity",
-  antigravity_mcp_client: "antigravity",
   google_antigravity: "antigravity",
 };
-
-export function canonicalAiKey(client: string): string {
-  const norm = normalizeClientKey(client);
-  return AI_KEY_ALIASES[norm] ?? norm;
-}
 
 /** Compute estimated USD saved for a token count (optionally using per-client pricing). */
 export function calculateSavingsUsd(

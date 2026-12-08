@@ -355,6 +355,8 @@ Dónde: Conectores → Asistentes compatibles (1 clic) o Otras IAs detectadas.
 2. Elige Lectura y escritura, Solo lectura o Sin acceso.
 3. Comprueba el aviso.
 
+Una IA puede conectarse con varios nombres (Codex, por ejemplo, también aparece como codex-mcp-client). El permiso que eliges en su tarjeta se aplica a todos ellos, y Cobalt la muestra una sola vez.
+
 Límites: El modo global Solo lectura prevalece sobre el permiso de escritura. Cobalt reconoce cada IA por el nombre que ella misma envía, así que estos permisos ordenan el trabajo de IAs de confianza; no protegen contra un programa malicioso que ya se ejecuta en tu equipo.
 
 Palabras clave: permisos, bloquear IA, quitar acceso.

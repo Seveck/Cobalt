@@ -34,8 +34,10 @@ impl Daemon {
             .map(|&client| {
                 config.capture.session_context
                     && session_start_hook(dirs, client).is_some_and(|client_name| {
-                        config.mcp.client_permissions.get(client_name)
-                            != Some(&ClientPermission::None)
+                        cobalt_core::config::resolve_client_permission(
+                            &config.mcp.client_permissions,
+                            client_name,
+                        ) != ClientPermission::None
                     })
             })
             .collect();

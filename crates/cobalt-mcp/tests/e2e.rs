@@ -930,6 +930,12 @@ async fn per_ai_permissions_and_injection_hold() {
                 "reader-ai".into(),
                 cobalt_core::config::ClientPermission::Read,
             );
+            // v1.35.0: set on the Connectors card (connector key), applied to the name the AI
+            // really reports.
+            s.mcp.client_permissions.insert(
+                "codex_cli".into(),
+                cobalt_core::config::ClientPermission::None,
+            );
         })
         .await
         .unwrap();
@@ -962,6 +968,16 @@ async fn per_ai_permissions_and_injection_hold() {
         )
         .await;
     assert_eq!(r["isError"], true, "{r}");
+    assert_eq!(r["structuredContent"]["kind"], "permission_denied", "{r}");
+
+    // v1.35.0: Codex connects as "codex-mcp-client"; the card's "codex_cli" block applies.
+    let mut codex = client("codex-mcp-client").await;
+    let r = codex
+        .call(
+            "search_memory",
+            json!({ "query": "anything", "project": "global" }),
+        )
+        .await;
     assert_eq!(r["structuredContent"]["kind"], "permission_denied", "{r}");
 
     let mut reader = client("reader-ai").await;
