@@ -18,7 +18,7 @@
     "enShort": "EN"
   },
   "nav": {
-    "brain": "3D Brain",
+    "brain": "Map",
     "library": "Library",
     "telemetry": "Telemetry",
     "stats": "Statistics",
@@ -158,14 +158,15 @@
     }
   },
   "brain": {
-    "nodesCount": "{{count}} nodes",
+    "nodesCount_one": "{{count}} memory",
+    "nodesCount_other": "{{count}} memories",
     "edgesCount": "{{count}} edges",
     "resetCamera": "Reset camera",
     "pauseRotation": "Pause rotation",
     "resumeRotation": "Resume rotation",
     "rotationDisabledReducedMotion": "Rotation disabled by Reduced motion",
     "centerView": "Center view",
-    "centerViewHint": "Smoothly frame visible nodes in the current layout",
+    "centerViewHint": "Smoothly frame visible memories in the current layout",
     "centerViewIslandsHint": "Smoothly frame an overview of all project islands",
     "showConnections": "Show connections",
     "showConnectionsHint": "Show all real connections between your memories (always visible on hover or selection)",
@@ -245,20 +246,20 @@
   "synaptic": {
     "toggleFeed": "Toggle recent activity feed",
     "replay": "Replay",
-    "matchedNodes": "{{count}} nodes lit",
+    "matchedNodes": "{{count}} memories lit",
     "savedTokens": "{{count}} tokens saved",
     "matchedMemoriesLabel": "Matched memories",
-    "focusNodeHint": "Select and focus this memory in 3D",
+    "focusNodeHint": "Select and focus this memory on the map",
     "moreMatched": "+{{count}} more",
-    "focusAllHint": "Focus all matched nodes in 3D",
+    "focusAllHint": "Focus all lit memories on the map",
     "loadingMemory": "Memory {{id}}",
-    "outOfView_one": "1 node out of view",
-    "outOfView_other": "{{count}} nodes out of view",
-    "filteredOut_one": "1 node hidden by filters",
-    "filteredOut_other": "{{count}} nodes hidden by filters",
+    "outOfView_one": "1 memory out of view",
+    "outOfView_other": "{{count}} memories out of view",
+    "filteredOut_one": "1 memory hidden by filters",
+    "filteredOut_other": "{{count}} memories hidden by filters",
     "filteredSuffix": "+{{count}} filtered",
-    "focusOffScreenHint": "Click to move camera to these nodes",
-    "clearFiltersHint": "Click to clear filters and show these nodes",
+    "focusOffScreenHint": "Click to move the camera to these memories",
+    "clearFiltersHint": "Click to clear filters and show these memories",
     "possiblyOutdated": "possibly outdated",
     "possiblyOutdatedTooltip": "A newer memory or one specific to this folder says something different.",
     "possiblyOutdatedHistory_one": "1 possibly outdated memory",
@@ -273,7 +274,7 @@
     }
   },
   "inspector": {
-    "title": "Node Inspector",
+    "title": "Memory details",
     "loading": "Loading memory…",
     "notFound": "Memory could not be loaded.",
     "readOnlyNotice": "Read-only mode active — editing and mutations are disabled.",
@@ -313,7 +314,7 @@
     "vaultConfirm": "Unlock",
     "versionReasonLabel": "Version reason",
     "versionReasonPlaceholder": "Why was this memory updated?",
-    "defaultReason": "Edited via Node Inspector",
+    "defaultReason": "Edited via Memory details",
     "saveNewVersion": "Save version",
     "writeAction": {
       "inserted": "Inserted new memory",
@@ -883,7 +884,7 @@
     "hideFeed": "Hide recent activity",
     "clearFeed": "Clear",
     "nodesPulsed": "3D · {{count}}",
-    "pulseNodesHint": "Locate and highlight related nodes in the 3D Brain",
+    "pulseNodesHint": "Locate and highlight related memories on the map",
     "action": {
       "fileEditOne": "edited {{file}}",
       "fileEditMany": "edited {{file}} (+{{count}})",
@@ -1320,7 +1321,7 @@
       "addFolder": "Add folder",
       "pickFiles": "Select files to import",
       "pickFolder": "Select folders to import",
-      "dropInlineHint": "You can also drag & drop files here or directly onto the 3D Brain.",
+      "dropInlineHint": "You can also drag & drop files here or directly onto the map.",
       "dropOverlayTitle": "Drop files or folders to import",
       "dropOverlayHint": "They will be queued for local indexing.",
       "watchOption": "Watch for changes",
@@ -1465,7 +1466,7 @@
     }
   },
   "navGroup": {
-    "brain": "3D Brain",
+    "brain": "Map",
     "library": "Library",
     "activity": "Activity",
     "connectors": "Connectors",
@@ -1874,7 +1875,7 @@
       "confirmMoveContents": "Delete folder & move",
       "confirmDeleteContents": "Delete folder & contents",
       "deleting": "Deleting…",
-      "slowNotice": "This is taking a bit longer than usual because the folder is large ({{formattedCount}} nodes). It is still working; keep Cobalt open and it will finish on its own."
+      "slowNotice": "This is taking a bit longer than usual because the folder is large ({{formattedCount}} memories). It is still working; keep Cobalt open and it will finish on its own."
     },
     "deleteReport": {
       "deletedEmpty": "Folder \"{{name}}\" deleted.",

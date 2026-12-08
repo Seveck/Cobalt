@@ -1,19 +1,19 @@
 # Cobalt User Guide
 
-Cobalt saves notes, decisions, and parts of files on your device. Each saved item is a memory and appears as a dot in the 3D Brain.
+Cobalt saves notes, decisions, and parts of files on your device. Each saved item is a memory and appears as a dot in the Map.
 
 When you first open Cobalt, check the download size and choose Accept & Install or Customize. You can leave your display name blank. Get started with a quick note, a file, or a connected AI assistant.
 
-## 3D Brain
+## Map
 
 ### Explore memories and move the camera
 
 The map shows your memories as dots. Zoom in to find the ones you want to read.
 
-Where: 3D Brain.
+Where: Map.
 
 1. Drag to rotate the map. Use the scroll wheel to zoom in.
-2. Hover over a dot, or click it to open the Node Inspector.
+2. Hover over a dot, or click it to open Memory details.
 3. Use Pause rotation, Resume rotation, or Reset camera. In Islands, use Center view.
 4. Click Show connections to see how memories are related.
 
@@ -29,7 +29,7 @@ Keywords: rotate, zoom, move camera.
 
 A layout changes how the dots are arranged on the map.
 
-Where: 3D Brain → 3D Layouts.
+Where: Map → 3D Layouts.
 
 1. Click Expand layouts panel if needed.
 2. Choose Galaxy, Brain, Neural Net, Islands, or Vector space.
@@ -47,7 +47,7 @@ Keywords: map layout, galaxy, vector space, vector database.
 
 Filters let you focus on part of the map.
 
-Where: 3D Brain → Filters.
+Where: Map → Filters.
 
 1. Type in Filter preview… or open Filters.
 2. Choose Folders, Categories, Status, Types, or Reusable only.
@@ -55,7 +55,7 @@ Where: 3D Brain → Filters.
 
 Limits: Filters only affect what you see. Shift+clicking a dot adds it to or removes it from your selection.
 
-Keywords: find dots, show one folder, hide nodes.
+Keywords: find dots, show one folder, hide memories.
 
 [Take me there](cobalt://open/brain)
 
@@ -63,7 +63,7 @@ Keywords: find dots, show one folder, hide nodes.
 
 The inspector shows the text, where it came from, its history, and which AI tools have used it.
 
-Where: 3D Brain → click a memory → Node Inspector.
+Where: Map → click a memory → Memory details.
 
 1. Read Content and AI tools using this memory.
 2. Click Edit and update the text. Fill in Version reason if you want.
@@ -78,7 +78,7 @@ Keywords: edit note, correct text, history.
 
 The inspector shows which file a passage came from. It also shows the page or line numbers when known.
 
-Where: 3D Brain → Node Inspector → Source file.
+Where: Map → Memory details → Source file.
 
 1. Check the path and any page or line numbers shown.
 2. Use Copy path, or choose Relink file if the file has moved.
@@ -92,7 +92,7 @@ Keywords: source, original document, page.
 
 You can hide a memory from searches or delete it permanently.
 
-Where: 3D Brain → click a memory → Node Inspector.
+Where: Map → click a memory → Memory details.
 
 1. Check which AI tools use the memory, then click Archive.
 2. To bring it back, find it with Status and click Restore memory.
@@ -107,7 +107,7 @@ Keywords: hide note, unarchive, recover memory.
 
 Clean Brain finds similar memories and statements that might disagree.
 
-Where: 3D Brain → More tools → Clean up duplicates.
+Where: Map → More tools → Clean up duplicates.
 
 1. Under Duplicates, click Set keep on the memory you want to keep. Then click Merge … into keeper.
 2. Under Contradictions, click Keep A or Keep B to archive the other memory. If both are useful, click Both are correct.
@@ -121,7 +121,7 @@ Keywords: clean brain, duplicates, merge notes.
 
 Shows what each AI or tool saved and lets you delete all of it at once, for example test data or an AI you no longer use.
 
-Where: 3D Brain → More tools → Clean up duplicates → By origin.
+Where: Map → More tools → Clean up duplicates → By origin.
 
 1. Check the list: each origin shows how many memories and documents it saved, and its latest date.
 2. Press Delete all on the origin you want to remove.
@@ -137,7 +137,7 @@ Keywords: delete by origin, test data, remove an AI's memories, clean everything
 
 The RAG Debugger shows which memories Cobalt finds and how it ranks them.
 
-Where: 3D Brain → More tools → See how search works.
+Where: Map → More tools → See how search works.
 
 1. Type a question and choose the Scope.
 2. Turn on Include archived or Expand graph (1-hop) if needed.
@@ -151,7 +151,7 @@ Keywords: search all notes, test a search, why a result appears.
 
 A checkpoint saves the current state of your brain so you can return to it later.
 
-Where: 3D Brain → More tools → Restore points.
+Where: Map → More tools → Restore points.
 
 1. Enter a label and click Snapshot.
 2. Move the slider to the checkpoint and check its date.
@@ -167,7 +167,7 @@ Keywords: time travel, undo folder deletion, snapshot.
 
 A branch lets you try changes in a separate version of your memories.
 
-Where: 3D Brain → More tools → Test branches. The branch selector appears at the top left and stays visible while you have more than one branch.
+Where: Map → More tools → Test branches. The branch selector appears at the top left and stays visible while you have more than one branch.
 
 1. Type a name in the selector and click Create.
 2. Choose a branch. The Active badge shows which one is in use.
@@ -181,10 +181,10 @@ Keywords: test branch, separate changes, working version.
 
 The map lights up memories your AI assistants use and shows recent activity.
 
-Where: 3D Brain → Toggle recent activity feed when there is activity.
+Where: Map → Toggle recent activity feed when there is activity.
 
 1. Watch for dots to light up when an AI searches Cobalt.
-2. Click an item under Matched memories or click the notice about nodes out of view.
+2. Click an item under Matched memories or click the notice about memories out of view.
 3. Use Replay to see an activity again.
 
 The activity card hides itself 5 seconds after the latest request. It stays open while your pointer is over it or the history is open.
@@ -204,7 +204,7 @@ The Reusable Library holds notes, templates, and files you can use in more than 
 Where: Library → Add a file to your Reusable Library.
 
 1. Choose an Origin project if you want and click Add file. You can also drop a file here.
-2. For a memory you already saved, turn on Mark Reusable in Node Inspector → Governance.
+2. For a memory you already saved, turn on Mark Reusable in Memory details → Governance.
 3. If you want to add a Reusable snippet, enter it and click Save snippet.
 
 Limits: For AI assistants to search the Library directly, turn on Search reusable code in Connectors.
@@ -913,7 +913,7 @@ Keywords: add a folder, organize notes, project without code.
 
 Use the folder picker to choose where Cobalt keeps your memories.
 
-Where: 3D Brain → Node Inspector or Library → Move to folder….
+Where: Map → Memory details or Library → Move to folder….
 
 1. Click Move to folder…. For multiple items, use Shift+click and Move selection to folder….
 2. Choose a destination or use New folder.
@@ -948,9 +948,9 @@ Where: sidebar → Folders → Options for folder (followed by its name) → Del
 1. Click Delete folder….
 2. Choose Move its contents to… or Delete its contents too.
 3. If asked, type the exact folder name and confirm.
-4. To recover the folder, find its restore point in 3D Brain → More tools → Restore points.
+4. To recover the folder, find its restore point in Map → More tools → Restore points.
 
-Limits: Original files stay in place. A linked folder may reappear if an AI works in that location again. A large folder (thousands of nodes) can take a while: after 5 seconds the dialog says it is still working; keep Cobalt open.
+Limits: Original files stay in place. A linked folder may reappear if an AI works in that location again. A large folder (thousands of memories) can take a while: after 5 seconds the dialog says it is still working; keep Cobalt open.
 
 Keywords: delete a folder, keep notes, remove a project, takes long, large folder.
 
@@ -977,7 +977,7 @@ Keywords: approve a memory, pending proposal, find decisions.
 
 Cobalt chat can show a temporary view to explain an answer about your memories.
 
-Where: Assistant → Chat and 3D Brain → Answer graph.
+Where: Assistant → Chat and Map → Answer graph.
 
 1. Ask for a view, such as “Show this week's notes by folder and day in 2D.”
 2. Look through the groups and click a dot to inspect it.
@@ -991,7 +991,7 @@ Keywords: visualize an answer, temporary table, sort by date.
 
 A saved graph remembers how you want to see your memories. It gathers them again each time you open it.
 
-Where: 3D Brain → 3D Layouts → My graphs.
+Where: Map → 3D Layouts → My graphs.
 
 1. Ask the chat for a graph and say “save it in My graphs.” Without that request, the chat just shows the graph. For an external AI, turn on Create graphs and reconnect it.
 2. Give the topic, dates, and how to group the memories. You can ask for tables, timelines, focus views, rings, trees, comparisons, pairs, shapes, a solar system with each project as a planet, constellations, or any other picture you imagine (a city with one building per folder, a tree, a map…): the AI builds it from shapes filled with your memories.
@@ -1006,7 +1006,7 @@ Keywords: my graphs, save a view, graph by day.
 
 The graph editor lets you build a view by hand and see each change at once: the dots travel smoothly to their new place.
 
-Where: 3D Brain → 3D Layouts → Create graph. To change an existing one, click the pencil next to a graph in My graphs, or Edit graph on the bar of the open graph (it also works with graphs the chat showed you).
+Where: Map → 3D Layouts → Create graph. To change an existing one, click the pencil next to a graph in My graphs, or Edit graph on the bar of the open graph (it also works with graphs the chat showed you).
 
 1. Pick the Shape: Constellations, Table, Timeline, Rings, Solar system, or Folder tree.
 2. Choose how to group (by project, topic, note type, folder, source AI, or date). In Table you pick Rows and Columns; click Swap axes to turn it.
@@ -1036,7 +1036,7 @@ Keywords: topics, clusters, group by meaning, similar notes.
 
 If you move the camera while viewing an AI graph, you can restore the original view.
 
-Where: 3D Brain → Reset camera button (top right).
+Where: Map → Reset camera button (top right).
 
 1. Click Reset camera.
 2. The camera returns to the original view for that graph.
@@ -1054,7 +1054,7 @@ You can read this guide in Cobalt. Search for a topic or use a Take me there but
 
 Where: the ? button in the header.
 
-The sidebar has five entries: 3D Brain, Library, Activity (Summary and Call log), Connectors and Settings (General, Data & tools, and Themes). Entries that group several screens show tabs at the top.
+The sidebar has five entries: Map, Library, Activity (Summary and Call log), Connectors and Settings (General, Data & tools, and Themes). Entries that group several screens show tabs at the top.
 
 1. Open Help in the sidebar.
 2. Type in Search help… or choose a topic in Contents.
@@ -1146,7 +1146,7 @@ Keywords: incognito, freeze changes, protect memories.
 
 Encrypting a memory in the vault protects its text from your AI assistants.
 
-Where: 3D Brain → Node Inspector → Content.
+Where: Map → Memory details → Content.
 
 1. Click Encrypt. Use Initialize Vault Passphrase or Unlock Vault if prompted.
 2. Use Reveal plaintext or Hide plaintext to show or hide the text.
@@ -1207,8 +1207,8 @@ Yes. It gives you steps and a Take me there button. You can also open Help.
 - **Can I move several notes at once?** Yes. Use **Shift+click** and **Move selection to folder…**.
 - **Can I move just one page of a PDF to another folder?** **Move to folder…** moves the whole document.
 - **Can I delete a folder and keep its contents?** Yes. Choose **Move its contents to…** when deleting it.
-- **Can I recover a folder I deleted?** Yes. Look for its restore point in **3D Brain → More tools → Restore points**.
-- **Can I import a PDF or text notes?** Yes. Use **Settings → Data & tools → Importer** or drag them into the **3D Brain**.
+- **Can I recover a folder I deleted?** Yes. Look for its restore point in **Map → More tools → Restore points**.
+- **Can I import a PDF or text notes?** Yes. Use **Settings → Data & tools → Importer** or drag them into the **Map**.
 - **Can I read text from a photo or scanned PDF?** Yes. Install OCR and turn on **Extract text (OCR)** when importing.
 - **Can I import notes from Obsidian?** Yes. Choose **Markdown notes folder (.md)**.
 - **Can I import directly from Notion?** Not yet. Direct import is planned. You can use a Markdown export.
@@ -1222,14 +1222,14 @@ Yes. It gives you steps and a Take me there button. You can also open Help.
 - **Can I cancel an import and keep what's already saved?** Yes. Click **Cancel**. Cobalt keeps what it already saved.
 - **Can I keep a folder up to date?** Yes. Link it to a project and turn on **Watch this project**.
 - **Can I stop Cobalt from reading certain files?** Yes. Add exclusions to **.memoryignore**.
-- **Can I see what page or line a passage came from?** Yes, when the Node Inspector or Library shows the location.
+- **Can I see what page or line a passage came from?** Yes, when Memory details or Library shows the location.
 - **Can I relink a file I moved?** Yes. Use **Relink file**.
-- **Can I save a template for other projects?** Yes. Use **Library → Add file** or **Mark Reusable** in the Node Inspector.
+- **Can I save a template for other projects?** Yes. Use **Library → Add file** or **Mark Reusable** in Memory details.
 - **Can I take a template out of the Library and keep the note?** Yes. Click **Retire**.
-- **Can I pin a rule for my AI assistants?** Yes. Turn on **Nuclear Law** in **Node Inspector → Governance**.
+- **Can I pin a rule for my AI assistants?** Yes. Turn on **Nuclear Law** in **Memory details → Governance**.
 - **Can I hide a memory and get it back later?** Yes. Use **Archive**, then **Restore memory**.
 - **Can I delete all memories from one source with one button?** Not yet. Deleting by source is planned.
-- **Can I see which AI read a memory?** Yes. Check **AI tools using this memory** in the Node Inspector.
+- **Can I see which AI read a memory?** Yes. Check **AI tools using this memory** in Memory details.
 - **Can I replay an AI search on the map?** Yes. Use **Replay in 3D** in **Request History**.
 - **Can I see how much money I saved?** Yes, as an estimate. Set your prices in **Settings → Advanced options → Savings**.
 - **Can I see which model my external AI used in Activity?** Activity only shows the name of the AI app.
@@ -1243,7 +1243,7 @@ Yes. It gives you steps and a Take me there button. You can also open Help.
 - **Can I use OpenRouter or an OpenAI-compatible server?** Yes. Set its address and model in **Settings → Assistant**.
 - **Can I switch providers and keep my conversations?** Yes. Select the new provider with **Use this**. It will answer your next messages.
 - **Can I ask chat to move a note to another folder?** Yes. Review the card and click **Confirm**.
-- **Can I ask chat to edit or tag a memory?** Not yet. Those actions are planned. You can edit the text and category in the Node Inspector.
+- **Can I ask chat to edit or tag a memory?** Not yet. Those actions are planned. You can edit the text and category in Memory details.
 - **Can I speak to the assistant or hear its replies aloud?** Not yet. Voice mode is planned.
 - **Can I group notes on a topic and open them again later?** Yes. Ask for a group and confirm it. Then use **Groups → View in 3D**.
 - **Can I create memory profiles for people in my family?** Not yet. Profiles for different people are planned.
@@ -1255,7 +1255,7 @@ Yes. It gives you steps and a Take me there button. You can also open Help.
 - **Can I import a graph file from the selector?** Not yet. **My graphs** lets you open, export, and delete saved graphs.
 - **Can I share a theme with someone else?** Yes. Click **Export** in **My themes** and share the file.
 - **Can I publish my theme in the community catalog?** Not yet. Publishing is planned.
-- **Can I protect a note so my AI assistants can't read it?** Yes. Click **Encrypt** in **Node Inspector → Content**.
+- **Can I protect a note so my AI assistants can't read it?** Yes. Click **Encrypt** in **Memory details → Content**.
 - **Can I move encrypted notes and checkpoints to another device?** Not yet. Portable backups skip both. Support for moving them is planned.
 - **Can I protect a portable backup with a password?** Yes. Use **Settings → Data & tools → Backup** and enter a password for the file.
 - **Can I put a password on a capsule?** Not yet. Use **Backup** if you need a password-protected copy.
