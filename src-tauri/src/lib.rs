@@ -25,7 +25,22 @@ pub(crate) fn launcher_exe() -> std::io::Result<std::path::PathBuf> {
         .filter(|p| cfg!(target_os = "linux") && p.is_file());
     match appimage {
         Some(path) => Ok(path),
-        None => std::env::current_exe(),
+        None => std::env::current_exe().map(without_deleted_suffix),
+    }
+}
+
+/// On Linux, when the binary is replaced while Cobalt runs (a package update, a rebuild),
+/// `current_exe` reads `/proc/self/exe` and gets "<path> (deleted)". The new binary sits at
+/// `<path>`: use it, so Connectors does not report "needs repair" and a repair never writes
+/// the broken path into the AIs' configs.
+fn without_deleted_suffix(path: std::path::PathBuf) -> std::path::PathBuf {
+    const SUFFIX: &str = " (deleted)";
+    if !cfg!(target_os = "linux") {
+        return path;
+    }
+    match path.to_str().and_then(|s| s.strip_suffix(SUFFIX)) {
+        Some(stripped) if std::path::Path::new(stripped).is_file() => stripped.into(),
+        _ => path,
     }
 }
 
@@ -661,5 +676,27 @@ pub fn run_mcp_stdio_bridge() -> i32 {
             eprintln!("cobalt --mcp-stdio: {err}");
             1
         }
+    }
+}
+
+#[cfg(test)]
+mod launcher_tests {
+    use super::without_deleted_suffix;
+
+    #[test]
+    fn a_replaced_binary_resolves_to_its_new_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let exe = dir.path().join("cobalt");
+        std::fs::write(&exe, b"").unwrap();
+        let deleted = std::path::PathBuf::from(format!("{} (deleted)", exe.display()));
+        let expected = if cfg!(target_os = "linux") {
+            exe.clone()
+        } else {
+            deleted.clone()
+        };
+        assert_eq!(without_deleted_suffix(deleted), expected);
+        assert_eq!(without_deleted_suffix(exe.clone()), exe);
+        let gone = dir.path().join("gone (deleted)");
+        assert_eq!(without_deleted_suffix(gone.clone()), gone);
     }
 }
