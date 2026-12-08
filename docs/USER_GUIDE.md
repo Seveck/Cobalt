@@ -61,14 +61,14 @@ Palabras clave: buscar puntos, solo una carpeta, ocultar memorias.
 
 ### Leer, editar y revisar versiones
 
-El inspector muestra el texto, su procedencia, su historial y qué IAs lo han usado.
+Detalles de la memoria muestra primero su contenido y su archivo de origen. Lo demás (identificador, tokens, accesos, qué IAs la han usado, Gobernanza e Historial de versiones) está plegado en Más detalles; Cobalt recuerda si lo dejas abierto.
 
 Dónde: Mapa → clic en una memoria → Detalles de la memoria.
 
-1. Lee Contenido y IAs que usan esta memoria.
+1. Lee el Contenido. Para ver qué IAs la han usado, abre Más detalles.
 2. Pulsa Editar, corrige el texto e indica el Motivo de la versión si quieres.
-3. Pulsa Guardar versión. Consulta Historial de Versiones.
-4. En Gobernanza, ajusta Categoría, Certeza o Ley Nuclear.
+3. Pulsa Guardar versión. Consulta Más detalles → Historial de versiones.
+4. En Más detalles → Gobernanza, ajusta Categoría, Certeza o Ley Nuclear.
 
 La certeza indica qué tan segura estaba la IA de lo que guardó: 100 % si lo comprobó (lo vio en el código, en la documentación o se lo dijiste tú), menos si lo dedujo o aún no lo probó. Tus IAs la indican al guardar y te la dicen cuando te preguntan si guardar algo. Al pasar el cursor por una memoria, la certeza solo aparece, en color de aviso, si es menor del 100 %. Las memorias menos seguras bajan un poco en las búsquedas, y tus IAs las ven marcadas como no verificadas.
 
@@ -206,7 +206,7 @@ La Biblioteca reutilizable reúne notas, plantillas y archivos que te sirven en 
 Dónde: Biblioteca → Añadir un archivo a tu Biblioteca reutilizable.
 
 1. Elige el Proyecto de origen si quieres y pulsa Añadir archivo. También puedes soltarlo aquí.
-2. Para una memoria previa, activa Marcar Reutilizable en Detalles de la memoria → Gobernanza.
+2. Para una memoria previa, activa Marcar Reutilizable en Detalles de la memoria → Más detalles → Gobernanza.
 3. Opcionalmente, escribe un Fragmento reutilizable y pulsa Guardar fragmento.
 
 Límites: La búsqueda específica por las IAs requiere Buscar código reutilizable en Conectores.
@@ -1228,10 +1228,10 @@ Sí. Responde con los pasos y un botón Llévame ahí. También tienes la secci�
 - **¿Volver a enlazar un archivo que cambié de sitio?** Sí. Usa **Re-enlazar archivo**.
 - **¿Guardar una plantilla para otros proyectos?** Sí. Usa **Biblioteca → Añadir archivo** o **Marcar Reutilizable** en el inspector.
 - **¿Quitar una plantilla de la Biblioteca sin borrar la nota?** Sí. Pulsa **Retirar**.
-- **¿Fijar una regla para mis IAs?** Sí. Activa **Ley Nuclear** en **Detalles de la memoria → Gobernanza**.
+- **¿Fijar una regla para mis IAs?** Sí. Activa **Ley Nuclear** en **Detalles de la memoria → Más detalles → Gobernanza**.
 - **¿Ocultar una memoria y recuperarla después?** Sí. Usa **Archivar** y luego **Restaurar memoria**.
 - **¿Borrar todas las memorias de un origen con un botón?** Todavía no. **Borrar por origen** está pendiente.
-- **¿Ver qué IA leyó una memoria?** Sí. Abre **IAs que usan esta memoria** en el inspector.
+- **¿Ver qué IA leyó una memoria?** Sí. Mira **Más detalles → IAs que usan esta memoria** en Detalles de la memoria.
 - **¿Repetir una búsqueda de mi IA en el mapa?** Sí. Usa **Replay en 3D** en **Historial de consultas**.
 - **¿Ver cuánto dinero ahorré?** Sí, como estimación. Configura precios en **Ajustes → Opciones avanzadas → Ahorro**.
 - **¿Ver qué modelo usó mi IA externa en Actividad?** La vista identifica la aplicación, no su modelo.

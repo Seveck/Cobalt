@@ -4,3 +4,4 @@ export { OutdatedHitBanner, type OutdatedHitBannerProps } from "./OutdatedHitBan
 export { Select, type SelectOption, type SelectProps } from "./Select";
 export { Skeleton, type SkeletonProps } from "./Skeleton";
 export { Toggle } from "./Toggle";
+export { FoldSection } from "./FoldSection";
