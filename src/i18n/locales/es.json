@@ -205,11 +205,11 @@
       "vector_space": "Espacio vectorial",
       "custom_mesh": "Personalizado",
       "descriptions": {
-        "galaxy": "Nube estelar agrupada por afinidad",
-        "brain": "Dos hemisferios organizados por categoría",
-        "neural_net": "Capas conectadas según su importancia",
-        "project_islands": "Islas planas separadas por proyecto",
-        "vector_space": "Cómo se verían tus notas en una base vectorial real",
+        "galaxy": "Nube agrupada por afinidad",
+        "brain": "Dos hemisferios por categoría",
+        "neural_net": "Capas según su importancia",
+        "project_islands": "Una isla por proyecto",
+        "vector_space": "Como en una base vectorial real",
         "custom_mesh": "Forma 3D definida por el tema activo"
       }
     },
@@ -232,7 +232,7 @@
     "visualOnlyBadge": "Solo visual · sin efecto en tus IAs",
     "soloHint": "Shift+clic o icono de mira para aislamiento Solo",
     "filtersButton": "Filtros",
-    "searchPlaceholder": "Filtrar vista previa…",
+    "searchPlaceholder": "Buscar en el mapa…",
     "clearSearch": "Limpiar búsqueda de filtro",
     "onlyReusable": "Solo Reutilizables",
     "projects": "Carpetas",
@@ -751,7 +751,7 @@
       "explanations": {
         "read_write": "Puede consultar tu memoria y guardar cosas nuevas.",
         "read": "Puede consultar tu memoria, pero no guardar ni cambiar nada.",
-        "none": "Sin acceso: no puede leer ni guardar en tu memoria."
+        "none": "No puede leer ni guardar en tu memoria."
       }
     },
     "aiPrefs": {

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Coins, Info, Plus, RotateCcw, Save } from "lucide-react";
 import { backendCall } from "@/lib/backend";
 import { formatAiClientName } from "@/lib/format";
-import { isInternalClient, normalizeClientKey } from "@/lib/savings";
+import { canonicalAiKey, isInternalClient } from "@/lib/savings";
 import { useSettingsStore, useUiStore } from "@/stores";
 import { AI_CLIENTS, type ClientStats } from "@/types/contracts";
 
@@ -81,13 +81,13 @@ export function SavingsSettingsSection({ onSaved }: SavingsSettingsSectionProps)
     const seenNorms = new Set<string>();
 
     for (const client of AI_CLIENTS) {
-      seenNorms.add(normalizeClientKey(client));
+      seenNorms.add(canonicalAiKey(client));
       list.push({ key: client, label: formatAiClientName(client) });
     }
 
     for (const client of telemetryClients) {
       if (isInternalClient(client.client_name)) continue;
-      const norm = normalizeClientKey(client.client_name);
+      const norm = canonicalAiKey(client.client_name);
       if (seenNorms.has(norm)) continue;
       seenNorms.add(norm);
       list.push({ key: client.client_name, label: formatAiClientName(client.client_name) });
@@ -95,12 +95,13 @@ export function SavingsSettingsSection({ onSaved }: SavingsSettingsSectionProps)
 
     for (const key of Object.keys(clientPriceDrafts)) {
       if (isInternalClient(key)) continue;
-      const norm = normalizeClientKey(key);
+      const norm = canonicalAiKey(key);
       if (seenNorms.has(norm)) continue;
       seenNorms.add(norm);
       list.push({ key, label: formatAiClientName(key) });
     }
 
+    // One row per AI: the names it reports (e.g. "codex-mcp-client") share its price.
     return list;
   }, [clientPriceDrafts, telemetryClients]);
 

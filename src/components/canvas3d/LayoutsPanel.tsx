@@ -254,17 +254,17 @@ export const LayoutsPanel = memo(function LayoutsPanel({
                 <button
                   type="button"
                   onClick={() => startEditor(defaultSpec(t("customGraph.editor.newTitle")), null)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-[2px] border border-cobalt-rule bg-cobalt-wash px-2 py-1.5 font-mono text-[11px] text-cobalt-ink transition-colors hover:bg-surface-2 focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-[2px] border border-cobalt-rule bg-cobalt-wash px-2 py-1.5 font-mono text-[11px] whitespace-nowrap text-cobalt-ink transition-colors hover:bg-surface-2 focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none"
                 >
-                  <Plus size={12} aria-hidden />
+                  <Plus size={12} className="shrink-0" aria-hidden />
                   {t("customGraph.editor.create")}
                 </button>
                 <button
                   type="button"
                   onClick={() => void handleImport()}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-[2px] border border-rule px-2 py-1.5 font-mono text-[11px] text-bone-muted transition-colors hover:border-rule-strong hover:text-bone focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-[2px] border border-rule px-2 py-1.5 font-mono text-[11px] whitespace-nowrap text-bone-muted transition-colors hover:border-rule-strong hover:text-bone focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none"
                 >
-                  <FileUp size={12} aria-hidden />
+                  <FileUp size={12} className="shrink-0" aria-hidden />
                   {t("customGraph.editor.import")}
                 </button>
               </div>
@@ -311,8 +311,8 @@ export const LayoutsPanel = memo(function LayoutsPanel({
                       />
                       {!collapsed && (
                         <span className="flex min-w-0 flex-1 flex-col">
-                          <span className="truncate text-[13px] font-medium leading-tight">{g.spec.title}</span>
-                          <span className="mt-0.5 truncate text-[11px] leading-snug text-bone-subtle">
+                          <span className="line-clamp-2 text-[13px] font-medium leading-tight">{g.spec.title}</span>
+                          <span className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-bone-subtle">
                             {g.spec.description ?? t("customGraph.createdBy", { client: g.created_by })}
                           </span>
                         </span>

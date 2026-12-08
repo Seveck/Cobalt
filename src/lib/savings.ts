@@ -75,7 +75,48 @@ export function resolvePricePerMillion(
     }
   }
 
+  // A price set for an AI also covers the other names it reports (pricing only: permissions
+  // stay keyed by the exact name the daemon sees).
+  const targetAi = canonicalAiKey(clientName);
+  for (const [key, value] of Object.entries(prices)) {
+    if (
+      canonicalAiKey(key) === targetAi &&
+      typeof value === "number" &&
+      Number.isFinite(value) &&
+      value >= 0
+    ) {
+      return value;
+    }
+  }
+
   return globalPrice;
+}
+
+/**
+ * Names an AI reports over MCP mapped to its connector key (e.g. `codex-mcp-client` →
+ * `codex_cli`). Used to show one price row per AI; never for permissions.
+ */
+const AI_KEY_ALIASES: Record<string, string> = {
+  codex: "codex_cli",
+  codex_mcp_client: "codex_cli",
+  codex_cli_mcp_client: "codex_cli",
+  openai_codex: "codex_cli",
+  claude_code_mcp_client: "claude_code",
+  gemini: "gemini_cli",
+  gemini_cli_mcp_client: "gemini_cli",
+  agy: "antigravity",
+  agy_cli: "antigravity",
+  agy_mcp_client: "antigravity",
+  antigravity_cli: "antigravity",
+  antigravity_ide: "antigravity",
+  antigravity_client: "antigravity",
+  antigravity_mcp_client: "antigravity",
+  google_antigravity: "antigravity",
+};
+
+export function canonicalAiKey(client: string): string {
+  const norm = normalizeClientKey(client);
+  return AI_KEY_ALIASES[norm] ?? norm;
 }
 
 /** Compute estimated USD saved for a token count (optionally using per-client pricing). */
