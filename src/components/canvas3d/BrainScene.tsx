@@ -2897,13 +2897,13 @@ export const BrainScene = memo(function BrainScene({
     if (maxIdx >= minIdx) {
       const span = maxIdx - minIdx + 1;
       const { colorAttr, sizeAttr, metaAttr } = buffers;
-      colorAttr.clearUpdateRanges();
+      // Add to the pending ranges, never clear them: a full upload queued earlier in the same
+      // frame (graph update, remount) must survive, or every other point stays invisible on
+      // the GPU until hovered. three.js empties the list after each upload.
       colorAttr.addUpdateRange(minIdx * 3, span * 3);
       colorAttr.needsUpdate = true;
-      sizeAttr.clearUpdateRanges();
       sizeAttr.addUpdateRange(minIdx, span);
       sizeAttr.needsUpdate = true;
-      metaAttr.clearUpdateRanges();
       metaAttr.addUpdateRange(minIdx * 4, span * 4);
       metaAttr.needsUpdate = true;
 
@@ -4634,7 +4634,8 @@ export const BrainScene = memo(function BrainScene({
         meta[i4 + 3] = op * curFade * getNodeArrivalOpacity(arrivals, idx);
       }
       if (maxTouched >= minTouched) {
-        metaAttr.clearUpdateRanges();
+        // Never clear pending ranges here (see the focus update): this runs every frame while
+        // memories arrive and would drop a full upload queued in the same frame.
         metaAttr.addUpdateRange(minTouched * 4, (maxTouched - minTouched + 1) * 4);
       }
       metaAttr.needsUpdate = true;
