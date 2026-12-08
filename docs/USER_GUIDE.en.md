@@ -107,7 +107,7 @@ Keywords: hide note, unarchive, recover memory.
 
 Clean Brain finds similar memories and statements that might disagree.
 
-Where: 3D Brain → Clean (Clean Brain button).
+Where: 3D Brain → More tools → Clean up duplicates.
 
 1. Under Duplicates, click Set keep on the memory you want to keep. Then click Merge … into keeper.
 2. Under Contradictions, click Keep A or Keep B to archive the other memory. If both are useful, click Both are correct.
@@ -121,7 +121,7 @@ Keywords: clean brain, duplicates, merge notes.
 
 Shows what each AI or tool saved and lets you delete all of it at once, for example test data or an AI you no longer use.
 
-Where: 3D Brain → Clean (Clean Brain button) → By origin.
+Where: 3D Brain → More tools → Clean up duplicates → By origin.
 
 1. Check the list: each origin shows how many memories and documents it saved, and its latest date.
 2. Press Delete all on the origin you want to remove.
@@ -137,7 +137,7 @@ Keywords: delete by origin, test data, remove an AI's memories, clean everything
 
 The RAG Debugger shows which memories Cobalt finds and how it ranks them.
 
-Where: 3D Brain → RAG (RAG Debugger button).
+Where: 3D Brain → More tools → See how search works.
 
 1. Type a question and choose the Scope.
 2. Turn on Include archived or Expand graph (1-hop) if needed.
@@ -151,7 +151,7 @@ Keywords: search all notes, test a search, why a result appears.
 
 A checkpoint saves the current state of your brain so you can return to it later.
 
-Where: 3D Brain → Snapshots (Time-Travel Snapshots button).
+Where: 3D Brain → More tools → Go back in time.
 
 1. Enter a label and click Snapshot.
 2. Move the slider to the checkpoint and check its date.
@@ -165,7 +165,7 @@ Keywords: time travel, undo folder deletion, snapshot.
 
 A branch lets you try changes in a separate version of your memories.
 
-Where: 3D Brain → branch selector → Memory Branches.
+Where: 3D Brain → More tools → Test branches. The branch selector appears at the top left and stays visible while you have more than one branch.
 
 1. Type a name in the selector and click Create.
 2. Choose a branch. The Active badge shows which one is in use.
@@ -420,7 +420,7 @@ Where: Connectors → Automatic capture.
 1. Turn on the assistant under Global instructions for your AIs.
 2. Turn it on under Live session activity & handoffs if needed.
 3. Under Saved project changes (Git), turn on the project you want to track.
-4. In the top bar, use Show recent activity to see what Cobalt received.
+4. Click the status indicator in the header (next to the screen name) and use Show recent activity to see what Cobalt received.
 5. Turn off each switch to disconnect that feature.
 
 With global instructions on, the AI asks you before saving anything in Cobalt and shows what it would save. If you say yes, it saves it (and starts Cobalt in the background if it is closed). If you say no, nothing is saved. The instructions update themselves when Cobalt updates.
@@ -568,7 +568,9 @@ Keywords: import conversations, ChatGPT history, Claude history.
 
 The import bar shows running, paused, and finished jobs from different screens.
 
-Where: Import activity bar.
+Where: header status indicator → Import activity bar.
+
+The status indicator sums up what is happening in one line: Up to date, Updating your memory, Importing files, Indexing paused, or which AI is working. Click it to show or hide the details (indexing and your AIs' live activity). Imports you start yourself are always shown.
 
 1. Click Expand import details.
 2. Use Pause, Resume, or Cancel as needed.
@@ -942,7 +944,7 @@ Where: sidebar → Folders → Options for folder (followed by its name) → Del
 1. Click Delete folder….
 2. Choose Move its contents to… or Delete its contents too.
 3. If asked, type the exact folder name and confirm.
-4. To recover the folder, find its restore point in 3D Brain → Snapshots.
+4. To recover the folder, find its restore point in 3D Brain → More tools → Go back in time.
 
 Limits: Original files stay in place. A linked folder may reappear if an AI works in that location again. A large folder (thousands of nodes) can take a while: after 5 seconds the dialog says it is still working; keep Cobalt open.
 
@@ -1199,7 +1201,7 @@ Yes. It gives you steps and a Take me there button. You can also open Help.
 - **Can I move several notes at once?** Yes. Use **Shift+click** and **Move selection to folder…**.
 - **Can I move just one page of a PDF to another folder?** **Move to folder…** moves the whole document.
 - **Can I delete a folder and keep its contents?** Yes. Choose **Move its contents to…** when deleting it.
-- **Can I recover a folder I deleted?** Yes. Look for its restore point in **3D Brain → Snapshots**.
+- **Can I recover a folder I deleted?** Yes. Look for its restore point in **3D Brain → More tools → Go back in time**.
 - **Can I import a PDF or text notes?** Yes. Use **Tools → Importer** or drag them into the **3D Brain**.
 - **Can I read text from a photo or scanned PDF?** Yes. Install OCR and turn on **Extract text (OCR)** when importing.
 - **Can I import notes from Obsidian?** Yes. Choose **Markdown notes folder (.md)**.

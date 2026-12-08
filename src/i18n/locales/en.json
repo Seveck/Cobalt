@@ -160,10 +160,6 @@
   "brain": {
     "nodesCount": "{{count}} nodes",
     "edgesCount": "{{count}} edges",
-    "projectsCount": "{{count}} projects",
-    "ecoFpsCap": "Eco · 30 FPS cap",
-    "balancedFpsCap": "Balanced · 60 FPS cap",
-    "fpsUncapped": "Ultra · Uncapped FPS",
     "resetCamera": "Reset camera",
     "pauseRotation": "Pause rotation",
     "resumeRotation": "Resume rotation",
@@ -183,9 +179,6 @@
     "webglFallbackTitle": "WebGL unavailable",
     "webglFallbackDesc": "Could not initialize the 3D canvas in this environment.",
     "legendTitle": "Legend",
-    "daemonOnline": "Daemon · {{clients}} AI",
-    "daemonOffline": "Daemon offline",
-    "daemonTooltip": "Local Cobalt daemon ({{clients}} connected AI clients)",
     "dropToIngestTitle": "Drop files or folders into your brain",
     "dropToIngestHint": "Notes, PDFs, documents and code will be indexed locally.",
     "emptyTitle": "Your brain is empty",
@@ -1437,6 +1430,34 @@
       "handoffInProject": "{{client}} saved a handoff in {{project}} {{ago}}",
       "blocked_firewall": "Cobalt paused a large write from {{client}} {{ago}}",
       "blocked_firewallInProject": "Cobalt paused a large write from {{client}} in {{project}} {{ago}}"
+    }
+  },
+  "statusPill": {
+    "upToDate": "Up to date",
+    "updating": "Updating your memory",
+    "importing": "Importing files",
+    "paused": "Indexing paused",
+    "aiWorking": "{{name}} is working",
+    "showDetails": "Show details",
+    "hideDetails": "Hide details"
+  },
+  "mapTools": {
+    "button": "More tools",
+    "clean": {
+      "label": "Clean up duplicates",
+      "description": "Find memories that repeat or contradict each other."
+    },
+    "timeTravel": {
+      "label": "Go back in time",
+      "description": "See your memory as it was on another date."
+    },
+    "rag": {
+      "label": "See how search works",
+      "description": "Check which memories a search finds, and why."
+    },
+    "branches": {
+      "label": "Test branches",
+      "description": "Try changes on a copy without touching your main memory."
     }
   },
   "ingest": {

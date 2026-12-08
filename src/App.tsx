@@ -147,6 +147,8 @@ function DesktopApp() {
       })),
     );
   const subscribeIngestProgress = useIngestStore((s) => s.subscribeIngestProgress);
+  const statusDetailsOpen = useUiStore((s) => s.statusDetailsOpen);
+  const hasForegroundIngest = useIngestStore((s) => s.jobs.some((j) => !j.background));
 
   const loadGraph = useMemoryStore((s) => s.loadGraph);
   const loadBranches = useBranchesStore((s) => s.loadBranches);
@@ -522,12 +524,11 @@ function DesktopApp() {
       <Sidebar />
       <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-void">
         <TopShellBar />
+        {/* Folded behind the header status pill; an import the user started stays visible. */}
         <EasedRow layer="z-30">
-          <IngestShellIndicator />
+          {(statusDetailsOpen || hasForegroundIngest) && <IngestShellIndicator />}
         </EasedRow>
-        <EasedRow layer="z-25">
-          <CliActivityShellBar />
-        </EasedRow>
+        <EasedRow layer="z-25">{statusDetailsOpen && <CliActivityShellBar />}</EasedRow>
         <div className="flex min-h-0 flex-1 overflow-hidden">
           <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-void">
             <div

@@ -15,7 +15,6 @@ import { useTranslation } from "react-i18next";
 import { Canvas } from "@react-three/fiber";
 import { useShallow } from "zustand/react/shallow";
 import {
-  Clock,
   Crosshair,
   Filter,
   Folder,
@@ -27,11 +26,8 @@ import {
   Pause,
   Play,
   Plug,
-  Radio,
   RotateCcw,
-  SearchCode,
   Share2,
-  Sparkles,
   Upload,
   X,
 } from "lucide-react";
@@ -50,6 +46,7 @@ import { isBuiltinThemeId } from "@/lib/themeEngine";
 import { ErrorAlert, Skeleton } from "@/components/ui";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import {
+  useBranchesStore,
   useCustomGraphStore,
   useFiltersStore,
   useHardwareStore,
@@ -60,8 +57,10 @@ import {
 } from "@/stores";
 import { CobaltMark } from "@/components/shell/CobaltMark";
 import { BranchSwitcher } from "@/components/tools/BranchSwitcher";
+import { MapToolsMenu, type MapTool } from "./MapToolsMenu";
 import {
   DEFAULT_MAX_NODES_PER_GROUP,
+  MAIN_BRANCH_ID,
   type GraphNode,
   type MemoryCategory,
   type ProjectContainer,
@@ -238,11 +237,10 @@ export function BrainCanvas() {
     return null;
   }, [appInfo?.data_dir, installedThemes, manifest.id]);
 
-  const { hardwareTier, readOnly, daemonStatus } = useSettingsStore(
+  const { hardwareTier, readOnly } = useSettingsStore(
     useShallow((s) => ({
       hardwareTier: s.settings.hardware_tier,
       readOnly: s.settings.read_only,
-      daemonStatus: s.daemonStatus,
     })),
   );
   const hardwareProfile = useHardwareStore((s) => s.profile);
@@ -461,7 +459,7 @@ export function BrainCanvas() {
     return new Map(graph?.projects.map((p) => [p.project.id, p.project]) ?? []);
   }, [graph?.projects]);
 
-  const { regular: regularProjects, unsorted: unsortedProject } = useMemo(
+  const { unsorted: unsortedProject } = useMemo(
     () => splitProjects(graph?.projects ?? []),
     [graph?.projects],
   );
@@ -639,6 +637,27 @@ export function BrainCanvas() {
     setActiveDrawer((prev) => (prev === target ? "none" : target));
   };
 
+  // Branches are an advanced tool: the switcher shows when more than one exists, or on demand.
+  const branchCount = useBranchesStore((s) => s.branches.length);
+  const onSideBranch = useBranchesStore((s) => s.activeBranchId !== MAIN_BRANCH_ID);
+  const [branchesRequested, setBranchesRequested] = useState(false);
+  const showBranchSwitcher = branchCount > 1 || onSideBranch || branchesRequested;
+
+  const activeMapTools = useMemo(() => {
+    const set = new Set<MapTool>();
+    if (activeDrawer === "rag") set.add("rag");
+    if (activeDrawer === "clean") set.add("clean");
+    if (timeTravelOpen) set.add("timeTravel");
+    if (showBranchSwitcher && branchesRequested) set.add("branches");
+    return set;
+  }, [activeDrawer, branchesRequested, showBranchSwitcher, timeTravelOpen]);
+
+  const handleMapTool = (tool: MapTool) => {
+    if (tool === "rag" || tool === "clean") toggleDrawer(tool);
+    else if (tool === "timeTravel") setTimeTravelOpen((v) => !v);
+    else setBranchesRequested((v) => !v);
+  };
+
   const handlePointerEnter = useCallback(() => {
     const rect = containerRef.current?.getBoundingClientRect();
     if (!rect) return;
@@ -683,12 +702,6 @@ export function BrainCanvas() {
   );
 
   const isEco = hardwareTier === "eco";
-  const fpsBadgeKey =
-    hardwareTier === "eco"
-      ? "brain.ecoFpsCap"
-      : hardwareTier === "balanced"
-        ? "brain.balancedFpsCap"
-        : "brain.fpsUncapped";
 
   const isLowEndHardware = useMemo(() => {
     const hasDiscreteGpu =
@@ -743,20 +756,9 @@ export function BrainCanvas() {
           ref={topToolbarRef}
           className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-wrap items-start justify-between gap-2"
         >
-          {/* Top-left: Branch Switcher, counts, FPS badge, Read-Only toggle, Daemon status */}
+          {/* Top-left: branch (only when there is more than one) and unsorted memories */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <BranchSwitcher />
-
-            {graph && (
-              <div className="inline-flex items-center divide-x divide-rule rounded-[2px] border border-rule-strong bg-surface/95 font-mono text-[11px]">
-                <span className="px-2.5 py-1 tabular-nums text-bone-muted">
-                  {t("brain.nodesCount", { count: graph.nodes.length })}
-                </span>
-                <span className="px-2.5 py-1 tabular-nums text-bone-subtle">
-                  {t("brain.projectsCount", { count: regularProjects.length })}
-                </span>
-              </div>
-            )}
+            {showBranchSwitcher && <BranchSwitcher initiallyOpen={branchesRequested} />}
 
             {unsortedProject && unsortedCount > 0 && (
               <button
@@ -772,33 +774,9 @@ export function BrainCanvas() {
                 </span>
               </button>
             )}
-
-            <span className="rounded-[2px] border border-cobalt-rule bg-cobalt-wash px-2 py-1 font-mono text-[10px] font-medium text-cobalt-ink">
-              {t(fpsBadgeKey)}
-            </span>
-
-            {daemonStatus && (
-              <span
-                title={t("brain.daemonTooltip", {
-                  clients: daemonStatus.clients.length,
-                })}
-                className="hidden items-center gap-1.5 rounded-[2px] border border-rule bg-surface/90 px-2 py-1 font-mono text-[10px] text-bone-subtle xl:inline-flex"
-              >
-                <Radio
-                  size={10}
-                  className={daemonStatus.running ? "text-verdigris" : "text-bone-subtle"}
-                  aria-hidden
-                />
-                <span>
-                  {daemonStatus.running
-                    ? t("brain.daemonOnline", { clients: daemonStatus.clients.length })
-                    : t("brain.daemonOffline")}
-                </span>
-              </span>
-            )}
           </div>
 
-          {/* Top-right: Connections toggle + Governance Tools + Camera Reset */}
+          {/* Top-right: connections, camera, then the occasional tools behind one menu */}
           <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
             <button
               type="button"
@@ -816,53 +794,6 @@ export function BrainCanvas() {
             </button>
 
             <div className="inline-flex items-center gap-1 rounded-[2px] border border-rule-strong bg-surface/95 p-0.5">
-              <button
-                type="button"
-                onClick={() => toggleDrawer("rag")}
-                aria-pressed={activeDrawer === "rag"}
-                title={t("rag.title")}
-                className={`inline-flex items-center gap-1.5 rounded-[1px] px-2 py-1 font-mono text-[11px] transition-colors ${
-                  activeDrawer === "rag"
-                    ? "bg-cobalt-wash font-semibold text-cobalt-ink"
-                    : "text-bone-muted hover:bg-surface-2 hover:text-bone"
-                }`}
-              >
-                <SearchCode size={12} aria-hidden />
-                <span className="hidden 2xl:inline">{t("rag.shortLabel")}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setTimeTravelOpen((v) => !v)}
-                aria-pressed={timeTravelOpen}
-                title={t("timeTravel.title")}
-                className={`inline-flex items-center gap-1.5 rounded-[1px] px-2 py-1 font-mono text-[11px] transition-colors ${
-                  timeTravelOpen
-                    ? "bg-cobalt-wash font-semibold text-cobalt-ink"
-                    : "text-bone-muted hover:bg-surface-2 hover:text-bone"
-                }`}
-              >
-                <Clock size={12} aria-hidden />
-                <span className="hidden 2xl:inline">{t("timeTravel.shortLabel")}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => toggleDrawer("clean")}
-                aria-pressed={activeDrawer === "clean"}
-                title={t("cleanBrain.title")}
-                className={`inline-flex items-center gap-1.5 rounded-[1px] px-2 py-1 font-mono text-[11px] transition-colors ${
-                  activeDrawer === "clean"
-                    ? "bg-cobalt-wash font-semibold text-cobalt-ink"
-                    : "text-bone-muted hover:bg-surface-2 hover:text-bone"
-                }`}
-              >
-                <Sparkles size={12} aria-hidden />
-                <span className="hidden 2xl:inline">{t("cleanBrain.shortLabel")}</span>
-              </button>
-
-              <span className="mx-0.5 h-4 w-px bg-rule" aria-hidden />
-
               {activeLayout === "project_islands" && graph && graph.nodes.length > 0 && (
                 <button
                   type="button"
@@ -921,6 +852,8 @@ export function BrainCanvas() {
                 <RotateCcw size={12} aria-hidden />
               </button>
             </div>
+
+            <MapToolsMenu active={activeMapTools} onSelect={handleMapTool} />
           </div>
         </div>
 
