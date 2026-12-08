@@ -30,6 +30,7 @@ import { CliActivityShellBar } from "@/components/shell/CliActivityShellBar";
 import { CobaltMark } from "@/components/shell/CobaltMark";
 import { DesktopOnlyNotice } from "@/components/shell/DesktopOnlyNotice";
 import { EasedRow } from "@/components/shell/EasedRow";
+import { SectionTabs } from "@/components/shell/SectionTabs";
 import { IngestShellIndicator } from "@/components/shell/IngestShellIndicator";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { TopShellBar } from "@/components/shell/TopShellBar";
@@ -529,6 +530,7 @@ function DesktopApp() {
           {(statusDetailsOpen || hasForegroundIngest) && <IngestShellIndicator />}
         </EasedRow>
         <EasedRow layer="z-25">{statusDetailsOpen && <CliActivityShellBar />}</EasedRow>
+        <SectionTabs />
         <div className="flex min-h-0 flex-1 overflow-hidden">
           <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-void">
             <div

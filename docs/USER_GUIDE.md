@@ -245,13 +245,13 @@ Palabras clave: archivo desaparecido, actualizar ruta, reparar enlace.
 
 [Llévame ahí](cobalt://open/library)
 
-## Telemetría
+## Actividad: registro de llamadas
 
 ### Consultar el ahorro y la actividad por IA
 
 Esta vista mide cuánto texto se evitó volver a enviar al consultar memorias. Los tokens son las unidades de texto que cuentan los modelos de IA.
 
-Dónde: Telemetría → Ahorro y actividad.
+Dónde: Actividad → Registro de llamadas → Ahorro y actividad.
 
 1. Elige Histórico, Sesión, 7 días o 30 días.
 2. Consulta Ratio de compresión, Ranking por cliente IA, Lecturas vs Reúso o Memorias más valiosas.
@@ -267,7 +267,7 @@ Palabras clave: ahorro de tokens, consumo, gasto.
 
 El historial muestra qué pidió una IA y qué memorias recibió en una consulta registrada.
 
-Dónde: Telemetría → Historial de consultas.
+Dónde: Actividad → Registro de llamadas → Historial de consultas.
 
 1. Busca por consulta o IA. Filtra con Todos los clientes y Todos los proyectos.
 2. Abre un registro y lee los fragmentos disponibles.
@@ -279,13 +279,13 @@ Palabras clave: historial de IA, auditoría, reproducir consulta.
 
 [Llévame ahí](cobalt://open/telemetry)
 
-## Estadísticas
+## Actividad: resumen
 
 ### Ver el calendario de actividad
 
 El calendario muestra qué días usaron Cobalt tus asistentes y cuánta actividad se registró.
 
-Dónde: Estadísticas → Actividad anual.
+Dónde: Actividad → Resumen → Actividad anual.
 
 1. Lee Hoy, Esta semana y Este año.
 2. Usa Cambiar año para ver otro año disponible.
@@ -301,7 +301,7 @@ Palabras clave: calendario, mapa de calor, peticiones diarias.
 
 Tu uso en detalle resume tus hábitos de uso de Cobalt.
 
-Dónde: Estadísticas → Tu uso en detalle.
+Dónde: Actividad → Resumen → Tu uso en detalle.
 
 1. Consulta Racha actual, Mejor racha y Día más activo.
 2. Revisa La IA que más usa Cobalt, Proyecto más usado, Hora con más uso y Día favorito de la semana.
@@ -467,13 +467,13 @@ Palabras clave: API local, Swagger, puerto.
 
 [Llévame ahí](cobalt://open/connectors)
 
-## Herramientas
+## Ajustes: datos y herramientas
 
 ### Carpetas y proyectos — crear, editar o archivar
 
 Esta pestaña reúne las carpetas de Cobalt y los proyectos vinculados a archivos de tu equipo.
 
-Dónde: Herramientas → Carpetas y proyectos.
+Dónde: Ajustes → Datos y herramientas → Carpetas y proyectos.
 
 1. En Crear carpeta o proyecto, indica Nombre y Color.
 2. Usa Elegir carpeta del proyecto si quieres vincular una ruta. Pulsa Crear.
@@ -489,7 +489,7 @@ Palabras clave: crear proyecto, carpeta de notas, cambiar color.
 
 La vigilancia mantiene al día los fragmentos de archivos vinculados a un proyecto.
 
-Dónde: Herramientas → Carpetas y proyectos → Tus carpetas y proyectos.
+Dónde: Ajustes → Datos y herramientas → Carpetas y proyectos → Tus carpetas y proyectos.
 
 1. Vincula una carpeta en disco al proyecto.
 2. En su fila, activa Vigilar este proyecto.
@@ -505,7 +505,7 @@ Palabras clave: seguir cambios, sincronizar carpetas, actualizaciones en segundo
 
 Cobalt prepara un texto con reglas y memorias relevantes para pegarlo en el chat web que uses.
 
-Dónde: Herramientas → Puente Web AI → Llevar contexto a tu IA web.
+Dónde: Ajustes → Datos y herramientas → Puente Web AI → Llevar contexto a tu IA web.
 
 1. Describe tu consulta y elige un proyecto o Todos los proyectos.
 2. Ajusta Máx. tokens y pulsa Generar contexto.
@@ -521,7 +521,7 @@ Palabras clave: ChatGPT en navegador, Claude web, Gemini web.
 
 Cobalt busca decisiones, arreglos y preferencias en un texto que pegues para que puedas decidir qué guardar.
 
-Dónde: Herramientas → Puente Web AI → Traer de vuelta.
+Dónde: Ajustes → Datos y herramientas → Puente Web AI → Traer de vuelta.
 
 1. Pega la conversación o el resumen.
 2. Elige Carpeta de destino y, si quieres, De qué IA viene (opcional).
@@ -537,7 +537,7 @@ Palabras clave: pegar respuesta de ChatGPT, guardar decisiones de un chat, traer
 
 Cobalt lee el contenido compatible y guarda fragmentos que puedes encontrar después.
 
-Dónde: Herramientas → Importador → Importar archivos y carpetas.
+Dónde: Ajustes → Datos y herramientas → Importador → Importar archivos y carpetas.
 
 1. Usa Añadir archivos o Añadir carpeta y elige destino.
 2. Puedes activar Vigilar cambios, Marcar como reutilizable o Extraer texto (OCR).
@@ -554,7 +554,7 @@ Palabras clave: importar notas, subir PDF, soltar archivos.
 
 Puedes traer exportaciones compatibles de otras IAs y carpetas de notas Markdown.
 
-Dónde: Herramientas → Importador → Importar desde otras IAs y carpetas de notas.
+Dónde: Ajustes → Datos y herramientas → Importador → Importar desde otras IAs y carpetas de notas.
 
 1. En Formato de origen, elige Exportación de ChatGPT (conversations.json), Exportación de Claude (JSON), una Carpeta de notas Markdown (.md), Reglas de Cursor (.cursorrules) o Guía CLAUDE.md.
 2. Elige Proyecto destino. Pulsa Explorar para seleccionar el origen.
@@ -587,7 +587,7 @@ Palabras clave: proceso atascado, cancelar importación, pausa.
 
 Una cápsula es un archivo portátil de memorias para compartir un proyecto o llevarlo a otra instalación de Cobalt.
 
-Dónde: Herramientas → Cápsulas.
+Dónde: Ajustes → Datos y herramientas → Cápsulas.
 
 1. En Qué incluir, elige el proyecto que quieres compartir.
 2. Pulsa Exportar cápsula y elige dónde guardarla.
@@ -603,7 +603,7 @@ Palabras clave: compartir proyecto, exportar tema de estudio, .cbrain, cápsula.
 
 El respaldo reúne memorias, proyectos y ramas en un archivo portátil.
 
-Dónde: Herramientas → Respaldo.
+Dónde: Ajustes → Datos y herramientas → Respaldo.
 
 1. Para proteger el archivo, escribe una Contraseña de cifrado (opcional).
 2. Decide si quieres Incluir historial de actividad y telemetría y pulsa Crear respaldo.
@@ -616,13 +616,13 @@ Palabras clave: copia de seguridad, migrar, pasar a otro computador.
 
 [Llévame ahí](cobalt://open/tools/backup)
 
-## Tienda de temas
+## Ajustes: temas
 
 ### Aplicar un tema incluido
 
 Los temas cambian la apariencia de la aplicación, del mapa 3D o de ambos.
 
-Dónde: Tienda de temas → Incluidos con Cobalt.
+Dónde: Ajustes → Temas → Incluidos con Cobalt.
 
 1. Elige entre Cobalt Minimal, Grafito, Porcelana, Abisal y Niebla.
 2. Revisa Toda la app o Solo cerebro 3D y pulsa Aplicar.
@@ -637,7 +637,7 @@ Palabras clave: modo oscuro, tema claro, cambiar colores.
 
 El Editor de temas muestra los cambios a medida que eliges colores y tamaños.
 
-Dónde: Tienda de temas → Personalizar o Ajustes → Apariencia → Personalizar tema.
+Dónde: Ajustes → Temas → Personalizar o Ajustes → Apariencia → Personalizar tema.
 
 1. Ajusta Modo, Acento, Tono de base, Color de base y Contraste.
 2. Cambia Densidad, Esquinas, Tamaño de interfaz y Colores del cerebro 3D.
@@ -654,9 +654,9 @@ Palabras clave: crear tema, aumentar letra, color personalizado.
 
 Puedes guardar un tema en un archivo y llevarlo a otro Cobalt.
 
-Dónde: Tienda de temas → Instalar desde archivo o Mis temas.
+Dónde: Ajustes → Temas → Instalar desde archivo o Mis temas.
 
-1. Pulsa Instalar desde archivo o suelta un archivo .cobalt-theme en la Tienda de temas.
+1. Pulsa Instalar desde archivo o suelta un archivo .cobalt-theme en Ajustes → Temas.
 2. En Mis temas, usa Aplicar, Editar, Exportar o Eliminar.
 
 Límites: El paquete se valida. Si falla al aplicar, vuelve Cobalt Minimal.
@@ -669,7 +669,7 @@ Palabras clave: instalar tema descargado, compartir colores, exportar tema.
 
 Una IA conectada puede preparar un tema a partir de la descripción que le des.
 
-Dónde: Conectores → Herramientas para tus IAs → Crear temas y Tienda de temas → Mis temas.
+Dónde: Conectores → Herramientas para tus IAs → Crear temas y Ajustes → Temas → Mis temas.
 
 1. Activa Crear temas y vuelve a conectar la IA.
 2. Describe el aspecto que quieres.
@@ -685,7 +685,7 @@ Palabras clave: diseñar tema con IA, paleta, crear apariencia.
 
 La tienda muestra los temas que devuelve el catálogo y cuánto ocupan.
 
-Dónde: Tienda de temas → Catálogo de la comunidad.
+Dónde: Ajustes → Temas → Catálogo de la comunidad.
 
 1. Usa Buscar temas… si el catálogo ofrece resultados.
 2. Revisa Descarga, Descomprimido y compatibilidad.
@@ -925,7 +925,7 @@ Palabras clave: reclasificar, reasignar, cambiar carpeta.
 
 Sin clasificar reúne memorias que una IA guardó sin un proyecto conocido.
 
-Dónde: Herramientas → Carpetas y proyectos → Sin clasificar.
+Dónde: Ajustes → Datos y herramientas → Carpetas y proyectos → Sin clasificar.
 
 1. Pulsa Revisar y mover.
 2. Marca las memorias o usa Seleccionar todas.
@@ -958,7 +958,7 @@ Palabras clave: borrar carpeta, conservar notas, quitar proyecto, tarda mucho, c
 
 La bandeja reúne posibles decisiones, arreglos y preferencias detectados para que tú decidas qué guardar.
 
-Dónde: barra superior Abrir bandeja de propuestas o Herramientas → Puente Web AI → Abrir bandeja de propuestas tras buscar propuestas.
+Dónde: barra superior Abrir bandeja de propuestas o Ajustes → Datos y herramientas → Puente Web AI → Abrir bandeja de propuestas tras buscar propuestas.
 
 1. Abre Pendientes. Pulsa Ver más para ver el Contexto.
 2. Usa Editar y Listo para corregir el texto.
@@ -1050,7 +1050,9 @@ Palabras clave: cámara movida, recentrar, reiniciar vista, perdí el gráfico.
 
 Esta misma guía, para leerla tú. Tiene un buscador y botones Llévame ahí que abren cada pantalla.
 
-Dónde: barra lateral → Ayuda.
+Dónde: botón ? de la cabecera.
+
+El menú lateral tiene cinco entradas: Cerebro 3D, Biblioteca, Actividad (Resumen y Registro de llamadas), Conectores y Ajustes (General, Datos y herramientas, y Temas). Las que agrupan varias pantallas muestran pestañas arriba.
 
 1. Abre Ayuda en la barra lateral.
 2. Escribe en Buscar en la ayuda, o elige un tema en Contenido.
@@ -1064,7 +1066,7 @@ Palabras clave: manual, guía, instrucciones, cómo funciona, tutorial.
 
 El chat de Cobalt conoce esta guía. Pregúntale «¿cómo hago…?» o «¿puedo…?» y te responde con sí o no, los pasos y un botón Llévame ahí.
 
-Dónde: Ayuda → Preguntar al chat, o el botón Asistente.
+Dónde: botón ? de la cabecera → Preguntar al chat, o el botón Asistente.
 
 1. Abre el chat.
 2. Pregunta con tus palabras, por ejemplo «¿Puedo cambiar los colores de la app?».
@@ -1170,7 +1172,7 @@ Palabras clave: qué sale de mi PC, nube, privacidad de chat.
 
 Puedes controlar qué archivos se leen y conservar una copia portátil de las memorias compatibles.
 
-Dónde: Herramientas → Importador → Reporte de importación y Herramientas → Respaldo.
+Dónde: Ajustes → Datos y herramientas → Importador → Reporte de importación y Ajustes → Datos y herramientas → Respaldo.
 
 1. Revisa Archivos omitidos.
 2. Pon tus propias exclusiones en un archivo .memoryignore del proyecto o de la instalación.
@@ -1199,12 +1201,12 @@ Sí. Responde con los pasos y un botón Llévame ahí. También tienes la secci�
 - **¿Guardar una idea sin abrir la ventana principal?** Sí. Pulsa **Alt+Espacio**, escribe y pulsa **Enter**.
 - **¿Crear una carpeta para apuntes de clase?** Sí. Usa **Carpetas → Nueva** y deja sin vincular la ruta de código.
 - **¿Dejar una memoria disponible en todas mis carpetas?** Sí. Guárdala o muévela expresamente a **General**.
-- **¿Encontrar algo que mi IA guardó sin proyecto?** Sí. Busca **Sin clasificar** en **Herramientas → Carpetas y proyectos**.
+- **¿Encontrar algo que mi IA guardó sin proyecto?** Sí. Busca **Sin clasificar** en **Ajustes → Datos y herramientas → Carpetas y proyectos**.
 - **¿Mover varias notas a la vez?** Sí. Usa **Shift+clic** y **Mover selección a carpeta…**.
 - **¿Mover solo una página de un PDF a otra carpeta?** Desde **Mover a carpeta…** se mueve el documento completo.
 - **¿Eliminar una carpeta y conservar su contenido?** Sí. Elige **Mover su contenido a…** al eliminarla.
 - **¿Recuperar una carpeta que eliminé?** Sí. Busca su punto de restauración en **Cerebro 3D → Más herramientas → Puntos de restauración**.
-- **¿Importar un PDF o notas de texto?** Sí. Usa **Herramientas → Importador** o arrástralos al **Cerebro 3D**.
+- **¿Importar un PDF o notas de texto?** Sí. Usa **Ajustes → Datos y herramientas → Importador** o arrástralos al **Cerebro 3D**.
 - **¿Leer texto de una foto o de un PDF escaneado?** Sí. Instala OCR y activa **Extraer texto (OCR)** al importar.
 - **¿Importar notas de Obsidian?** Sí. Elige **Carpeta de notas Markdown (.md)**.
 - **¿Importar desde Notion en directo?** Todavía no. Está planificado. Puedes traer una exportación en Markdown.
@@ -1228,7 +1230,7 @@ Sí. Responde con los pasos y un botón Llévame ahí. También tienes la secci�
 - **¿Ver qué IA leyó una memoria?** Sí. Abre **Agentes que usan este nodo** en el inspector.
 - **¿Repetir una búsqueda de mi IA en el mapa?** Sí. Usa **Replay en 3D** en **Historial de consultas**.
 - **¿Ver cuánto dinero ahorré?** Sí, como estimación. Configura precios en **Ajustes → Ahorro**.
-- **¿Ver qué modelo usó mi IA externa en Estadísticas?** La vista identifica la aplicación, no su modelo.
+- **¿Ver qué modelo usó mi IA externa en Actividad?** La vista identifica la aplicación, no su modelo.
 - **¿Conectar varias IAs a la misma memoria?** Sí. Activa los clientes compatibles en **Conectores**.
 - **¿Dejar que una IA lea sin cambiar nada?** Sí. Elige **Solo lectura** en su **Acceso**.
 - **¿Usar una IA que solo tengo en el navegador?** Sí. Lleva y trae información manualmente con **Puente Web AI**.
@@ -1253,7 +1255,7 @@ Sí. Responde con los pasos y un botón Llévame ahí. También tienes la secci�
 - **¿Publicar mi tema en el catálogo de la comunidad?** Todavía no. La publicación está planificada.
 - **¿Proteger una nota para que mis IAs no puedan leerla?** Sí. Pulsa **Cifrar** en **Inspector de Nodo → Contenido**.
 - **¿Llevar a otro equipo las notas cifradas y los puntos de control?** Todavía no. Los respaldos portátiles los omiten. El traslado está pendiente.
-- **¿Proteger con contraseña una copia portátil?** Sí. Usa **Herramientas → Respaldo** y escribe una contraseña para el archivo.
+- **¿Proteger con contraseña una copia portátil?** Sí. Usa **Ajustes → Datos y herramientas → Respaldo** y escribe una contraseña para el archivo.
 - **¿Poner contraseña a una cápsula?** Todavía no. Usa **Respaldo** si necesitas proteger la copia con contraseña.
 - **¿Añadir credenciales de un Qdrant remoto o un Chroma autenticado?** Todavía no. Está planificado.
 - **¿Instalar cualquier motor o modelo de búsqueda como complemento?** Todavía no. Los complementos y modelos personalizados están planificados.

@@ -9,18 +9,14 @@ import {
   Folder,
   FolderCode,
   FolderPlus,
-  Gauge,
   Globe,
   Info,
-  LifeBuoy,
   Leaf,
   Library,
   Network,
   Plug,
   Settings,
   Shield,
-  Store,
-  Wrench,
   Zap,
   type LucideIcon,
 } from "lucide-react";
@@ -37,11 +33,11 @@ import {
   useMemoryStore,
   useSettingsStore,
   useUiStore,
-  type NavSection,
 } from "@/stores";
 import { FolderRowMenu } from "@/components/projects/FolderRowMenu";
 import { Select, type SelectOption } from "@/components/ui";
 import type { HardwareTier, Language, ProjectStats } from "@/types/contracts";
+import { NAV_GROUPS, type NavGroupKey } from "@/lib/navGroups";
 import { CobaltMark } from "./CobaltMark";
 
 const CreateFolderDialog = lazy(() =>
@@ -55,22 +51,13 @@ const DeleteFolderDialog = lazy(() =>
   })),
 );
 
-interface NavItem {
-  key: NavSection;
-  icon: LucideIcon;
-}
-
-const NAV_ITEMS: readonly NavItem[] = [
-  { key: "brain", icon: Network },
-  { key: "library", icon: Library },
-  { key: "telemetry", icon: Gauge },
-  { key: "stats", icon: BarChart3 },
-  { key: "connectors", icon: Plug },
-  { key: "tools", icon: Wrench },
-  { key: "store", icon: Store },
-  { key: "settings", icon: Settings },
-  { key: "help", icon: LifeBuoy },
-];
+const NAV_ICONS: Record<NavGroupKey, LucideIcon> = {
+  brain: Network,
+  library: Library,
+  activity: BarChart3,
+  connectors: Plug,
+  settings: Settings,
+};
 
 const TIER_ICONS: Record<HardwareTier, LucideIcon> = {
   eco: Leaf,
@@ -251,14 +238,17 @@ export const Sidebar = memo(function Sidebar() {
           aria-label={t("app.name")}
           className={`flex flex-col gap-0.5 ${collapsed ? "px-1.5 py-2.5" : "p-2.5"}`}
         >
-          {NAV_ITEMS.map(({ key, icon: Icon }) => {
-            const active = activeNav === key;
-            const label = t(`nav.${key}`);
+          {NAV_GROUPS.map(({ key, sections }) => {
+            const Icon = NAV_ICONS[key];
+            const active = sections.includes(activeNav);
+            const label = t(`navGroup.${key}`);
             return (
               <button
                 key={key}
                 type="button"
-                onClick={() => setActiveNav(key)}
+                onClick={() => {
+                  if (!active) setActiveNav(sections[0]!);
+                }}
                 aria-current={active ? "page" : undefined}
                 aria-label={collapsed ? label : undefined}
                 title={collapsed ? label : undefined}
