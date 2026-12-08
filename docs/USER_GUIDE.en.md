@@ -68,11 +68,13 @@ Where: Map → click a memory → Memory details.
 1. Read Content and AI tools using this memory.
 2. Click Edit and update the text. Fill in Version reason if you want.
 3. Click Save version. Check Version History to see earlier versions.
-4. Under Governance, adjust Category, Confidence, or Nuclear Law.
+4. Under Governance, adjust Category, Certainty, or Nuclear Law.
+
+Certainty shows how sure the AI was about what it saved: 100% if it checked it (it saw it in the code or docs, or you told it), less if it inferred it or has not tested it yet. Your AIs set it when they save and tell you when they ask whether to save something. When you hover over a memory, certainty only shows, in a warning color, if it is below 100%. Less certain memories rank a little lower in searches, and your AIs see them marked as unverified.
 
 Limits: Read-only blocks edits. Unpin a Nuclear Law before archiving it.
 
-Keywords: edit note, correct text, history.
+Keywords: edit note, correct text, history, certainty, confidence, unverified.
 
 ### Check a memory's original file
 

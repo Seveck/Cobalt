@@ -115,7 +115,12 @@ export const NodeTooltip = memo(function NodeTooltip({
       <div className="mt-2.5 flex items-center justify-between border-t border-rule pt-2 font-mono text-[10px] tabular-nums text-bone-subtle">
         <span>{t("brain.hits", { count: node.hit_count })}</span>
         <span>{t("brain.tokens", { count: node.chunk_tokens })}</span>
-        <span>{t("brain.confidence", { value: Math.round(node.confidence * 100) })}</span>
+        {/* Shown only when the AI that saved it was not sure: 100 % is the default and says nothing. */}
+        {node.confidence < 0.995 && (
+          <span className="text-ochre">
+            {t("brain.confidence", { value: Math.round(node.confidence * 100) })}
+          </span>
+        )}
       </div>
     </div>
   );

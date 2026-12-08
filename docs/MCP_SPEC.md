@@ -108,7 +108,7 @@ Output: `SearchReusableAssetsOutput { assets[], savings }`.
     "project": { "type": "string", "description": "Project name or absolute path. Omit to auto-detect; use 'global' for cross-project facts." },
     "original_file_path": { "type": "string", "description": "Absolute path of the file this memory describes (links it as a source document)." },
     "source_type": { "type": "string", "enum": ["md","sql","bash","rs","ts","js","py","java","json","yaml","toml","html","css","dockerfile","pdf","image","note","other"], "description": "Inferred from original_file_path when omitted." },
-    "confidence": { "type": "number", "minimum": 0, "maximum": 1, "default": 1.0, "description": "How certain this fact is." },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1, "description": "1 = verified; lower if inferred or unsure." },
     "is_reusable": { "type": "boolean", "default": false, "description": "True for reusable code/config/schemas worth copying into other projects." },
     "reusable_snippet": { "type": "string", "description": "Compact fallback snippet (interface/signature) in case the file moves." }
   },
