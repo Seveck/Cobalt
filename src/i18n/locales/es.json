@@ -160,10 +160,6 @@
   "brain": {
     "nodesCount": "{{count}} nodos",
     "edgesCount": "{{count}} conexiones",
-    "projectsCount": "{{count}} proyectos",
-    "ecoFpsCap": "Eco · 30 FPS máx.",
-    "balancedFpsCap": "Balanceado · 60 FPS máx.",
-    "fpsUncapped": "Ultra · FPS libres",
     "resetCamera": "Restablecer cámara",
     "pauseRotation": "Pausar giro",
     "resumeRotation": "Reanudar giro",
@@ -183,9 +179,6 @@
     "webglFallbackTitle": "WebGL no disponible",
     "webglFallbackDesc": "No se pudo inicializar el lienzo 3D en este entorno.",
     "legendTitle": "Leyenda",
-    "daemonOnline": "Daemon · {{clients}} IA",
-    "daemonOffline": "Daemon inactivo",
-    "daemonTooltip": "Daemon local de Cobalt ({{clients}} asistentes conectados)",
     "dropToIngestTitle": "Suelta archivos o carpetas en tu cerebro",
     "dropToIngestHint": "Notas, PDFs, documentos y código se indexarán localmente.",
     "emptyTitle": "Tu cerebro está vacío",
@@ -1437,6 +1430,34 @@
       "handoffInProject": "{{client}} guardó un resumen en {{project}} {{ago}}",
       "blocked_firewall": "Cobalt pausó una escritura grande de {{client}} {{ago}}",
       "blocked_firewallInProject": "Cobalt pausó una escritura grande de {{client}} en {{project}} {{ago}}"
+    }
+  },
+  "statusPill": {
+    "upToDate": "Al día",
+    "updating": "Actualizando tu memoria",
+    "importing": "Importando archivos",
+    "paused": "Indexación en pausa",
+    "aiWorking": "{{name}} está trabajando",
+    "showDetails": "Ver detalles",
+    "hideDetails": "Ocultar detalles"
+  },
+  "mapTools": {
+    "button": "Más herramientas",
+    "clean": {
+      "label": "Limpiar duplicados",
+      "description": "Encuentra memorias repetidas o que se contradicen."
+    },
+    "timeTravel": {
+      "label": "Volver atrás en el tiempo",
+      "description": "Mira tu memoria como estaba en otra fecha."
+    },
+    "rag": {
+      "label": "Ver cómo busca",
+      "description": "Comprueba qué memorias encuentra una búsqueda y por qué."
+    },
+    "branches": {
+      "label": "Ramas de prueba",
+      "description": "Prueba cambios en una copia sin tocar tu memoria principal."
     }
   },
   "ingest": {

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Bell, Shield, Sparkles } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
+import { StatusPill } from "./StatusPill";
 import {
   useAssistantStore,
   useProposalsStore,
@@ -93,6 +94,7 @@ export const TopShellBar = memo(function TopShellBar() {
         <span className="truncate font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-bone-muted">
           {t(`nav.${activeNav}`)}
         </span>
+        <StatusPill />
         {readOnly && (
           <span className="inline-flex shrink-0 items-center gap-1 rounded-[2px] border border-ochre-rule bg-ochre-wash px-1.5 py-0.5 font-mono text-[9px] font-medium uppercase tracking-[0.08em] text-ochre">
             <Shield size={9} aria-hidden />

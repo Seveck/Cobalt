@@ -59,6 +59,10 @@ export interface UiState {
   connectorsFocusSection: ConnectorsSectionId | null;
   sidebarCollapsed: boolean;
   layoutsPanelCollapsed: boolean;
+  /** Header status pill unfolded: indexing and live AI activity rows visible. */
+  statusDetailsOpen: boolean;
+  setStatusDetailsOpen: (open: boolean) => void;
+  toggleStatusDetails: () => void;
   appInfo: AppInfo | null;
   showOnboardingOverride: boolean;
   welcomeDismissed: boolean;
@@ -100,6 +104,9 @@ export const useUiStore = create<UiState>((set) => ({
     LAYOUTS_PANEL_COLLAPSED_STORAGE_KEY,
     LAYOUTS_PANEL_NARROW_BREAKPOINT_PX,
   ),
+  statusDetailsOpen: false,
+  setStatusDetailsOpen: (statusDetailsOpen) => set({ statusDetailsOpen }),
+  toggleStatusDetails: () => set((state) => ({ statusDetailsOpen: !state.statusDetailsOpen })),
   appInfo: null,
   showOnboardingOverride: false,
   welcomeDismissed: false,

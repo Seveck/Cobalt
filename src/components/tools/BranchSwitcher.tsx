@@ -5,7 +5,7 @@ import { useBranchesStore, useMemoryStore, useSettingsStore } from "@/stores";
 import { ErrorAlert } from "@/components/ui";
 import { MAIN_BRANCH_ID } from "@/types/contracts";
 
-export function BranchSwitcher() {
+export function BranchSwitcher({ initiallyOpen = false }: { initiallyOpen?: boolean } = {}) {
   const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -25,7 +25,7 @@ export function BranchSwitcher() {
   const setSelectedNodeId = useMemoryStore((s) => s.setSelectedNodeId);
   const readOnly = useSettingsStore((s) => s.settings.read_only);
 
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyOpen);
   const [newName, setNewName] = useState("");
   const [confirmDiscardId, setConfirmDiscardId] = useState<string | null>(null);
 

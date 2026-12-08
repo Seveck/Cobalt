@@ -107,7 +107,7 @@ Palabras clave: ocultar nota, desarchivar, recuperar memoria.
 
 Limpiar Cerebro encuentra memorias parecidas o afirmaciones que podrían contradecirse.
 
-Dónde: Cerebro 3D → Limpiar (botón Limpiar Cerebro).
+Dónde: Cerebro 3D → Más herramientas → Limpiar duplicados.
 
 1. En Duplicados, usa Elegir principal y luego Fusionar … en principal.
 2. En Contradicciones, elige Quedarme con A o Quedarme con B para archivar la otra. Si las dos sirven, pulsa Ambas son correctas.
@@ -121,7 +121,7 @@ Palabras clave: limpiar cerebro, repetir, fusionar notas.
 
 Muestra qué guardó cada IA o herramienta y permite borrarlo todo de una vez, por ejemplo datos de prueba o una IA que ya no usas.
 
-Dónde: Cerebro 3D → Limpiar (botón Limpiar Cerebro) → Por origen.
+Dónde: Cerebro 3D → Más herramientas → Limpiar duplicados → Por origen.
 
 1. Mira la lista: cada origen muestra cuántas memorias y documentos guardó, y su fecha más reciente.
 2. Pulsa Borrar todo en el origen que quieras quitar.
@@ -137,7 +137,7 @@ Palabras clave: borrar por origen, datos de prueba, borrar lo de una IA, limpiar
 
 El Depurador RAG muestra qué memorias encuentra Cobalt y cómo las ordena.
 
-Dónde: Cerebro 3D → RAG (botón Depurador RAG).
+Dónde: Cerebro 3D → Más herramientas → Ver cómo busca.
 
 1. Escribe una pregunta y elige el Ámbito.
 2. Activa Incluir archivados o Expandir grafo (1 salto) si los necesitas.
@@ -151,7 +151,7 @@ Palabras clave: buscar todas las notas, búsqueda de prueba, por qué aparece.
 
 Un punto de control guarda un estado anterior del cerebro que puedes restaurar.
 
-Dónde: Cerebro 3D → Snapshots (botón Snapshots · Time-Travel).
+Dónde: Cerebro 3D → Más herramientas → Volver atrás en el tiempo.
 
 1. Escribe una etiqueta y pulsa Crear snapshot.
 2. Desliza el selector hasta el punto y revisa su fecha.
@@ -165,7 +165,7 @@ Palabras clave: viaje en el tiempo, deshacer borrado de carpeta, snapshot.
 
 Una rama permite probar cambios en una versión separada de tus memorias.
 
-Dónde: Cerebro 3D → selector de rama → Ramas de Memoria.
+Dónde: Cerebro 3D → Más herramientas → Ramas de prueba. El selector de rama aparece arriba a la izquierda, y se queda visible mientras tengas más de una rama.
 
 1. Escribe un nombre en el selector y pulsa Crear.
 2. Elige una rama. Activa indica cuál se usa.
@@ -420,7 +420,7 @@ Dónde: Conectores → Captura automática.
 1. Activa la IA en Instrucciones globales para tus IAs.
 2. Actívala en Actividad en vivo y relevos de sesión si lo necesitas.
 3. En Cambios guardados por proyecto (Git), activa el proyecto que quieras registrar.
-4. En la barra superior, usa Ver actividad reciente para consultar los eventos recibidos.
+4. Pulsa el indicador de estado de la cabecera (junto al nombre de la pantalla) y usa Ver actividad reciente para consultar los eventos recibidos.
 5. Desactiva cada interruptor para retirar su integración.
 
 Con las instrucciones globales, la IA te pregunta antes de guardar algo en Cobalt y te muestra lo que guardaría. Si dices que sí, lo guarda (y abre Cobalt en segundo plano si está cerrado). Si dices que no, no guarda nada. Las instrucciones se actualizan solas cuando Cobalt se actualiza.
@@ -568,7 +568,9 @@ Palabras clave: importar conversaciones, historial ChatGPT, historial Claude.
 
 La barra de importación muestra trabajos activos, pausados y terminados desde distintas pantallas.
 
-Dónde: barra Actividad de importación.
+Dónde: indicador de estado de la cabecera → barra Actividad de importación.
+
+El indicador de estado resume en una línea lo que pasa: Al día, Actualizando tu memoria, Importando archivos, Indexación en pausa o qué IA está trabajando. Púlsalo para ver u ocultar los detalles (indexación y actividad en vivo de tus IAs). Las importaciones que inicias tú se muestran siempre.
 
 1. Pulsa Ver detalles de importación.
 2. Usa Pausar, Reanudar o Cancelar según el trabajo.
@@ -942,7 +944,7 @@ Dónde: barra lateral Carpetas → Opciones de la carpeta → Eliminar carpeta�
 1. Pulsa Eliminar carpeta….
 2. Elige Mover su contenido a… o Eliminar también su contenido.
 3. Escribe el nombre exacto si se solicita y confirma.
-4. Para recuperar el estado, busca el punto en Cerebro 3D → Snapshots.
+4. Para recuperar el estado, busca el punto en Cerebro 3D → Más herramientas → Volver atrás en el tiempo.
 
 Límites: Conserva los originales. Si una IA vuelve a trabajar en la ruta, la carpeta vinculada puede reaparecer. Una carpeta grande (miles de nodos) puede tardar un rato: si pasan 5 segundos, el diálogo avisa que sigue trabajando; no cierres Cobalt.
 
@@ -1199,7 +1201,7 @@ Sí. Responde con los pasos y un botón Llévame ahí. También tienes la secci�
 - **¿Mover varias notas a la vez?** Sí. Usa **Shift+clic** y **Mover selección a carpeta…**.
 - **¿Mover solo una página de un PDF a otra carpeta?** Desde **Mover a carpeta…** se mueve el documento completo.
 - **¿Eliminar una carpeta y conservar su contenido?** Sí. Elige **Mover su contenido a…** al eliminarla.
-- **¿Recuperar una carpeta que eliminé?** Sí. Busca su punto de restauración en **Cerebro 3D → Snapshots**.
+- **¿Recuperar una carpeta que eliminé?** Sí. Busca su punto de restauración en **Cerebro 3D → Más herramientas → Volver atrás en el tiempo**.
 - **¿Importar un PDF o notas de texto?** Sí. Usa **Herramientas → Importador** o arrástralos al **Cerebro 3D**.
 - **¿Leer texto de una foto o de un PDF escaneado?** Sí. Instala OCR y activa **Extraer texto (OCR)** al importar.
 - **¿Importar notas de Obsidian?** Sí. Elige **Carpeta de notas Markdown (.md)**.
