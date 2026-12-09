@@ -83,7 +83,7 @@ Download the installer for your system from
 
 | System | File |
 |---|---|
-| Windows 10/11 (x64) | `.msi` or `-setup.exe` |
+| Windows 10/11 (x64) | `-setup.exe` |
 | macOS (Apple Silicon) | `.dmg` |
 | Linux (x64): Ubuntu 24.04+, Debian 13+, Fedora 40+ or similar | `.AppImage`, `.deb` or `.rpm` |
 
