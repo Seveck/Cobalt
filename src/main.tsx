@@ -4,6 +4,7 @@ import "./styles/fonts";
 import "./index.css";
 import "./i18n";
 import App from "./App";
+import { AppErrorBoundary } from "./components/shell/AppErrorBoundary";
 
 const root = document.getElementById("root");
 if (!root) {
@@ -12,6 +13,8 @@ if (!root) {
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <AppErrorBoundary>
+      <App />
+    </AppErrorBoundary>
   </StrictMode>,
 );

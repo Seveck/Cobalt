@@ -1,0 +1,32 @@
+name: Sugerir una mejora / Suggest an improvement
+description: Una idea para que Cobalt sea más útil. / An idea to make Cobalt more useful.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por la idea. El reporte es **público**: no incluyas datos privados.
+        Thanks for the idea. Reports are **public**: include nothing private.
+  - type: textarea
+    id: idea
+    attributes:
+      label: ¿Qué te gustaría? / What would you like?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: ¿Para qué te serviría? / What would it help you with?
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Imágenes o bocetos (opcional) / Images or sketches (optional)
+      description: Arrastra o pega imágenes aquí. / Drag or paste images here.
+  - type: input
+    id: version
+    attributes:
+      label: Versión de Cobalt / Cobalt version
+  - type: input
+    id: system
+    attributes:
+      label: Sistema / System

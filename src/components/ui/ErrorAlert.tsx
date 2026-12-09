@@ -1,7 +1,8 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertCircle, ChevronRight, X } from "lucide-react";
+import { AlertCircle, Bug, Check, ChevronRight, Copy, X } from "lucide-react";
 import { isDisplayError, toDisplayError, type DisplayError } from "@/lib/friendlyError";
+import { copyErrorReport, errorReportText, openIssueForm } from "@/lib/reportIssue";
 
 export interface ErrorAlertProps {
   /**
@@ -33,6 +34,7 @@ export function ErrorAlert({
   className = "",
 }: ErrorAlertProps) {
   const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
 
   if (!error) return null;
 
@@ -47,6 +49,17 @@ export function ErrorAlert({
     Boolean(resolved.details) &&
     resolved.details!.trim().length > 0 &&
     resolved.details!.trim() !== resolved.message.trim();
+  // Real errors (not plain validation messages) can be copied or reported.
+  const reportable = showDetails || treatStringAsRaw || isDisplayError(error);
+  const details = showDetails ? resolved.details : null;
+  const copy = async () => {
+    if (await copyErrorReport(resolved.message, details)) {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    }
+  };
+  const linkClass =
+    "inline-flex items-center gap-1 rounded-[2px] font-mono text-[10px] text-cinnabar/85 transition-colors hover:text-cinnabar focus-visible:ring-1 focus-visible:ring-cinnabar focus-visible:outline-none";
 
   return (
     <div
@@ -79,6 +92,23 @@ export function ErrorAlert({
                   {resolved.details}
                 </pre>
               </details>
+            )}
+
+            {reportable && (
+              <div className="flex flex-wrap items-center gap-3">
+                <button type="button" onClick={() => void copy()} className={linkClass}>
+                  {copied ? <Check size={11} aria-hidden /> : <Copy size={11} aria-hidden />}
+                  {copied ? t("report.copied") : t("report.copyError")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void openIssueForm("bug", errorReportText(resolved.message, details))}
+                  className={linkClass}
+                >
+                  <Bug size={11} aria-hidden />
+                  {t("report.reportError")}
+                </button>
+              </div>
             )}
           </div>
         </div>
