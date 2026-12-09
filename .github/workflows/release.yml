@@ -4,6 +4,8 @@ name: Release
 # manifest (latest.json), to a DRAFT GitHub release. Publishing the draft is a manual step:
 # only a published, non-prerelease release is what the in-app updater sees as "latest".
 # Linux builds on Ubuntu 24.04: the bundled ONNX Runtime needs glibc 2.38+ and GCC 13's libstdc++.
+# Downloads: one installer per system (.exe, .dmg, .AppImage, .deb, .rpm) plus what the updater
+# needs (latest.json, which already carries every signature, and the macOS .app.tar.gz).
 on:
   workflow_dispatch:
     inputs:
@@ -84,9 +86,30 @@ jobs:
           releaseName: Cobalt v__VERSION__
           releaseBody: |
             Descarga el instalador para tu sistema / Download the installer for your system:
-            - Windows: `.msi` o/or `-setup.exe`
+            - Windows: `-setup.exe`
             - macOS (Apple Silicon): `.dmg`
             - Linux: `.AppImage`, `.deb` o/or `.rpm`
           releaseDraft: true
           prerelease: false
           includeUpdaterJson: true
+
+  tidy:
+    name: Remove loose signature files
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # tauri-action always uploads a .sig next to each installer; the updater reads the
+      # signatures from latest.json, so the loose files only clutter the downloads.
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="v$(jq -r .version src-tauri/tauri.conf.json)"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq ".[] | select(.tag_name == \"$tag\") | .id" | head -n1)
+          [ -n "$id" ] || { echo "no release for $tag"; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" --jq '.[] | select(.name | endswith(".sig")) | "\(.id) \(.name)"' |
+            while read -r asset name; do
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset"
+              echo "removed $name"
+            done

@@ -60,7 +60,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["nsis", "app", "dmg", "appimage", "deb", "rpm"],
     "createUpdaterArtifacts": true,
     "category": "Productivity",
     "shortDescription": "Local-first multi-AI second brain",
