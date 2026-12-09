@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import i18n from "@/i18n";
+import i18n, { LANGUAGE_STORAGE_KEY } from "@/i18n";
 import { backendCall } from "@/lib/backend";
 import { createDefaultSettings } from "@/lib/format";
 import { toStoreDisplayError, type DisplayError } from "@/lib/friendlyError";
@@ -8,6 +8,11 @@ import type { AppSettings, DaemonStatus, Language, VaultStatus } from "@/types/c
 async function applyLanguageToDom(language: Language): Promise<void> {
   if (typeof document !== "undefined") {
     document.documentElement.lang = language;
+  }
+  try {
+    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+  } catch {
+    // Storage unavailable: the next start opens in the default language until settings load.
   }
   if (i18n.resolvedLanguage !== language) {
     await i18n.changeLanguage(language);

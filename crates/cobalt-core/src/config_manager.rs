@@ -24,12 +24,7 @@ impl ConfigManager {
     /// Loads settings; invalid persisted values are replaced by defaults field by field and
     /// the repaired settings are saved back.
     pub async fn load(repo: Arc<dyn ConfigRepository>) -> Result<Self> {
-        let mut loaded = repo.load_settings().await?;
-        // First run: follow the OS language (Spanish for es-*, English otherwise).
-        if repo.get_raw("language").await?.is_none() {
-            loaded.language = crate::enums::Language::detect_system();
-            repo.save_settings(&loaded).await?;
-        }
+        let loaded = repo.load_settings().await?;
         let settings = match validate_settings(&loaded) {
             Ok(()) => loaded,
             Err(err) => {

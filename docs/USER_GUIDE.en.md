@@ -2,7 +2,7 @@
 
 Cobalt saves notes, decisions, and parts of files on your device. Each saved item is a memory and appears as a dot in the Map.
 
-When you first open Cobalt, check the download size and choose Accept & Install or Customize. You can leave your display name blank. Get started with a quick note, a file, or a connected AI assistant.
+When you first open Cobalt it is in English: change the language with the picker at the top right. Then check the download size and choose Accept & Install or Customize. You can leave your display name blank. Get started with a quick note, a file, or a connected AI assistant.
 
 ## Map
 
@@ -729,7 +729,7 @@ Where: Settings → General.
 1. Fill in Your name and click Save. You can also leave it blank.
 2. Choose the Interface language.
 
-Limits: The app offers Spanish and English. Your notes stay in their original language.
+Limits: The app offers Spanish and English; it starts in English until you choose another language. Your notes stay in their original language.
 
 Keywords: Spanish, English, name.
 

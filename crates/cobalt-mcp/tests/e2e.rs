@@ -1350,7 +1350,10 @@ async fn custom_graphs_resolve_save_and_show() {
     let resolved = daemon.resolve_graph(spec, -300).await.unwrap();
     assert_eq!(resolved.total_nodes, 3);
     assert_eq!(resolved.columns.len(), 7, "weekday axis is complete");
-    assert_eq!(resolved.columns[0].label, "Lunes");
+    assert_eq!(
+        resolved.columns[0].label, "Monday",
+        "a new install starts in English"
+    );
     let row_labels: Vec<_> = resolved.rows.iter().map(|t| t.label.as_str()).collect();
     assert_eq!(row_labels, ["Alfa", "Beta"], "projects ordered by size");
     assert_eq!(resolved.nodes.len(), 3);
@@ -1373,7 +1376,7 @@ async fn custom_graphs_resolve_save_and_show() {
     assert_eq!(by_topic.nodes.len(), 3);
     assert!(!by_topic.rows.is_empty());
     assert!(
-        by_topic.rows.iter().all(|t| t.label.starts_with("Tema ")),
+        by_topic.rows.iter().all(|t| t.label.starts_with("Topic ")),
         "{:?}",
         by_topic.rows
     );

@@ -444,7 +444,8 @@ impl Default for AppSettings {
             vector_engine: EngineKind::SqliteVec,
             embedding_model_id: DEFAULT_EMBEDDING_MODEL_ID.into(),
             token_encoding: TokenEncoding::Cl100kBase,
-            language: Language::Es,
+            // English first; the welcome screen has the language picker at the top.
+            language: Language::En,
             active_theme_id: BUILTIN_THEME_ID.into(),
             read_only: false,
             pro_mode: false,

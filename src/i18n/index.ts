@@ -6,17 +6,21 @@ import es from "./locales/es.json";
 
 export const SUPPORTED_LANGUAGES: readonly Language[] = ["es", "en"];
 
-/**
- * Detect OS/browser preferred language using the same rule as the Rust backend:
- * Spanish if the locale starts with `"es"`, otherwise English.
- */
-export function detectOsLanguage(): Language {
-  if (typeof navigator === "undefined") return "en";
-  const raw = (navigator.language || navigator.languages?.[0] || "").trim().toLowerCase();
-  return raw.startsWith("es") ? "es" : "en";
+/** New installs start in English; the welcome screen has the language picker at the top. */
+export const DEFAULT_LANGUAGE: Language = "en";
+/** Last language applied, so the window opens in it before the settings arrive (no flash). */
+export const LANGUAGE_STORAGE_KEY = "cobalt.language";
+
+function rememberedLanguage(): Language {
+  try {
+    const saved = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    return saved === "es" || saved === "en" ? saved : DEFAULT_LANGUAGE;
+  } catch {
+    return DEFAULT_LANGUAGE;
+  }
 }
 
-const initialLanguage = detectOsLanguage();
+const initialLanguage = rememberedLanguage();
 
 function groupThousands(value: number, lng?: string): string {
   const locale = lng?.startsWith("es") ? "es-ES" : "en-US";
