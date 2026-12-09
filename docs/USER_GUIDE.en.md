@@ -703,7 +703,7 @@ Keywords: community, empty catalog, online themes.
 
 ## Settings
 
-The settings you change most are at the top: General, Appearance, Automatic capture, Assistant and About. At the bottom, Advanced options groups Savings, Hardware profile & engine, Text in images (OCR), Detected hardware and Uninstall Cobalt; click to unfold them. Cobalt remembers whether you left them open.
+The settings you change most are at the top: General, Appearance, Automatic capture and Assistant. At the bottom, Advanced options groups Savings, Hardware profile & engine, Text in images (OCR), Detected hardware and Uninstall Cobalt; click to unfold them. Cobalt remembers whether you left them open.
 
 ### Decide whether AIs can open Cobalt in the background
 
@@ -808,7 +808,7 @@ Where: Settings → Advanced options → Hardware profile & engine.
 
 1. Choose Eco, Balanced, or Ultra. Check the engine, model, and download size.
 2. Click Save preferences or Install & Apply Engine.
-3. To run setup and detection again, use Open onboarding. To see the version, open About.
+3. To run setup and detection again, use Open onboarding. To see the version, open Help (? button) → About.
 
 Limits: Changing models when you have saved memories rebuilds the search index. English-only models require Pro Mode.
 
@@ -1062,11 +1062,13 @@ Where: the ? button in the header.
 
 The sidebar has five entries: Map, Library, Activity (Summary and Call log), Connectors and Settings (General, Data & tools, and Themes). Entries that group several screens show tabs at the top.
 
-1. Open Help in the sidebar.
+1. Click ? in the header.
 2. Type in Search help… or choose a topic in Contents.
 3. Click Take me there to go straight to the screen.
 
-Keywords: manual, guide, instructions, how it works, tutorial.
+At the end, after the questions, About explains what Cobalt is and its principles, and shows the installed version, the contract version, the system and the Check now button for updates.
+
+Keywords: manual, guide, instructions, how it works, tutorial, about, version.
 
 [Take me there](cobalt://open/help)
 
@@ -1086,12 +1088,12 @@ Keywords: ask a question, help, support, assistant, how do I.
 
 Cobalt checks for new versions when it opens. If one is available, a notice shows Update and Later.
 
-Where: notice in the bottom right. The switch is in Settings → About → Check for updates on startup.
+Where: notice in the bottom right. The switch is in Help (? button) → About → Check for updates on startup.
 
 1. Click Update in the notice: Cobalt downloads the new version, checks its digital signature and installs it, with a progress bar.
 2. When it says Update installed, click Restart now. On Windows the installer restarts Cobalt by itself.
 3. Click Later to dismiss the notice for that version.
-4. Under Settings → About, you can click Check now or turn off automatic checks.
+4. Under Help (? button) → About, you can click Check now or turn off automatic checks.
 
 Limits: One-click updates work on Windows, macOS and the Linux AppImage. If you installed Cobalt from a .deb or .rpm package, the button says Download: get the new package and install it like the first one. Cobalt only installs updates signed by its author; if the signature does not match, nothing is installed. Your memories and settings are kept. Cobalt only checks the latest published version; it sends no information about you.
 
@@ -1201,7 +1203,7 @@ Personal use is free (study, your own projects, personal productivity), and so i
 Yes. In Clean up memory → By origin, press Delete all on that AI. A restore point is saved first.
 
 **Can I see if there's a new version of Cobalt?**
-Yes. Cobalt checks when it opens and tells you if there's one. You can also click Check now in Settings → About.
+Yes. Cobalt checks when it opens and tells you if there's one. You can also click Check now in Help (? button) → About.
 
 **Can I ask the chat how to do something in Cobalt?**
 Yes. It gives you steps and a Take me there button. You can also open Help.

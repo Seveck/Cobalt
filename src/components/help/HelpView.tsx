@@ -9,6 +9,7 @@ import { LifeBuoy, MessageSquare, Search } from "lucide-react";
 import guideEs from "../../../docs/USER_GUIDE.md?raw";
 import guideEn from "../../../docs/USER_GUIDE.en.md?raw";
 import { AssistantMarkdown } from "@/components/assistant/AssistantMarkdown";
+import { AboutCobalt } from "@/components/help/AboutCobalt";
 import { useAssistantStore } from "@/stores";
 
 interface GuideSection {
@@ -39,6 +40,7 @@ function parseGuide(text: string): { intro: string; sections: GuideSection[] } {
 }
 
 const NO_CITATIONS: never[] = [];
+const ABOUT_ID = "help-about";
 
 export function HelpView() {
   const { t, i18n } = useTranslation();
@@ -58,6 +60,15 @@ export function HelpView() {
       })
       .filter((s): s is GuideSection => s !== null);
   }, [query, sections]);
+
+  // "Acerca de" closes the page after the questions; a search shows it for its own topics.
+  const aboutTitle = t("settings.aboutTitle");
+  const showAbout = useMemo(() => {
+    const terms = normalize(query).split(/\s+/).filter((w) => w.length >= 2);
+    if (terms.length === 0) return true;
+    const haystack = normalize(`${aboutTitle} ${t("help.aboutKeywords")}`);
+    return terms.every((w) => haystack.includes(w));
+  }, [aboutTitle, query, t]);
 
   const askChat = () => useAssistantStore.setState({ panelOpen: true });
 
@@ -85,6 +96,20 @@ export function HelpView() {
               </a>
             </li>
           ))}
+          {showAbout && (
+            <li>
+              <a
+                href={`#${ABOUT_ID}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  document.getElementById(ABOUT_ID)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+                className="block truncate rounded-[2px] px-2 py-1 text-[13px] text-bone-muted transition-colors hover:bg-surface-2 hover:text-bone"
+              >
+                {aboutTitle}
+              </a>
+            </li>
+          )}
         </ul>
       </nav>
 
@@ -127,7 +152,7 @@ export function HelpView() {
             </div>
           )}
 
-          {visible.length === 0 ? (
+          {visible.length === 0 && !showAbout ? (
             <p className="rounded-[2px] border border-rule bg-surface px-4 py-6 text-center text-sm text-bone-muted">
               {t("help.noResults")}
             </p>
@@ -142,6 +167,15 @@ export function HelpView() {
                 </div>
               </section>
             ))
+          )}
+
+          {showAbout && (
+            <section id={ABOUT_ID} className="mb-8 scroll-mt-4">
+              <h2 className="mb-3 border-b border-rule pb-1.5 font-display text-lg font-semibold tracking-tight text-bone">
+                {aboutTitle}
+              </h2>
+              <AboutCobalt />
+            </section>
           )}
         </div>
       </div>
