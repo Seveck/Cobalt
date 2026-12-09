@@ -189,7 +189,7 @@ export function SavingsSettingsSection({ onSaved }: SavingsSettingsSectionProps)
       <div className="border-b border-rule px-5 py-3">
         <h2 className="flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-bone-subtle">
           <Coins size={13} className="text-verdigris" aria-hidden />
-          06 — {t("settings.savings.title")}
+          05 — {t("settings.savings.title")}
         </h2>
         <p className="mt-1 text-xs text-bone-muted">{t("settings.savings.subtitle")}</p>
       </div>

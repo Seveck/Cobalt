@@ -10,7 +10,6 @@ import {
   GitCommitHorizontal,
   History,
   Inbox,
-  Info,
   Loader2,
   Palette,
   PauseCircle,
@@ -40,16 +39,13 @@ import {
 import { DownloadProgressBar } from "@/components/onboarding/DownloadProgressBar";
 import { AdvancedSettings } from "./AdvancedSettings";
 import { HardwareConfigForm } from "@/components/onboarding/HardwareConfigForm";
-import { WelcomeExplainer } from "@/components/onboarding/WelcomeExplainer";
 import { AssistantSettingsSection } from "@/components/settings/AssistantSettingsSection";
 import { OcrSettingsSection } from "@/components/settings/OcrSettingsSection";
 import { SavingsSettingsSection } from "@/components/settings/SavingsSettingsSection";
 import { UninstallSection } from "@/components/settings/UninstallSection";
 import { Select, Toggle, type SelectOption } from "@/components/ui";
 import { BackgroundStartRow } from "./BackgroundStartRow";
-import { UpdatesRow } from "./UpdatesRow";
 import {
-  CONTRACT_VERSION,
   type CaptureSettings,
   type EngineKind,
   type HardwareTier,
@@ -96,7 +92,6 @@ export function SettingsView() {
   const clearError = useHardwareStore((s) => s.clearError);
   const loadGraph = useMemoryStore((s) => s.loadGraph);
 
-  const appInfo = useUiStore((s) => s.appInfo);
   const setShowOnboardingOverride = useUiStore((s) => s.setShowOnboardingOverride);
 
   const activeManifest = useThemeStore((s) => s.committedManifest);
@@ -666,55 +661,17 @@ export function SettingsView() {
         {/* 04 — Assistant providers section */}
         <AssistantSettingsSection onSaved={showSavedFlash} />
 
-        {/* 05 — About section (app version + contract version) */}
-        <section className="rounded-[2px] border border-rule bg-surface">
-          <div className="border-b border-rule px-5 py-3">
-            <h2 className="flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-bone-subtle">
-              <Info size={13} className="text-cobalt-ink" aria-hidden />
-              05 — {t("settings.aboutTitle")}
-            </h2>
-          </div>
-
-          <div className="border-b border-rule p-5">
-            <WelcomeExplainer compact />
-          </div>
-
-          <div className="divide-y divide-rule px-5 font-mono text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 py-3.5">
-              <span className="text-bone-muted">{t("settings.aboutAppVersion")}</span>
-              <span className="text-bone">
-                {appInfo ? `v${appInfo.version}` : "—"}
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 py-3.5">
-              <span className="text-bone-muted">{t("settings.aboutContractVersion")}</span>
-              <span className="text-bone">
-                v{appInfo?.contract_version ?? CONTRACT_VERSION}
-              </span>
-            </div>
-            <UpdatesRow />
-            {appInfo && (
-              <div className="flex flex-wrap items-center justify-between gap-3 py-3.5">
-                <span className="text-bone-muted">{t("onboarding.os")}</span>
-                <span className="text-bone-subtle">
-                  {appInfo.os} · {appInfo.arch}
-                </span>
-              </div>
-            )}
-          </div>
-        </section>
-
         {/* Advanced: folded by default; a deep link to one of its sections unfolds it. */}
         <AdvancedSettings forceOpen={advancedFocus}>
-          {/* 06 — Savings estimation section */}
+          {/* 05 — Savings estimation section */}
           <SavingsSettingsSection onSaved={showSavedFlash} />
 
-          {/* 07 — Hardware & Engine section */}
+          {/* 06 — Hardware & Engine section */}
           <section className="rounded-[2px] border border-rule bg-surface">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-5 py-3">
               <div>
                 <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-bone-subtle">
-                  07 — {t("settings.engineTitle")}
+                  06 — {t("settings.engineTitle")}
                 </h2>
                 <p className="mt-1 text-xs text-bone-muted">{t("settings.engineSubtitle")}</p>
               </div>
@@ -842,15 +799,15 @@ export function SettingsView() {
             </div>
           </section>
 
-          {/* 08 — Text in images (OCR) section */}
+          {/* 07 — Text in images (OCR) section */}
           <OcrSettingsSection onSaved={showSavedFlash} />
 
-          {/* 09 — Detected hardware & re-open onboarding */}
+          {/* 08 — Detected hardware & re-open onboarding */}
           <section className="rounded-[2px] border border-rule bg-surface">
             <div className="border-b border-rule px-5 py-3">
               <h2 className="flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-bone-subtle">
                 <Cpu size={13} className="text-cobalt-ink" aria-hidden />
-                09 — {t("settings.hardwareTitle")}
+                08 — {t("settings.hardwareTitle")}
               </h2>
             </div>
 
@@ -876,7 +833,7 @@ export function SettingsView() {
             </div>
           </section>
 
-          <UninstallSection index="10" />
+          <UninstallSection index="09" />
         </AdvancedSettings>
       </div>
     </div>

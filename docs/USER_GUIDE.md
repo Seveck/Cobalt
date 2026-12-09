@@ -703,7 +703,7 @@ Palabras clave: comunidad, catálogo vacío, temas en línea.
 
 ## Ajustes
 
-Arriba están los ajustes que más se usan: General, Apariencia, Captura automática, Asistente y Acerca de. Al final, Opciones avanzadas agrupa Ahorro, Perfil de hardware y motor, Texto en imágenes (OCR), Hardware detectado y Desinstalar Cobalt; pulsa para desplegarlas. Cobalt recuerda si las dejaste abiertas.
+Arriba están los ajustes que más se usan: General, Apariencia, Captura automática y Asistente. Al final, Opciones avanzadas agrupa Ahorro, Perfil de hardware y motor, Texto en imágenes (OCR), Hardware detectado y Desinstalar Cobalt; pulsa para desplegarlas. Cobalt recuerda si las dejaste abiertas.
 
 ### Decidir si las IAs pueden abrir Cobalt en segundo plano
 
@@ -808,7 +808,7 @@ Dónde: Ajustes → Opciones avanzadas → Perfil de hardware y motor.
 
 1. Elige Eco, Balanceado o Ultra. Revisa motor, modelo y descarga.
 2. Pulsa Guardar preferencias o Instalar y aplicar motor.
-3. Para repetir la detección, usa Abrir onboarding. Para ver la versión, abre Acerca de.
+3. Para repetir la detección, usa Abrir onboarding. Para ver la versión, abre Ayuda (botón ?) → Acerca de.
 
 Límites: Cambiar de modelo con memorias recalcula el índice. Los modelos solo en inglés requieren Modo Pro.
 
@@ -1062,11 +1062,13 @@ Dónde: botón ? de la cabecera.
 
 El menú lateral tiene cinco entradas: Mapa, Biblioteca, Actividad (Resumen y Registro de llamadas), Conectores y Ajustes (General, Datos y herramientas, y Temas). Las que agrupan varias pantallas muestran pestañas arriba.
 
-1. Abre Ayuda en la barra lateral.
+1. Pulsa ? en la cabecera.
 2. Escribe en Buscar en la ayuda, o elige un tema en Contenido.
 3. Pulsa Llévame ahí para ir directo a la pantalla.
 
-Palabras clave: manual, guía, instrucciones, cómo funciona, tutorial.
+Al final, después de las preguntas, Acerca de explica qué es Cobalt y sus principios, y muestra la versión instalada, la versión de contratos, el sistema y el botón Buscar ahora para buscar actualizaciones.
+
+Palabras clave: manual, guía, instrucciones, cómo funciona, tutorial, acerca de, versión.
 
 [Llévame ahí](cobalt://open/help)
 
@@ -1086,12 +1088,12 @@ Palabras clave: preguntar, dudas, soporte, asistente, cómo hago.
 
 Cobalt busca versiones nuevas al abrirse. Si hay una, aparece un aviso con Actualizar y Más tarde.
 
-Dónde: aviso abajo a la derecha. Interruptor en Ajustes → Acerca de → Buscar actualizaciones al abrir.
+Dónde: aviso abajo a la derecha. Interruptor en Ayuda (botón ?) → Acerca de → Buscar actualizaciones al abrir.
 
 1. En el aviso, pulsa Actualizar: Cobalt descarga la versión nueva, comprueba su firma digital y la instala, con una barra de progreso.
 2. Cuando diga Actualización instalada, pulsa Reiniciar ahora. En Windows el instalador reinicia Cobalt solo.
 3. Pulsa Más tarde para no volver a ver el aviso de esa versión.
-4. En Ajustes → Acerca de puedes pulsar Buscar ahora o apagar la búsqueda automática.
+4. En Ayuda (botón ?) → Acerca de puedes pulsar Buscar ahora o apagar la búsqueda automática.
 
 Límites: Funciona con un clic en Windows, macOS y el AppImage de Linux. Si instalaste Cobalt con un paquete .deb o .rpm, el botón se llama Descargar: baja el paquete nuevo e instálalo como el primero. Cobalt solo instala actualizaciones firmadas por su autor; si la firma no coincide, no instala nada. Tus memorias y ajustes se conservan. Solo se consulta la última versión publicada; no se envía ningún dato tuyo.
 
@@ -1201,7 +1203,7 @@ Para uso personal es gratis (estudio, proyectos propios, productividad personal)
 Sí. En Limpiar memoria → Por origen, pulsa Borrar todo en esa IA. Antes se guarda un punto de restauración.
 
 **¿Puedo saber si hay una versión nueva de Cobalt?**
-Sí. Cobalt lo comprueba al abrirse y te avisa. También puedes pulsar Buscar ahora en Ajustes → Acerca de.
+Sí. Cobalt lo comprueba al abrirse y te avisa. También puedes pulsar Buscar ahora en Ayuda (botón ?) → Acerca de.
 
 **¿Puedo preguntarle al chat cómo se hace algo en Cobalt?**
 Sí. Responde con los pasos y un botón Llévame ahí. También tienes la sección Ayuda.
