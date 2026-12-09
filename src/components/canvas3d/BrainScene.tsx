@@ -345,10 +345,13 @@ function FrameRateController({
         }
       }
 
-      // Stay alive while animations are running or within the brief post-interaction settle tail
-      if (activeNow || now - lastActiveTs < IDLE_SETTLE_TAIL_MS) {
+      // Stay alive while animations are running or within the brief post-interaction settle tail.
+      // The frame itself may already have scheduled the next tick (useFrame code calls wake() while
+      // the map rotates): scheduling again would start a second loop that nothing can cancel, and
+      // one more on every rendered frame — thousands within minutes, each allocating per frame.
+      if (rafId === 0 && (activeNow || now - lastActiveTs < IDLE_SETTLE_TAIL_MS)) {
         rafId = window.requestAnimationFrame(tick);
-      } else {
+      } else if (rafId === 0) {
         resetClockAndBudget();
       }
     };
