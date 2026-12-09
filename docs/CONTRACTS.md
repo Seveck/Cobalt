@@ -1,4 +1,6 @@
-# Cobalt — Frozen Contracts (v1.35.0)
+# Cobalt — Frozen Contracts (v1.36.0)
+
+> v1.36.0 (default change): `CaptureSettings.proposals` defaults to `false`. Since the global AI instructions make every AI ask the user before saving, the turn-end heuristic was redundant and mostly proposed noise (client-internal prompts, tool output, vague findings). Its rules are also stricter (preferences need a durable cue, technical/tool-output lines and known client-internal prompts are skipped, findings need ≥ 9 words). Unchanged: pasted web conversations, held suspicious content and AI-saved preferences awaiting approval still reach the inbox. Existing settings keep their stored value.
 
 > v1.35.0 (security fix): per-AI permissions apply to the AI, not to one spelling of its name. `config::canonical_client_key(name)` (lowercase, spaces/`-` → `_`, trailing `_mcp_client`/`_client` dropped, known aliases → the `AiClient` key: `codex-mcp-client`/`Codex` → `codex_cli`, `claude-ai` → `claude_desktop`, `cursor-vscode` → `cursor`, `agy` → `antigravity`…) and `config::resolve_client_permission(map, client)`: every `client_permissions` entry of the same AI counts and the most restrictive wins (default `read_write`). Before, the daemon looked up the exact reported name, so a permission set on a Connectors card (`codex_cli`) never applied to the name the AI sends (`codex-mcp-client`). The UI mirrors the rule (`canonicalAiKey`, `resolveClientPermission`): one row per AI, and changing a permission replaces every other entry of that AI.
 

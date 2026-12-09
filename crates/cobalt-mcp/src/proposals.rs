@@ -116,29 +116,6 @@ const DURABLE_CUES: &[&str] = &[
     "prefiero",
     "i prefer",
 ];
-/// A request to do something now ("haz que el script termine antes") is a task, not a
-/// preference.
-const REQUEST_CUES: &[&str] = &[
-    "haz que",
-    "hazlo",
-    "hazme",
-    "haz ",
-    "pon ",
-    "ponle",
-    "quita ",
-    "cambia ",
-    "arregla",
-    "agrega",
-    "añade",
-    "puedes ",
-    "podrías",
-    "can you",
-    "could you",
-    "please ",
-    "make it",
-    "fix ",
-    "add ",
-];
 
 /// Preference candidates must read like a lasting rule from a person, not a task or a spec.
 fn is_preference(s: &str) -> bool {
@@ -147,22 +124,46 @@ fn is_preference(s: &str) -> bool {
         return false;
     }
     let durable = DURABLE_CUES.iter().any(|c| low.contains(c));
-    let request = REQUEST_CUES
-        .iter()
-        .any(|c| low.contains(&format!(" {c}")) || low.starts_with(&format!(" {c}")));
-    // Code-like specs (`Scope::X(p)`, `top_k`) come from technical briefs, not personal taste.
+    // Code-like specs (`Scope::X(p)`, `top_k`) come from technical briefs, not personal taste;
+    // numbered code lines (tabs), command flags (`-javaagent:…`) and paths come from tool output.
     let technical = s.contains("::")
+        || s.contains('\t')
+        || s.matches('/').count() >= 2
+        || s.split_whitespace().any(|w| {
+            w.len() > 2
+                && w.starts_with('-')
+                && w[1..].starts_with(|c: char| c.is_ascii_alphabetic())
+        })
         || s.chars()
             .filter(|c| matches!(c, '_' | '(' | ')' | '[' | ']' | '{' | '}' | '=' | '<' | '>'))
             .count()
             >= 2;
-    !technical && (durable || !request)
+    // "always"/"never" alone is too weak (one-off asks like "haz que siempre muestre algo",
+    // specs, quoted text): a preference needs a sign that it should last ("a partir de ahora",
+    // "prefiero", "cada vez que"…).
+    !technical && durable
 }
+
+/// Prompts some AI clients send as if the user wrote them (session catch-ups, title
+/// generation). They are not the user's words.
+const INTERNAL_PROMPT_PREFIXES: &[&str] = &[
+    "write a brief catch-up",
+    "generate a concise",
+    "summarize this conversation",
+    "summarize the conversation",
+];
+
+/// A decision or fix worth keeping says what and why; "El error era un bug real" says nothing.
+const MIN_FINDING_WORDS: usize = 9;
 
 /// Briefs written by another AI (a numbered spec tagged like `[AGENT] …`) are not the
 /// user's personal preferences.
 fn is_agent_brief(user: &str) -> bool {
     let t = user.trim_start();
+    let low = t.to_lowercase();
+    if INTERNAL_PROMPT_PREFIXES.iter().any(|p| low.starts_with(p)) {
+        return true;
+    }
     let tagged = t.starts_with('[')
         && t[1..].split(']').next().is_some_and(|tag| {
             !tag.is_empty() && tag.len() <= 12 && tag.chars().all(|c| c.is_ascii_uppercase())
@@ -268,7 +269,7 @@ fn extract_capped(
         }
     }
     if let Some(a) = assistant {
-        for s in sentences(a) {
+        for s in sentences(a).filter(|s| s.split_whitespace().count() >= MIN_FINDING_WORDS) {
             if has_cue(&s, FIX_CUES) {
                 push(ProposalKind::Fix, s);
             } else if has_cue(&s, DECISION_CUES) {
@@ -556,5 +557,29 @@ mod tests {
             Some("Prefiero que los informes nunca tengan más de una página."),
         );
         assert_eq!(pref.len(), 1);
+    }
+
+    #[test]
+    fn tool_output_internal_prompts_and_vague_findings_are_noise() {
+        // Shapes that filled a real inbox before these rules.
+        for user in [
+            "Aim for 40-60 words total, never more than 80",
+            "/usr/bin/java -Dide.native.launcher=always -javaagent:/opt/ide/lib/agent.jar Main",
+            "199\t * - Stops the simulation clock whenever the canvas is not visible",
+            "Es que no quiero que la analices para copiarla, quiero ver cómo se organiza",
+            "Write a brief catch-up for a user returning to this session.\nA partir de ahora, al terminar un cambio visible, abriré la pantalla actualizada",
+        ] {
+            assert!(
+                extract(None, Some(user)).is_empty(),
+                "{user}: {:?}",
+                extract(None, Some(user))
+            );
+        }
+        for assistant in [
+            "El error era un bug real en main.",
+            "Decidí ampliar GraphSpec a versión 2.",
+        ] {
+            assert!(extract(Some(assistant), None).is_empty(), "{assistant}");
+        }
     }
 }

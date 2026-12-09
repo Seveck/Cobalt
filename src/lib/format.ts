@@ -296,7 +296,7 @@ export function createDefaultSettings(): AppSettings {
       indexing_paused: false,
       ocr_model_id: "paddleocr-latin",
       session_context: true,
-      proposals: true,
+      proposals: false,
     },
     savings: {
       usd_per_million_tokens: 3,

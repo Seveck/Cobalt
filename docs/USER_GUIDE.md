@@ -962,7 +962,7 @@ Palabras clave: borrar carpeta, conservar notas, quitar proyecto, tarda mucho, c
 
 ### Revisar, editar y resolver propuestas
 
-La bandeja reúne posibles decisiones, arreglos y preferencias detectados para que tú decidas qué guardar.
+La bandeja reúne lo que espera tu aprobación antes de guardarse: preferencias que una IA quiso guardar, contenido retenido por parecer instrucciones ocultas y lo encontrado en conversaciones web que pegas en el Puente Web AI. Proponer memorias (Ajustes → Captura automática) también puede añadir lo que detecta en tus sesiones, pero viene apagado: tus IAs ya te preguntan antes de guardar, y esa detección automática recogía mucho ruido.
 
 Dónde: barra superior Abrir bandeja de propuestas o Ajustes → Datos y herramientas → Puente Web AI → Abrir bandeja de propuestas tras buscar propuestas.
 
