@@ -846,7 +846,7 @@ fn damaged_branches(text: &str, memories: &[Memory]) -> BTreeMap<Id, Id> {
     let mut prefixes: HashMap<&[u8], Vec<usize>> = HashMap::new();
     let mut matches = vec![(false, false); memories.len()];
     for (i, row) in memories.iter().enumerate() {
-        let Some(first) = row.content.chars().next().filter(|ch| ch.is_lowercase()) else {
+        let Some(first) = row.content.chars().next().filter(|&ch| word_character(ch)) else {
             continue;
         };
         if let Some(prefix) = row.content.as_bytes().get(..PREFIX_BYTES) {
@@ -867,7 +867,7 @@ fn damaged_branches(text: &str, memories: &[Memory]) -> BTreeMap<Id, Id> {
     let mut inside = false;
     if !prefixes.is_empty() {
         for (start, ch) in text.char_indices() {
-            if ch.is_lowercase()
+            if word_character(ch)
                 && let Some(prefix) = text.as_bytes().get(start..start + PREFIX_BYTES)
                 && let Some(candidates) = prefixes.get(prefix)
             {
@@ -1416,9 +1416,11 @@ impl Context {
                 .watcher_store()?
                 .rechunk_candidate_memories(expected.id)
                 .await?;
+            // Any word character: old splits also cut camelCase names and numbers
+            // (`is|WordMatched`, `0.94|17`), whose second half starts uppercase or with a digit.
             if !candidates
                 .iter()
-                .any(|row| row.content.starts_with(char::is_lowercase))
+                .any(|row| row.content.starts_with(word_character))
             {
                 report.documents_unchanged += 1;
                 return Ok(None);

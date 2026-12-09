@@ -25,7 +25,8 @@ use tokio::sync::{Mutex, OnceCell};
 /// `app_config` key holding the endpoint of a remote vector engine (Qdrant remote / Chroma).
 pub const EXTERNAL_ENDPOINT_KEY: &str = "external_vector_endpoint";
 
-const RECHUNK_MIGRATION_KEY: &str = "document_word_boundaries_v1";
+// v2: v1 only checked chunks starting lowercase and missed camelCase and number cuts.
+const RECHUNK_MIGRATION_KEY: &str = "document_word_boundaries_v2";
 
 pub struct AppState {
     pub home: PathBuf,
@@ -439,7 +440,7 @@ fn load_ocr_engine(
     }
 }
 
-/// One-time repair of document chunks cut mid-word (v1.22.1).
+/// One-time repair of document chunks cut mid-word (v1.22.1; rerun once for camelCase cuts).
 async fn repair_document_chunks_on_startup(
     base_store: &SqliteStore,
     ingest: &IngestService,
