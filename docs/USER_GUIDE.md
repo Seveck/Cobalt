@@ -2,7 +2,7 @@
 
 Cobalt guarda notas, decisiones y fragmentos de archivos en tu equipo. Cada elemento guardado es una memoria y aparece como un punto en el Mapa.
 
-En el primer inicio, revisa el tamaño de descarga y elige Aceptar e Instalar o Personalizar. Tu nombre es opcional. Puedes empezar con una nota rápida, un archivo o una IA conectada.
+En el primer inicio Cobalt aparece en inglés: cambia el idioma con el selector de arriba a la derecha. Después revisa el tamaño de descarga y elige Aceptar e Instalar o Personalizar. Tu nombre es opcional. Puedes empezar con una nota rápida, un archivo o una IA conectada.
 
 ## Mapa
 
@@ -729,7 +729,7 @@ Dónde: Ajustes → General.
 1. Escribe Tu nombre y pulsa Guardar. Puedes dejarlo vacío.
 2. Elige Idioma de la interfaz.
 
-Límites: La app ofrece español e inglés. Tus notas conservan su idioma.
+Límites: La app ofrece español e inglés; empieza en inglés hasta que eliges otro idioma. Tus notas conservan su idioma.
 
 Palabras clave: español, inglés, nombre.
 

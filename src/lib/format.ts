@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { detectOsLanguage } from "@/i18n";
+import { DEFAULT_LANGUAGE } from "@/i18n";
 import {
   BUILTIN_THEME_ID,
   DEFAULT_ENGINE_BY_TIER,
@@ -227,7 +227,7 @@ export function createDefaultSettings(): AppSettings {
     vector_engine: DEFAULT_ENGINE_BY_TIER.eco,
     embedding_model_id: DEFAULT_MODEL_BY_TIER.eco,
     token_encoding: "cl100k_base",
-    language: detectOsLanguage(),
+    language: DEFAULT_LANGUAGE,
     active_theme_id: BUILTIN_THEME_ID,
     read_only: false,
     pro_mode: false,

@@ -1,4 +1,6 @@
-# Cobalt — Frozen Contracts (v1.36.0)
+# Cobalt — Frozen Contracts (v1.37.0)
+
+> v1.37.0 (default change): `AppSettings.language` defaults to `en` and the first run no longer follows the operating system language; the welcome screen has the language picker at the top. Existing settings keep their stored value.
 
 > v1.36.0 (default change): `CaptureSettings.proposals` defaults to `false`. Since the global AI instructions make every AI ask the user before saving, the turn-end heuristic was redundant and mostly proposed noise (client-internal prompts, tool output, vague findings). Its rules are also stricter (preferences need a durable cue, technical/tool-output lines and known client-internal prompts are skipped, findings need ≥ 9 words). Unchanged: pasted web conversations, held suspicious content and AI-saved preferences awaiting approval still reach the inbox. Existing settings keep their stored value.
 
