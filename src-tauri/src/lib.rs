@@ -224,6 +224,7 @@ pub fn run() {
         .try_init();
 
     let headless = std::env::args().any(|a| a == HEADLESS_FLAG);
+    tracing::info!(headless, "startup: launching");
 
     let builder = tauri::Builder::default()
         // Must be first: a second launch focuses the running instance instead.
@@ -259,8 +260,12 @@ pub fn run() {
                 touch_ingest();
                 let _ = progress_app.emit(cobalt_core::events::EVENT_INGEST_PROGRESS, &p);
             });
-            let state = tauri::async_runtime::block_on(AppState::init(sink, ingest_progress))
-                .map_err(|e| format!("failed to initialize Cobalt: {e}"))?;
+            // With a window, open it first and start retrieval right after (it may take seconds:
+            // the file watcher registers every watched folder). A background daemon serves AIs
+            // whose first request is usually a search, so it waits for retrieval.
+            let state =
+                tauri::async_runtime::block_on(AppState::init(sink, ingest_progress, !headless))
+                    .map_err(|e| format!("failed to initialize Cobalt: {e}"))?;
             let settings = state.config.get();
             state
                 .daemon
@@ -295,7 +300,15 @@ pub fn run() {
                 spawn_idle_exit(handle.clone());
             }
             if !headless {
+                tracing::info!("startup: showing the window");
                 desktop::show_main(&handle);
+                let engine_app = handle.clone();
+                tauri::async_runtime::spawn(async move {
+                    engine_app
+                        .state::<AppState>()
+                        .activate_engine_or_warn()
+                        .await;
+                });
                 commands_update::spawn_startup_check(handle.clone());
             }
             Ok(())
