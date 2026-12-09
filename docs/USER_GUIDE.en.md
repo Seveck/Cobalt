@@ -909,9 +909,11 @@ Where: sidebar → Folders → New.
 2. Enter a Folder name. You can use Link a code folder on disk (optional).
 3. Click Create folder.
 
+If you link a code folder that sits inside another linked one (for example my-app/api inside my-app), each file belongs to the innermost folder: what is in my-app/api goes to its folder and my-app keeps the rest, even when Cobalt checks my-app again.
+
 Limits: If the name is already in use, use the existing folder. General stays available.
 
-Keywords: add a folder, organize notes, project without code.
+Keywords: add a folder, organize notes, project without code, folder inside another, subfolder.
 
 ### Move a memory or several documents
 

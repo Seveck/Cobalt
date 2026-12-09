@@ -372,6 +372,9 @@ fn collect(
                 return Ok(());
             }
             path_string(&path)?;
+            if metadata.is_dir() && !direct && run.nested_roots.contains(&path) {
+                return Ok(());
+            }
             if metadata.is_dir() {
                 if prune_dir && !run.from_watcher {
                     result.directories.insert(path.clone());
@@ -813,6 +816,10 @@ struct IngestRun {
     cancellation: Cancellation,
     folder_limited: bool,
     from_watcher: bool,
+    /// Roots of other projects inside the walked folders: each file belongs to the innermost
+    /// project folder that contains it, so a walk of `~/app` leaves `~/app/api` (its own
+    /// project) to that project instead of pulling its files back and forth.
+    nested_roots: Vec<PathBuf>,
     source: Option<PastLifeSource>,
     progress: Progress,
     callbacks: Callbacks,
@@ -1084,6 +1091,26 @@ impl Context {
         .await
     }
 
+    /// Root folders of the other projects that sit inside the folders this request walks.
+    async fn nested_project_roots(&self, req: &IngestRequest) -> Result<Vec<PathBuf>> {
+        let walked: Vec<PathBuf> = req
+            .paths
+            .iter()
+            .filter_map(|p| std::path::absolute(p).ok())
+            .map(|p| p.canonicalize().unwrap_or(p))
+            .collect();
+        Ok(self
+            .store
+            .list_projects(true)
+            .await?
+            .into_iter()
+            .filter(|stats| Some(stats.project.id) != req.project_id)
+            .filter_map(|stats| stats.project.root_path.map(PathBuf::from))
+            .map(|root| root.canonicalize().unwrap_or(root))
+            .filter(|root| walked.iter().any(|w| root != w && root.starts_with(w)))
+            .collect())
+    }
+
     async fn ingest_job(
         &self,
         req: IngestRequest,
@@ -1105,6 +1132,8 @@ impl Context {
         } else {
             None
         };
+        let mut run = run;
+        run.nested_roots = self.nested_project_roots(&req).await?;
         let global = self.global_ignore.clone();
         let paths = req.paths.clone();
         let scan = run.clone();
