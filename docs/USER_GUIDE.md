@@ -909,9 +909,11 @@ Dónde: barra lateral Carpetas → Nueva.
 2. Escribe el Nombre de la carpeta. Puedes Vincular carpeta de código (opcional).
 3. Pulsa Crear carpeta.
 
+Si vinculas una carpeta de código que está dentro de otra ya vinculada (por ejemplo, mi-app/api dentro de mi-app), cada archivo pertenece a la carpeta más interior: lo de mi-app/api va a su carpeta y mi-app se queda con el resto, aunque Cobalt vuelva a revisar mi-app.
+
 Límites: Usa la carpeta existente si el nombre está repetido. General no se elimina.
 
-Palabras clave: agregar carpeta, organizar apuntes, proyecto sin código.
+Palabras clave: agregar carpeta, organizar apuntes, proyecto sin código, carpeta dentro de otra, subcarpeta.
 
 ### Mover una memoria o varios documentos
 

@@ -392,10 +392,12 @@ async fn reconcile(
         .collect();
     for doc in docs {
         let watched = Path::new(&doc.file_path);
-        let inherited = watched
+        // The innermost watched folder above this path (ancestors go from nearest to farthest).
+        let owner = watched
             .ancestors()
             .skip(1)
-            .any(|parent| directories.contains_key(parent));
+            .find_map(|parent| directories.get(parent));
+        let inherited = owner.is_some();
         if full
             || global_changed
             || ignore_roots.iter().any(|parent| {
@@ -406,7 +408,12 @@ async fn reconcile(
             jobs.insert(
                 watched.to_owned(),
                 WatchTarget {
-                    project_id: doc.project_id,
+                    // A file belongs to the innermost watched folder's project, even if an
+                    // outer folder's walk stored it under its own project before.
+                    project_id: match (doc.is_dir, owner) {
+                        (false, Some(project)) => *project,
+                        _ => doc.project_id,
+                    },
                     folder_limited: inherited,
                     was_directory: Some(doc.is_dir),
                 },

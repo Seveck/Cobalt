@@ -1447,6 +1447,81 @@ async fn watched_directory_discovers_and_retires_files_under_moved_or_deleted_su
 }
 
 #[tokio::test]
+async fn a_nested_project_keeps_its_files_when_the_outer_folder_is_walked() {
+    let dir = tempfile::tempdir().unwrap();
+    let (store, ingest, _) = setup(dir.path(), "test").await;
+    let app = dir.path().canonicalize().unwrap().join("app");
+    let api = app.join("api");
+    std::fs::create_dir_all(&api).unwrap();
+    let outer_file = app.join("readme.md");
+    let inner_file = api.join("service.md");
+    std::fs::write(&outer_file, b"App overview notes").unwrap();
+    std::fs::write(&inner_file, b"API service notes").unwrap();
+    let project = |name: &str, root: &Path| NewProject {
+        name: name.into(),
+        root_path: Some(path(root)),
+        color_hex: None,
+    };
+    let app_project = store.create_project(project("App", &app)).await.unwrap();
+    let walk = |root: &Path, id| IngestRequest {
+        watch: true,
+        project_id: Some(id),
+        ..req(root)
+    };
+    // The outer folder first: the inner file starts in "App".
+    ingest
+        .ingest_paths(walk(&app, app_project.id), quiet_progress())
+        .await
+        .unwrap();
+    let owner = |doc: Option<SourceDocument>| doc.unwrap().project_id;
+    assert_eq!(
+        owner(source_at(&store, &inner_file).await),
+        Some(app_project.id)
+    );
+    // "api" becomes its own project and takes its files.
+    let api_project = store.create_project(project("Api", &api)).await.unwrap();
+    ingest
+        .ingest_paths(walk(&api, api_project.id), quiet_progress())
+        .await
+        .unwrap();
+    assert_eq!(
+        owner(source_at(&store, &inner_file).await),
+        Some(api_project.id)
+    );
+    // Walking the outer folder again must not pull them back.
+    ingest
+        .ingest_paths(walk(&app, app_project.id), quiet_progress())
+        .await
+        .unwrap();
+    assert_eq!(
+        owner(source_at(&store, &inner_file).await),
+        Some(api_project.id)
+    );
+    assert_eq!(
+        owner(source_at(&store, &outer_file).await),
+        Some(app_project.id)
+    );
+    // Nor does the watcher when the file changes.
+    ingest.start_watcher().await.unwrap();
+    std::fs::write(&inner_file, b"API service notes, edited").unwrap();
+    wait_for_hash(
+        &store,
+        &inner_file,
+        Some(digest(b"API service notes, edited")),
+    )
+    .await;
+    ingest.stop_watcher().await.unwrap();
+    assert_eq!(
+        owner(source_at(&store, &inner_file).await),
+        Some(api_project.id)
+    );
+    assert_eq!(
+        owner(source_at(&store, &outer_file).await),
+        Some(app_project.id)
+    );
+}
+
+#[tokio::test]
 async fn watcher_completes_one_scan_for_a_directory_larger_than_its_event_queue() {
     let dir = tempfile::tempdir().unwrap();
     let (_, ingest, _) = setup(dir.path(), "test").await;
