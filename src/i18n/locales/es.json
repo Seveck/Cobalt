@@ -104,7 +104,7 @@
       "skip": "Omitir",
       "continue": "Continuar"
     },
-    "title": "Prepara tu segundo cerebro local",
+    "title": "Prepara tu memoria local",
     "headline": "Detectamos {{ram}} GB de RAM y {{cores}} núcleos. Recomendamos el Modo {{tier}}…",
     "detectedHardware": "Hardware detectado",
     "cpu": "Procesador",
@@ -180,9 +180,9 @@
     "webglFallbackTitle": "WebGL no disponible",
     "webglFallbackDesc": "No se pudo inicializar el lienzo 3D en este entorno.",
     "legendTitle": "Leyenda",
-    "dropToIngestTitle": "Suelta archivos o carpetas en tu cerebro",
+    "dropToIngestTitle": "Suelta archivos o carpetas en tu memoria",
     "dropToIngestHint": "Notas, PDFs, documentos y código se indexarán localmente.",
-    "emptyTitle": "Tu cerebro está vacío",
+    "emptyTitle": "Tu memoria está vacía",
     "emptyDesc": "Suelta archivos o carpetas aquí, importa tus notas o conecta un asistente de IA para empezar a construir tu memoria local privada.",
     "emptyImportAction": "Importar archivos",
     "emptyConnectAction": "Conectar una IA",
@@ -429,10 +429,10 @@
     "mergeReport": "Fusionadas {{merged}} · Reemplazadas {{superseded}} · Omitidas {{skipped}}"
   },
   "cleanBrain": {
-    "title": "Limpiar Cerebro",
+    "title": "Limpiar memoria",
     "shortLabel": "Limpiar",
     "subtitle": "Detecta y fusiona memorias duplicadas o en conflicto.",
-    "tabsAria": "Secciones de Limpiar Cerebro",
+    "tabsAria": "Secciones de Limpiar memoria",
     "tabs": {
       "duplicates": "Duplicados",
       "contradictions": "Contradicciones",
@@ -440,7 +440,7 @@
     },
     "rescan": "Reescanear duplicados y contradicciones",
     "scanning": "Analizando clústeres semánticos…",
-    "cleanTitle": "El cerebro está limpio",
+    "cleanTitle": "La memoria está limpia",
     "cleanDesc": "No se detectaron duplicados ni conflictos.",
     "mergedNotice": "{{count}} clúster(es) fusionado(s).",
     "contradictionsResolvedNotice": "{{count}} contradicción(es) resuelta(s).",
@@ -501,7 +501,7 @@
     "appearanceTitle": "Apariencia",
     "appearanceSubtitle": "Personaliza colores, tamaño de la interfaz y el renderizado 3D en este equipo.",
     "customizeThemeTitle": "Personalizar tema",
-    "customizeThemeDesc": "Edita colores, contraste, densidad y el cerebro 3D con vista previa en vivo (activo: {{name}}).",
+    "customizeThemeDesc": "Edita colores, contraste, densidad y el mapa con vista previa en vivo (activo: {{name}}).",
     "uiSizeTitle": "Tamaño de interfaz",
     "uiSizeDesc": "Ajusta la escala general del texto y los controles en toda la aplicación. Se guarda en este equipo.",
     "uiSizes": {
@@ -514,7 +514,7 @@
     "shaderWatchdogActive": "Los shaders personalizados se pausaron en esta sesión porque el tiempo por fotograma superó 100 ms.",
     "shaderWatchdogResume": "Reactivar en esta sesión",
     "reducedMotionTitle": "Movimiento reducido",
-    "reducedMotionDesc": "Detiene la rotación lenta del cerebro 3D y simplifica las transiciones de la interfaz.",
+    "reducedMotionDesc": "Detiene la rotación lenta del mapa y simplifica las transiciones de la interfaz.",
     "captureTitle": "Captura automática",
     "captureSubtitle": "Mantén tu memoria sincronizada automáticamente mientras trabajas con tus archivos y asistentes de IA.",
     "captureIndexingPausedTitle": "Pausar indexación",
@@ -993,7 +993,7 @@
       "dedupThreshold": "Umbral al guardar",
       "dedupThresholdHint": "Fusiona o versiona memorias nuevas por encima de esta similitud.",
       "duplicateThreshold": "Umbral de duplicados",
-      "duplicateThresholdHint": "Usado por Limpiar Cerebro para agrupar duplicados.",
+      "duplicateThresholdHint": "Usado por Limpiar memoria para agrupar duplicados.",
       "rrfK": "Constante RRF (k)",
       "rrfKHint": "Valores más altos suavizan la diferencia entre ranking vectorial y texto.",
       "vectorWeight": "Peso vectorial",
@@ -1079,15 +1079,15 @@
     "inUse": "En uso",
     "applyShort": "Aplicar",
     "builtinSection": "Incluidos con Cobalt",
-    "builtinSectionDesc": "Estilos listos para usar al instante sin descargas; cambian toda la aplicación o solo el cerebro 3D.",
+    "builtinSectionDesc": "Estilos listos para usar al instante sin descargas; cambian toda la aplicación o solo el mapa.",
     "loadingBuiltins": "Cargando temas incluidos…",
     "wholeAppBadge": "Toda la app",
-    "brainOnlyBadge": "Solo cerebro 3D",
+    "brainOnlyBadge": "Solo el mapa",
     "builtinDescriptions": {
       "cobalt-minimal": "Tema ligero por defecto: nube de puntos sobre fondo espacial profundo, manteniendo la interfaz clásica.",
       "grafito": "Grises cálidos y un solo acento cobalto: sobrio, denso y claro.",
       "porcelana": "Claro, frío y aireado, con acento índigo. Ideal para trabajar de día.",
-      "abisal": "Azul petróleo profundo con acento turquesa; hace brillar el cerebro 3D.",
+      "abisal": "Azul petróleo profundo con acento turquesa; hace brillar el mapa.",
       "niebla": "Bajo contraste y tonos lavanda suaves; minimalista y descansado para la vista."
     },
     "installLocalButton": "Instalar desde archivo",
@@ -1147,7 +1147,7 @@
     "sections": {
       "theme": "Tema y colores",
       "layout": "Espaciado, forma y texto",
-      "brain": "Colores del cerebro 3D"
+      "brain": "Colores del mapa"
     },
     "modeLabel": "Modo",
     "modes": {
@@ -1168,9 +1168,9 @@
     },
     "radiusLabel": "Esquinas",
     "deviceLocalHint": "Solo en este equipo",
-    "brainBgLabel": "Fondo del cerebro",
-    "brainBgSwatchAria": "Fondo del cerebro {{color}}",
-    "brainBgCustomAria": "Elegir color de fondo del cerebro",
+    "brainBgLabel": "Fondo del mapa",
+    "brainBgSwatchAria": "Fondo del mapa {{color}}",
+    "brainBgCustomAria": "Elegir color de fondo del mapa",
     "categoryColorsLabel": "Colores por categoría",
     "categoryColorAria": "Color para {{category}}",
     "saveAsTheme": "Guardar como tema",
@@ -1319,7 +1319,7 @@
     },
     "importer": {
       "filesTitle": "Importar archivos y carpetas",
-      "filesSubtitle": "Añade notas, PDFs, imágenes (con OCR opcional), documentos o archivos de código a tu cerebro local.",
+      "filesSubtitle": "Añade notas, PDFs, imágenes (con OCR opcional), documentos o archivos de código a tu memoria local.",
       "addFiles": "Añadir archivos",
       "addFolder": "Añadir carpeta",
       "pickFiles": "Seleccionar archivos para importar",
@@ -1379,7 +1379,7 @@
       "importedNotice": "Cápsula importada."
     },
     "backup": {
-      "exportTitle": "Respaldo completo del cerebro (.cobalt-backup)",
+      "exportTitle": "Respaldo completo de la memoria (.cobalt-backup)",
       "exportSubtitle": "Cambia de equipo o guarda una copia segura de todas tus memorias, proyectos y ramas.",
       "passwordLabel": "Contraseña de cifrado (opcional)",
       "passwordPlaceholder": "Déjalo vacío para un respaldo sin cifrar…",
@@ -1410,8 +1410,8 @@
     },
     "greetingWithName": "Hola, {{name}}",
     "greetingNoName": "Hola",
-    "brainFact": "{{memories}} memorias en tu cerebro · {{projects}} proyectos",
-    "emptyBrainFact": "Tu cerebro está listo — suelta archivos o conecta una IA para empezar",
+    "brainFact": "{{memories}} memorias guardadas · {{projects}} proyectos",
+    "emptyBrainFact": "Tu memoria está lista — suelta archivos o conecta una IA para empezar",
     "tokensFact": "{{total}} tokens ahorrados ({{today}} hoy)",
     "noSavingsYet": "El ahorro de tokens aparecerá cuando tus IAs usen Cobalt",
     "noAisConnected": "Ninguna IA conectada ahora",
@@ -1452,7 +1452,7 @@
   "mapTools": {
     "button": "Más herramientas",
     "clean": {
-      "label": "Limpiar duplicados",
+      "label": "Limpiar memoria",
       "description": "Encuentra memorias repetidas o que se contradicen."
     },
     "timeTravel": {
@@ -1579,7 +1579,7 @@
       "skippedSectionTitle": "Archivos omitidos ({{count}})",
       "skippedRulesHint": "Los archivos excluidos por reglas (.memoryignore), los archivos binarios y los archivos de texto mayores de 2 MB se omiten automáticamente para mantener limpia tu memoria.",
       "errorsSectionTitle": "Errores ({{count}})",
-      "cancelledWithoutReport": "La importación se detuvo tras {{processed}} de {{total}} elementos. Las memorias que ya se guardaron permanecen en tu cerebro.",
+      "cancelledWithoutReport": "La importación se detuvo tras {{processed}} de {{total}} elementos. Las memorias que ya se guardaron se conservan.",
       "noDetailedReport": "Se procesaron {{processed}} de {{total}} elementos."
     }
   },
@@ -1966,7 +1966,7 @@
   },
   "assistant": {
     "title": "Asistente",
-    "subtitle": "Chatea con tu memoria y ubícala en el cerebro 3D",
+    "subtitle": "Chatea con tu memoria y ubícala en el mapa",
     "triggerLabel": "Asistente",
     "triggerTooltip": "Abrir o cerrar el asistente ({{shortcut}})",
     "openSettings": "Configurar asistente",
@@ -1984,7 +1984,7 @@
     "noProviderBannerDesc": "Puedes usar un modelo local con Ollama sin salir de tu equipo, o conectar Claude, OpenAI, Gemini o un servidor compatible.",
     "emptyState": {
       "title": "Pregunta sobre tus memorias",
-      "subtitle": "El asistente busca en tus notas, decisiones y archivos guardados, cita las fuentes y puede resaltarlas en el cerebro 3D.",
+      "subtitle": "El asistente busca en tus notas, decisiones y archivos guardados, cita las fuentes y puede resaltarlas en el mapa.",
       "examplesLabel": "Prueba con un ejemplo",
       "templates": {
         "activeFolderWeek": "Muéstrame lo de {{folder}} de esta semana",
@@ -2033,7 +2033,7 @@
       "getMemory": "Leyendo una memoria…",
       "listFolders": "Revisando tus carpetas…",
       "stats": "Consultando estadísticas…",
-      "showInGraph": "Ubicando en el cerebro 3D…",
+      "showInGraph": "Ubicando en el mapa…",
       "createGroup": "Preparando grupo de memorias…",
       "moveToFolder": "Preparando cambio de carpeta…",
       "archiveMemory": "Preparando archivo de memoria…",
@@ -2045,7 +2045,7 @@
       "consultedCount_other": "{{count}} memorias consultadas",
       "showMore": "Ver más",
       "showLess": "Ver menos",
-      "chipTooltip": "Clic para ubicar en el cerebro 3D · Pasa el cursor para resaltar",
+      "chipTooltip": "Clic para ubicar en el mapa · Pasa el cursor para resaltar",
       "untitledMemory": "Memoria sin título",
       "sentToProvider_one": "Enviado al proveedor: 1 memoria",
       "sentToProvider_other": "Enviado al proveedor: {{count}} memorias",
@@ -2085,7 +2085,7 @@
     },
     "groups": {
       "title": "Grupos guardados",
-      "subtitle": "Colecciones creadas con el asistente. Ábrelas para ver sus memorias en el cerebro 3D.",
+      "subtitle": "Colecciones creadas con el asistente. Ábrelas para ver sus memorias en el mapa.",
       "empty": "Aún no tienes grupos guardados. Pídele al asistente que agrupe tus memorias sobre un tema.",
       "openIn3D": "Ver en 3D",
       "opening": "Abriendo…",
@@ -2192,7 +2192,7 @@
     "memoriesCount_other": "{{formattedCount}} memorias",
     "loading": "Preparando el gráfico…",
     "export": "Exportar",
-    "close": "Volver al cerebro",
+    "close": "Volver al mapa",
     "myGraphs": "Mis gráficos",
     "createdBy": "Creado por {{client}}",
     "delete": "Eliminar gráfico",
