@@ -56,20 +56,39 @@ struct Servers {
 }
 
 impl AppState {
+    /// With `defer_engine`, retrieval (index, ingest service, file watcher) is left for
+    /// [`AppState::activate_engine`] so the window can open first; until then the daemon answers
+    /// from the plain store, which already serves the map, history and vector map.
     pub async fn init(
         sink: Arc<dyn EventSink>,
         ingest_progress: cobalt_core::traits::ProgressSink<cobalt_core::transfer::IngestProgress>,
+        defer_engine: bool,
     ) -> Result<Self> {
-        Self::init_at(cobalt_home()?, sink, ingest_progress).await
+        Self::open(cobalt_home()?, sink, ingest_progress, defer_engine).await
     }
 
+    #[cfg(test)]
     pub async fn init_at(
         home: PathBuf,
         sink: Arc<dyn EventSink>,
         ingest_progress: cobalt_core::traits::ProgressSink<cobalt_core::transfer::IngestProgress>,
     ) -> Result<Self> {
+        Self::open(home, sink, ingest_progress, false).await
+    }
+
+    async fn open(
+        home: PathBuf,
+        sink: Arc<dyn EventSink>,
+        ingest_progress: cobalt_core::traits::ProgressSink<cobalt_core::transfer::IngestProgress>,
+        defer_engine: bool,
+    ) -> Result<Self> {
+        let started = std::time::Instant::now();
         tokio::fs::create_dir_all(&home).await?;
         let base_store = SqliteStore::open_at(home.join(DATABASE_FILE)).await?;
+        tracing::info!(
+            ms = started.elapsed().as_millis() as u64,
+            "startup: database open"
+        );
         base_store.assistant_interrupt_streams().await?;
         let config = Arc::new(ConfigManager::load(Arc::new(base_store.clone())).await?);
         let engines = Arc::new(EngineManager::new(home.clone())?);
@@ -103,10 +122,20 @@ impl AppState {
             servers: Mutex::new(Servers::default()),
             ingest_progress,
         };
-        if let Err(err) = state.activate_engine().await {
-            tracing::warn!(%err, "retrieval engine not active yet");
+        tracing::info!(
+            ms = started.elapsed().as_millis() as u64,
+            "startup: settings loaded"
+        );
+        if !defer_engine {
+            state.activate_engine_or_warn().await;
         }
         Ok(state)
+    }
+
+    pub async fn activate_engine_or_warn(&self) {
+        if let Err(err) = self.activate_engine().await {
+            tracing::warn!(%err, "retrieval engine not active yet");
+        }
     }
 
     pub fn assistant_store(&self) -> &SqliteStore {
@@ -131,7 +160,12 @@ impl AppState {
         if self.engines.model_state(&wanted.1) != EngineState::Installed {
             return Ok(false);
         }
+        let started = std::time::Instant::now();
         let embedder: Arc<dyn Embedder> = Arc::new(FastembedEmbedder::from_catalog(&wanted.1)?);
+        tracing::info!(
+            ms = started.elapsed().as_millis() as u64,
+            "startup: embedding model loaded"
+        );
         let tokens: Arc<dyn TokenCounter> = Arc::new(TiktokenCounter::new(settings.token_encoding));
         let base = self.base_store.clone();
         let store = match wanted.0 {
@@ -153,6 +187,10 @@ impl AppState {
                 ));
             }
         };
+        tracing::info!(
+            ms = started.elapsed().as_millis() as u64,
+            "startup: vector index ready"
+        );
         let store = Arc::new(store);
         self.daemon.replace_store(store.clone()).await;
         let daemon = self.daemon.clone();
@@ -196,7 +234,12 @@ impl AppState {
             .active_sqlite
             .write()
             .unwrap_or_else(|p| p.into_inner()) = Some(store);
-        tracing::info!(engine = %wanted.0, model = %wanted.1, "retrieval engine active");
+        tracing::info!(
+            engine = %wanted.0,
+            model = %wanted.1,
+            ms = started.elapsed().as_millis() as u64,
+            "retrieval engine active"
+        );
         *active = Some(wanted);
         Ok(true)
     }
@@ -262,7 +305,16 @@ impl AppState {
             .read()
             .unwrap_or_else(|p| p.into_inner())
             .clone()
-            .ok_or_else(|| CobaltError::Engine("install the embedding model first".into()))
+            .ok_or_else(|| {
+                let model = self.config.get().embedding_model_id;
+                CobaltError::Engine(
+                    if self.engines.model_state(&model) == EngineState::Installed {
+                        "Cobalt is still starting; try again in a moment".into()
+                    } else {
+                        "install the embedding model first".into()
+                    },
+                )
+            })
     }
 
     /// Starts the local socket (stdio bridges) and, if enabled, the HTTP server.
