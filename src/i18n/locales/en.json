@@ -1772,7 +1772,7 @@
     "comingSoonDesc": "The automatic proposals inbox is being enabled in this version of Cobalt. Nothing is saved to your memory without your approval.",
     "retryAction": "Check again",
     "empty": {
-      "pending": "When your AIs make decisions, fix bugs, or you mention preferences, they will appear here so you can decide whether to save them.",
+      "pending": "Nothing pending. This is where things wait for your approval: preferences an AI wants to save, content held because it looks like hidden instructions, or what you find by pasting a web conversation.",
       "accepted": "You haven't accepted any proposals yet.",
       "rejected": "No discarded proposals yet."
     }
