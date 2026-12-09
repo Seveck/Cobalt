@@ -26,8 +26,9 @@ use crate::jobs::{Cancellation, Progress};
 use crate::locations::{PageStarts, Positions, RedactionOffsets};
 use crate::{Context, ocr, past_life, watcher::Callbacks};
 
-/// Label of the single restore point taken before repairing chunks cut mid-word.
-const REPAIR_SNAPSHOT_LABEL: &str = "Before repairing document chunks";
+/// Label of the single restore point taken before repairing chunks cut mid-word. Each repair
+/// version needs its own label, or an older repair's restore point would count as this one's.
+const REPAIR_SNAPSHOT_LABEL: &str = "Before repairing document chunks (v2)";
 
 pub(crate) const INGEST_CLIENT: &str = "cobalt-ingest";
 const PAST_LIFE_CLIENT: &str = "cobalt-past-life";
