@@ -962,7 +962,7 @@ Keywords: delete a folder, keep notes, remove a project, takes long, large folde
 
 ### Review, edit, and respond to proposals
 
-The inbox collects possible decisions, fixes, and preferences. You decide what to save.
+The inbox holds what waits for your approval before it is saved: preferences an AI wanted to save, content held because it looks like hidden instructions, and what is found in web conversations you paste into the Web AI Bridge. Propose memories (Settings → Automatic capture) can also add what it detects in your sessions, but it is off by default: your AIs already ask before saving, and that automatic detection picked up a lot of noise.
 
 Where: top bar → Open proposals inbox, or Settings → Data & tools → Web AI Bridge → Open proposals inbox after finding proposals.
 

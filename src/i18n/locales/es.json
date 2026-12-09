@@ -524,7 +524,7 @@
     "captureSessionContextTitle": "Contexto al iniciar sesión",
     "captureSessionContextDesc": "Tus IAs reciben las reglas del proyecto y dónde se quedó la última sesión",
     "captureProposalsTitle": "Proponer memorias",
-    "captureProposalsDesc": "Detecta decisiones, arreglos y preferencias en tus sesiones; nada se guarda sin tu aprobación",
+    "captureProposalsDesc": "Busca decisiones, arreglos y preferencias en tus sesiones y las deja en Propuestas. Apagado por defecto: tus IAs ya te preguntan antes de guardar.",
     "captureSessionHandoffsTitle": "Resúmenes automáticos entre sesiones",
     "captureSessionHandoffsDesc": "Cuando termina una sesión con tu IA, guarda un resumen corto y temporal de lo último que hicieron para que la siguiente IA retome sin perder el hilo.",
     "captureGitCommitsTitle": "Registrar cambios confirmados (Git)",

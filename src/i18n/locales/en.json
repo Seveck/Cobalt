@@ -524,7 +524,7 @@
     "captureSessionContextTitle": "Context at session start",
     "captureSessionContextDesc": "Your AIs receive your project rules and where the last session left off",
     "captureProposalsTitle": "Propose memories",
-    "captureProposalsDesc": "Detects decisions, fixes, and preferences in your sessions; nothing is saved without your approval",
+    "captureProposalsDesc": "Looks for decisions, fixes and preferences in your sessions and leaves them in Proposals. Off by default: your AIs already ask before saving.",
     "captureSessionHandoffsTitle": "Automatic session handoffs",
     "captureSessionHandoffsDesc": "When an AI session finishes, saves a short temporary summary of recent progress so your next AI can pick up where you left off.",
     "captureGitCommitsTitle": "Record saved project changes (Git)",
