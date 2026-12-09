@@ -2322,5 +2322,16 @@
     "upToDate": "Tienes la última versión.",
     "nonePublished": "Todavía no hay versiones publicadas.",
     "offline": "No se pudo comprobar (¿sin conexión?)."
+  },
+  "report": {
+    "copyError": "Copiar error",
+    "copied": "Copiado",
+    "reportError": "Reportar",
+    "reportBug": "Reportar un fallo",
+    "suggest": "Sugerir una mejora",
+    "aboutHint": "¿Algo falló o tienes una idea? Se abre un formulario en GitHub con la versión y el sistema ya rellenados; puedes añadir capturas arrastrándolas. El reporte es público: revisa que no incluya datos privados.",
+    "crashTitle": "Algo falló en Cobalt",
+    "crashBody": "La ventana tuvo un error y no puede mostrarse. Tus memorias están a salvo. Recarga para seguir; si vuelve a pasar, copia el error o repórtalo.",
+    "reload": "Recargar"
   }
 }

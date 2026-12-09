@@ -1,12 +1,18 @@
 /**
  * "Acerca de" at the end of Ayuda, after the questions: what Cobalt is, its principles, the
- * installed and contract versions, the update check and the system it runs on.
+ * installed and contract versions, the update check, the system it runs on, and where to report
+ * a bug or suggest an improvement (GitHub issue forms, opened pre-filled in the browser).
  */
 import { useTranslation } from "react-i18next";
+import { Bug, Lightbulb } from "lucide-react";
 import { WelcomeExplainer } from "@/components/onboarding/WelcomeExplainer";
 import { UpdatesRow } from "@/components/settings/UpdatesRow";
+import { openIssueForm } from "@/lib/reportIssue";
 import { useUiStore } from "@/stores";
 import { CONTRACT_VERSION } from "@/types/contracts";
+
+const buttonClass =
+  "inline-flex items-center gap-1.5 rounded-[2px] border border-rule bg-void px-3 py-1.5 font-mono text-[11px] font-semibold text-bone transition-colors hover:bg-surface-2 focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none";
 
 export function AboutCobalt() {
   const { t } = useTranslation();
@@ -35,6 +41,19 @@ export function AboutCobalt() {
             </span>
           </div>
         )}
+        <div className="space-y-2.5 py-3.5">
+          <p className="font-sans text-[13px] text-bone-muted">{t("report.aboutHint")}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => void openIssueForm("bug")} className={buttonClass}>
+              <Bug size={12} aria-hidden />
+              {t("report.reportBug")}
+            </button>
+            <button type="button" onClick={() => void openIssueForm("idea")} className={buttonClass}>
+              <Lightbulb size={12} aria-hidden />
+              {t("report.suggest")}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

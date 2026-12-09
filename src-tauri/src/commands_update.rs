@@ -246,7 +246,8 @@ pub async fn dismiss_update(state: State<'_, AppState>, version: String) -> CmdR
     Ok(())
 }
 
-/// "Actualizar": opens the release page in the system browser (Phase 4: signed in-app update).
+/// Opens a page of Cobalt's GitHub repository in the system browser: a release page
+/// ("Actualizar" for system packages) or a pre-filled issue form (bug reports, suggestions).
 #[tauri::command]
 pub async fn open_update_page(url: Option<String>) -> CmdResult<()> {
     let url = url
@@ -261,8 +262,9 @@ pub async fn open_update_page(url: Option<String>) -> CmdResult<()> {
 fn open_in_browser(url: &str) -> std::io::Result<()> {
     use std::process::{Command, Stdio};
     let mut cmd = if cfg!(target_os = "windows") {
-        let mut c = Command::new("cmd");
-        c.args(["/C", "start", "", url]);
+        // Not `cmd /C start`: cmd splits the URL at every `&` of its query string.
+        let mut c = Command::new("rundll32.exe");
+        c.args(["url.dll,FileProtocolHandler", url]);
         c
     } else if cfg!(target_os = "macos") {
         let mut c = Command::new("open");

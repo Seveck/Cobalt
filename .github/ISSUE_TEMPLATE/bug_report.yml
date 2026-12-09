@@ -1,0 +1,47 @@
+name: Reportar un fallo / Report a bug
+description: Algo no funciona como debería. / Something doesn't work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por reportarlo. El reporte es **público**: revisa que no incluya datos privados (nombres, rutas, claves, contenido de tus memorias).
+        Thanks for reporting. Reports are **public**: make sure they contain nothing private (names, paths, keys, memory contents).
+  - type: textarea
+    id: what
+    attributes:
+      label: ¿Qué pasó? / What happened?
+      description: Qué esperabas y qué ocurrió en su lugar. / What you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducirlo / Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+  - type: textarea
+    id: error
+    attributes:
+      label: Texto del error (si lo hay) / Error text (if any)
+      description: Usa «Copiar error» o «Reportar» en el mensaje de error de Cobalt. / Use "Copy error" or "Report" on Cobalt's error message.
+      render: text
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Capturas / Screenshots
+      description: Arrastra o pega imágenes aquí (Ctrl+V). / Drag or paste images here (Ctrl+V).
+  - type: input
+    id: version
+    attributes:
+      label: Versión de Cobalt / Cobalt version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Sistema / System
+      placeholder: "windows · x86_64"

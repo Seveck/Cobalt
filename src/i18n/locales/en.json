@@ -2322,5 +2322,16 @@
     "upToDate": "You have the latest version.",
     "nonePublished": "No versions published yet.",
     "offline": "Could not check (offline?)."
+  },
+  "report": {
+    "copyError": "Copy error",
+    "copied": "Copied",
+    "reportError": "Report",
+    "reportBug": "Report a bug",
+    "suggest": "Suggest an improvement",
+    "aboutHint": "Something broke or have an idea? A GitHub form opens with the version and system already filled in; you can add screenshots by dragging them in. Reports are public: check they contain nothing private.",
+    "crashTitle": "Something went wrong in Cobalt",
+    "crashBody": "The window hit an error and can't be shown. Your memories are safe. Reload to continue; if it happens again, copy the error or report it.",
+    "reload": "Reload"
   }
 }
