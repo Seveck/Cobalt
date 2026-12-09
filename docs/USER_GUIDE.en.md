@@ -25,7 +25,7 @@ Keywords: rotate, zoom, move camera.
 
 [Take me there](cobalt://open/brain)
 
-### Change the shape of the brain
+### Change the shape of the map
 
 A layout changes how the dots are arranged on the map.
 
@@ -103,13 +103,13 @@ Where: Map → click a memory → Memory details.
 3. To delete it, click Delete and review the Permanent deletion prompt.
 4. Type DELETE and click Delete permanently.
 
-Limits: Deletion is permanent in the active brain. Earlier restore points may still contain copies.
+Limits: Deletion is permanent in your current memory. Earlier restore points may still contain copies.
 
 Keywords: hide note, unarchive, recover memory.
 
 ### Review duplicates and contradictions
 
-Clean Brain finds similar memories and statements that might disagree.
+Clean up memory (Map → More tools) finds similar memories and statements that might disagree.
 
 Where: Map → More tools → Clean up duplicates.
 
@@ -119,7 +119,7 @@ Where: Map → More tools → Clean up duplicates.
 
 Limits: The results can be wrong. Read-only blocks changes.
 
-Keywords: clean brain, duplicates, merge notes.
+Keywords: clean up memory, clean up duplicates, duplicates, merge notes.
 
 ### Delete everything one AI saved (by origin)
 
@@ -153,7 +153,7 @@ Keywords: search all notes, test a search, why a result appears.
 
 ### Save and restore a checkpoint
 
-A checkpoint saves the current state of your brain so you can return to it later.
+A checkpoint saves the current state of your memory so you can return to it later.
 
 Where: Map → More tools → Restore points.
 
@@ -629,7 +629,7 @@ Themes change how the app, the 3D map, or both look.
 Where: Settings → Themes → Included with Cobalt.
 
 1. Choose Cobalt Minimal, Grafito, Porcelana, Abisal, or Niebla.
-2. Check Whole app or 3D brain only, then click Apply.
+2. Check Whole app or Map only, then click Apply.
 
 Limits: Included themes are ready to apply without a download.
 
@@ -644,7 +644,7 @@ The Theme editor shows your changes as you choose colors and sizes.
 Where: Settings → Themes → Customize or Settings → Appearance → Customize theme.
 
 1. Adjust Mode, Accent, Base hue, Base tint, and Contrast.
-2. Change Density, Corners, Interface size, and 3D brain colors.
+2. Change Density, Corners, Interface size, and Map colors.
 3. Click Save as theme, enter a name, and click Save theme.
 4. To undo the preview, use Reset or Discard.
 
@@ -947,7 +947,7 @@ Keywords: missing notes, no project, unclassified memories.
 
 ### Delete a folder
 
-When you delete a folder, you can move its contents elsewhere or remove them from the brain.
+When you delete a folder, you can move its contents elsewhere or remove them from your memory.
 
 Where: sidebar → Folders → Options for folder (followed by its name) → Delete folder….
 
@@ -987,7 +987,7 @@ Where: Assistant → Chat and Map → Answer graph.
 
 1. Ask for a view, such as “Show this week's notes by folder and day in 2D.”
 2. Look through the groups and click a dot to inspect it.
-3. Click Back to the brain.
+3. Click Back to the map.
 
 Limits: This view is temporary and has no export option. It closes when you switch sections. The 2D view stays still.
 
@@ -1021,7 +1021,7 @@ Where: Map → 3D Layouts → Create graph. To change an existing one, click the
 5. Type a Name and click Save in My graphs. When editing a saved graph, click Save changes.
 6. To bring in a graph someone shared, click Import and choose the `.cobalt-graph` file.
 
-Limits: Focus views, comparisons, pairs, free shapes, and scenes (like “a city”) are requested from the chat; the editor changes the rest of their settings. Closing the graph (Back to the brain) closes the editor; unsaved changes are lost.
+Limits: Focus views, comparisons, pairs, free shapes, and scenes (like “a city”) are requested from the chat; the editor changes the rest of their settings. Closing the graph (Back to the map) closes the editor; unsaved changes are lost.
 
 Keywords: create graph, edit graph, swap axes, undo, import graph.
 
@@ -1046,7 +1046,7 @@ Where: Map → Reset camera button (top right).
 
 1. Click Reset camera.
 2. The camera returns to the original view for that graph.
-3. Click Back to the brain to return to the usual brain view.
+3. Click Back to the map to return to the usual map view.
 
 Keywords: camera moved, recenter, reset view, lost the graph.
 
@@ -1198,7 +1198,7 @@ Keywords: where my data is stored, exclude files, skip secrets.
 Personal use is free (study, your own projects, personal productivity), and so is use by charities, schools and public institutions. Using it in or for a company requires a paid commercial license. Nobody except its author may sell Cobalt or a modified version of it. For a commercial license, contact the author on GitHub (github.com/Seveck).
 
 **Can I delete everything one AI saved?**
-Yes. In Clean Brain → By origin, press Delete all on that AI. A restore point is saved first.
+Yes. In Clean up memory → By origin, press Delete all on that AI. A restore point is saved first.
 
 **Can I see if there's a new version of Cobalt?**
 Yes. Cobalt checks when it opens and tells you if there's one. You can also click Check now in Settings → About.
@@ -1256,7 +1256,7 @@ Yes. It gives you steps and a Take me there button. You can also open Help.
 - **Can I make flashcards or quizzes, or review at spaced intervals?** Not yet. Those features are planned for study mode.
 - **Can I export flashcards to Anki?** Not yet. It's planned for advanced study features.
 - **Can I turn on study, meeting, or journal tools?** Not yet. Those tools and profiles are planned.
-- **Can I stop the brain from spinning?** Yes. Use **Pause rotation** or turn on **Reduced motion**. It also stops on its own after 3 minutes without use and resumes when you move the mouse.
+- **Can I stop the map from spinning?** Yes. Use **Pause rotation** or turn on **Reduced motion**. It also stops on its own after 3 minutes without use and resumes when you move the mouse.
 - **Can I save a graph of my projects by day?** Yes. Ask chat to save the graph and open it in **My graphs**.
 - **Can I import a graph file from the selector?** Not yet. **My graphs** lets you open, export, and delete saved graphs.
 - **Can I share a theme with someone else?** Yes. Click **Export** in **My themes** and share the file.
@@ -1268,6 +1268,6 @@ Yes. It gives you steps and a Take me there button. You can also open Help.
 - **Can I add sign-in details for a remote Qdrant or a Chroma server that requires them?** Not yet. It's planned.
 - **Can I install any search engine or model as an add-on?** Not yet. Add-ons and custom models are planned.
 - **Can I use Cobalt on a phone or sync it across my devices?** Not yet. A mobile app and encrypted sync are long-term plans.
-- **Can I share a live brain with my team?** Not yet. Shared brains are a long-term plan.
+- **Can I share my memory live with my team?** Not yet. Shared memories are a long-term plan.
 - **Can I get signed automatic updates?** Not yet. It's planned.
 - **Can I uninstall Cobalt, its connections, and all its data from Settings?** Yes. Use **Settings → Advanced options → Uninstall Cobalt**; you can save a copy of your memories first.

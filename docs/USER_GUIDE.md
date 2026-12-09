@@ -25,7 +25,7 @@ Palabras clave: girar, zoom, mover cámara.
 
 [Llévame ahí](cobalt://open/brain)
 
-### Cambiar la forma del cerebro
+### Cambiar la forma del mapa
 
 Una disposición cambia cómo se colocan los puntos en el espacio.
 
@@ -103,13 +103,13 @@ Dónde: Mapa → clic en una memoria → Detalles de la memoria.
 3. Para borrarla, pulsa Eliminar y revisa Borrado permanente.
 4. Escribe ELIMINAR y pulsa Eliminar permanentemente.
 
-Límites: El borrado es irreversible en el cerebro activo. Los puntos anteriores pueden conservar copias.
+Límites: El borrado es irreversible en tu memoria actual. Los puntos anteriores pueden conservar copias.
 
 Palabras clave: ocultar nota, desarchivar, recuperar memoria.
 
 ### Revisar duplicados y contradicciones
 
-Limpiar Cerebro encuentra memorias parecidas o afirmaciones que podrían contradecirse.
+Limpiar memoria (Mapa → Más herramientas) encuentra memorias parecidas o afirmaciones que podrían contradecirse.
 
 Dónde: Mapa → Más herramientas → Limpiar duplicados.
 
@@ -119,7 +119,7 @@ Dónde: Mapa → Más herramientas → Limpiar duplicados.
 
 Límites: La detección puede equivocarse. Solo lectura bloquea los cambios.
 
-Palabras clave: limpiar cerebro, repetir, fusionar notas.
+Palabras clave: limpiar memoria, limpiar duplicados, repetir, fusionar notas.
 
 ### Borrar todo lo que guardó una IA (por origen)
 
@@ -153,7 +153,7 @@ Palabras clave: buscar todas las notas, búsqueda de prueba, por qué aparece.
 
 ### Guardar y recuperar un punto de control
 
-Un punto de control guarda un estado anterior del cerebro que puedes restaurar.
+Un punto de control guarda un estado anterior de tu memoria que puedes restaurar.
 
 Dónde: Mapa → Más herramientas → Puntos de restauración.
 
@@ -629,7 +629,7 @@ Los temas cambian la apariencia de la aplicación, del mapa 3D o de ambos.
 Dónde: Ajustes → Temas → Incluidos con Cobalt.
 
 1. Elige entre Cobalt Minimal, Grafito, Porcelana, Abisal y Niebla.
-2. Revisa Toda la app o Solo cerebro 3D y pulsa Aplicar.
+2. Revisa Toda la app o Solo el mapa y pulsa Aplicar.
 
 Límites: Los temas incluidos se aplican sin descarga.
 
@@ -644,7 +644,7 @@ El Editor de temas muestra los cambios a medida que eliges colores y tamaños.
 Dónde: Ajustes → Temas → Personalizar o Ajustes → Apariencia → Personalizar tema.
 
 1. Ajusta Modo, Acento, Tono de base, Color de base y Contraste.
-2. Cambia Densidad, Esquinas, Tamaño de interfaz y Colores del cerebro 3D.
+2. Cambia Densidad, Esquinas, Tamaño de interfaz y Colores del mapa.
 3. Pulsa Guardar como tema, escribe un nombre y pulsa Guardar tema.
 4. Para revertir la vista previa, usa Restablecer o Descartar.
 
@@ -947,7 +947,7 @@ Palabras clave: notas perdidas, sin proyecto, bandeja sin clasificar.
 
 ### Eliminar una carpeta
 
-Puedes retirar la carpeta y decidir si su contenido se mueve a otro lugar o sale del cerebro.
+Puedes retirar la carpeta y decidir si su contenido se mueve a otro lugar o sale de tu memoria.
 
 Dónde: barra lateral Carpetas → Opciones de la carpeta → Eliminar carpeta….
 
@@ -987,7 +987,7 @@ Dónde: Asistente → Chat y Mapa → Gráfico de respuesta.
 
 1. Pide una vista, como «Muéstrame las notas de esta semana por carpeta y día, en 2D».
 2. Lee los grupos y pulsa un punto para inspeccionarlo.
-3. Pulsa Volver al cerebro.
+3. Pulsa Volver al mapa.
 
 Límites: No se guarda ni se exporta. Se cierra al cambiar de sección. En 2D no gira.
 
@@ -1021,7 +1021,7 @@ Dónde: Mapa → Disposiciones 3D → Crear gráfico. Para cambiar uno existente
 5. Escribe un Nombre y pulsa Guardar en Mis gráficos. Si editabas uno guardado, pulsa Guardar cambios.
 6. Para traer un gráfico que te compartieron, pulsa Importar y elige el archivo `.cobalt-graph`.
 
-Límites: Focos, comparaciones, pares, formas libres y escenas (como «una ciudad») se piden al chat; el editor cambia el resto de sus ajustes. Cerrar el gráfico (Volver al cerebro) cierra el editor; lo no guardado se pierde.
+Límites: Focos, comparaciones, pares, formas libres y escenas (como «una ciudad») se piden al chat; el editor cambia el resto de sus ajustes. Cerrar el gráfico (Volver al mapa) cierra el editor; lo no guardado se pierde.
 
 Palabras clave: crear gráfico, editar gráfico, intercambiar ejes, deshacer, importar gráfico.
 
@@ -1045,8 +1045,8 @@ Si mueves la cámara sin querer mientras ves un gráfico de la IA, puedes recupe
 Dónde: Mapa → botón de reiniciar cámara (arriba a la derecha).
 
 1. Pulsa el botón de reiniciar cámara.
-2. La cámara vuelve al encuadre original de ese gráfico, no al del cerebro.
-3. Al pulsar Volver al cerebro, la cámara vuelve sola al encuadre normal.
+2. La cámara vuelve al encuadre original de ese gráfico, no al del mapa.
+3. Al pulsar Volver al mapa, la cámara vuelve sola al encuadre normal.
 
 Palabras clave: cámara movida, recentrar, reiniciar vista, perdí el gráfico.
 
@@ -1198,7 +1198,7 @@ Palabras clave: dónde se guardan mis datos, excluir archivos, omitir secretos.
 Para uso personal es gratis (estudio, proyectos propios, productividad personal), y también para ONG, centros educativos y entidades públicas. Usarlo en o para una empresa necesita una licencia comercial de pago. Nadie salvo su autor puede vender Cobalt ni una versión modificada. Para una licencia comercial, contacta al autor en GitHub (github.com/Seveck).
 
 **¿Puedo borrar todo lo que guardó una IA concreta?**
-Sí. En Limpiar Cerebro → Por origen, pulsa Borrar todo en esa IA. Antes se guarda un punto de restauración.
+Sí. En Limpiar memoria → Por origen, pulsa Borrar todo en esa IA. Antes se guarda un punto de restauración.
 
 **¿Puedo saber si hay una versión nueva de Cobalt?**
 Sí. Cobalt lo comprueba al abrirse y te avisa. También puedes pulsar Buscar ahora en Ajustes → Acerca de.
@@ -1256,7 +1256,7 @@ Sí. Responde con los pasos y un botón Llévame ahí. También tienes la secci�
 - **¿Hacer tarjetas de estudio, cuestionarios o repaso espaciado?** Todavía no. Son funciones previstas del **Modo Estudio**.
 - **¿Exportar tarjetas a Anki?** Todavía no. Está previsto en el plan de estudio avanzado.
 - **¿Activar módulos de Estudio, Reuniones o Diario?** Todavía no. Los módulos y perfiles están planificados.
-- **¿Parar el giro del cerebro?** Sí. Usa **Pausar giro** o activa **Movimiento reducido**. Además se detiene solo tras 3 minutos sin uso y vuelve al mover el ratón.
+- **¿Parar el giro del mapa?** Sí. Usa **Pausar giro** o activa **Movimiento reducido**. Además se detiene solo tras 3 minutos sin uso y vuelve al mover el ratón.
 - **¿Guardar un gráfico de mis proyectos por día?** Sí. Pídelo como gráfico guardado y ábrelo en **Mis gráficos**.
 - **¿Importar un archivo de gráfico desde el selector?** Todavía no. **Mis gráficos** ofrece abrir, exportar y eliminar gráficos guardados.
 - **¿Compartir un tema con otra persona?** Sí. Pulsa **Exportar** en **Mis temas** y comparte el archivo.
@@ -1268,6 +1268,6 @@ Sí. Responde con los pasos y un botón Llévame ahí. También tienes la secci�
 - **¿Añadir credenciales de un Qdrant remoto o un Chroma autenticado?** Todavía no. Está planificado.
 - **¿Instalar cualquier motor o modelo de búsqueda como complemento?** Todavía no. Los complementos y modelos personalizados están planificados.
 - **¿Usar Cobalt en el móvil o sincronizar entre dispositivos?** Todavía no. La app móvil y la sincronización cifrada están previstas a largo plazo.
-- **¿Compartir un cerebro en vivo con mi equipo?** Todavía no. Los cerebros compartidos están previstos a largo plazo.
+- **¿Compartir mi memoria en vivo con mi equipo?** Todavía no. Las memorias compartidas están previstos a largo plazo.
 - **¿Recibir actualizaciones automáticas firmadas?** Todavía no. Está planificado.
 - **¿Desinstalar Cobalt, sus conexiones y todos sus datos desde Ajustes?** Sí. Usa **Ajustes → Opciones avanzadas → Desinstalar Cobalt**; antes puedes guardar una copia de tus memorias.

@@ -104,7 +104,7 @@
       "skip": "Skip",
       "continue": "Continue"
     },
-    "title": "Prepare your local second brain",
+    "title": "Prepare your local memory",
     "headline": "We detected {{ram}} GB of RAM and {{cores}} cores. We recommend {{tier}} Mode…",
     "detectedHardware": "Detected hardware",
     "cpu": "Processor",
@@ -180,9 +180,9 @@
     "webglFallbackTitle": "WebGL unavailable",
     "webglFallbackDesc": "Could not initialize the 3D canvas in this environment.",
     "legendTitle": "Legend",
-    "dropToIngestTitle": "Drop files or folders into your brain",
+    "dropToIngestTitle": "Drop files or folders into your memory",
     "dropToIngestHint": "Notes, PDFs, documents and code will be indexed locally.",
-    "emptyTitle": "Your brain is empty",
+    "emptyTitle": "Your memory is empty",
     "emptyDesc": "Drop files or folders anywhere here, import your notes, or connect an AI assistant to start building your private local memory.",
     "emptyImportAction": "Import files",
     "emptyConnectAction": "Connect an AI",
@@ -429,10 +429,10 @@
     "mergeReport": "Merged {{merged}} · Superseded {{superseded}} · Skipped {{skipped}}"
   },
   "cleanBrain": {
-    "title": "Clean Brain",
+    "title": "Clean up memory",
     "shortLabel": "Clean",
     "subtitle": "Detect and merge near-duplicate or conflicting memories.",
-    "tabsAria": "Clean Brain sections",
+    "tabsAria": "Clean up memory sections",
     "tabs": {
       "duplicates": "Duplicates",
       "contradictions": "Contradictions",
@@ -440,7 +440,7 @@
     },
     "rescan": "Rescan duplicates and contradictions",
     "scanning": "Scanning semantic clusters…",
-    "cleanTitle": "Brain is clean",
+    "cleanTitle": "Memory is clean",
     "cleanDesc": "No duplicate or conflicting memory clusters detected.",
     "mergedNotice": "{{count}} cluster(s) merged.",
     "contradictionsResolvedNotice": "{{count}} contradiction(s) resolved.",
@@ -501,7 +501,7 @@
     "appearanceTitle": "Appearance",
     "appearanceSubtitle": "Customize colors, interface scale, and 3D rendering on this device.",
     "customizeThemeTitle": "Customize theme",
-    "customizeThemeDesc": "Edit colors, contrast, density, and 3D brain styling with live preview (active: {{name}}).",
+    "customizeThemeDesc": "Edit colors, contrast, density, and map styling with live preview (active: {{name}}).",
     "uiSizeTitle": "Interface size",
     "uiSizeDesc": "Adjust the overall text and control scale across the entire app. Saved on this device.",
     "uiSizes": {
@@ -514,7 +514,7 @@
     "shaderWatchdogActive": "Custom shaders were paused for this session because frame times stayed above 100 ms.",
     "shaderWatchdogResume": "Re-enable for this session",
     "reducedMotionTitle": "Reduced motion",
-    "reducedMotionDesc": "Stops the slow 3D brain auto-rotation and simplifies interface transitions.",
+    "reducedMotionDesc": "Stops the slow map auto-rotation and simplifies interface transitions.",
     "captureTitle": "Automatic capture",
     "captureSubtitle": "Keep your memory automatically up to date as you work with your files and AI assistants.",
     "captureIndexingPausedTitle": "Pause indexing",
@@ -993,7 +993,7 @@
       "dedupThreshold": "Check-before-write threshold",
       "dedupThresholdHint": "Merge or version incoming memories above this similarity.",
       "duplicateThreshold": "Duplicate cluster threshold",
-      "duplicateThresholdHint": "Used by Clean Brain to group near-duplicates.",
+      "duplicateThresholdHint": "Used by Clean up memory to group near-duplicates.",
       "rrfK": "RRF constant (k)",
       "rrfKHint": "Higher values smooth rank differences between vector & keyword.",
       "vectorWeight": "Vector weight",
@@ -1079,15 +1079,15 @@
     "inUse": "In use",
     "applyShort": "Apply",
     "builtinSection": "Included with Cobalt",
-    "builtinSectionDesc": "Ready to use right away with no downloads — style the whole interface or just the 3D brain.",
+    "builtinSectionDesc": "Ready to use right away with no downloads — style the whole interface or just the map.",
     "loadingBuiltins": "Loading built-in themes…",
     "wholeAppBadge": "Whole app",
-    "brainOnlyBadge": "3D brain only",
+    "brainOnlyBadge": "Map only",
     "builtinDescriptions": {
       "cobalt-minimal": "Default lightweight theme: camera-facing point sprites on deep space, keeping Cobalt's classic interface.",
       "grafito": "Warm graphite greys with a single cobalt accent: restrained, focused, and crisp.",
       "porcelana": "Light, cool, and airy with an indigo accent — calm and legible for daytime work.",
-      "abisal": "Deep petrol blue with a turquoise accent that lets the 3D brain stand out.",
+      "abisal": "Deep petrol blue with a turquoise accent that lets the map stand out.",
       "niebla": "Low-contrast soft lavender neutrals — minimal and gentle on the eyes."
     },
     "installLocalButton": "Install from file",
@@ -1147,7 +1147,7 @@
     "sections": {
       "theme": "Theme & colors",
       "layout": "Spacing, shape & text",
-      "brain": "3D brain colors"
+      "brain": "Map colors"
     },
     "modeLabel": "Mode",
     "modes": {
@@ -1168,9 +1168,9 @@
     },
     "radiusLabel": "Corners",
     "deviceLocalHint": "This device only",
-    "brainBgLabel": "Brain background",
-    "brainBgSwatchAria": "Brain background {{color}}",
-    "brainBgCustomAria": "Pick a custom brain background color",
+    "brainBgLabel": "Map background",
+    "brainBgSwatchAria": "Map background {{color}}",
+    "brainBgCustomAria": "Pick a custom map background color",
     "categoryColorsLabel": "Category colors",
     "categoryColorAria": "Color for {{category}}",
     "saveAsTheme": "Save as theme",
@@ -1240,7 +1240,7 @@
   },
   "tools": {
     "title": "Tools & Transfer",
-    "subtitle": "Organize projects, copy context for web AIs, import your notes or past chats, and back up your brain.",
+    "subtitle": "Organize projects, copy context for web AIs, import your notes or past chats, and back up your memory.",
     "allProjects": "All projects",
     "importReportTitle": "Import summary",
     "tabs": {
@@ -1319,7 +1319,7 @@
     },
     "importer": {
       "filesTitle": "Import files & folders",
-      "filesSubtitle": "Add notes, PDFs, images (with optional OCR), documents or source files into your local brain.",
+      "filesSubtitle": "Add notes, PDFs, images (with optional OCR), documents or source files into your local memory.",
       "addFiles": "Add files",
       "addFolder": "Add folder",
       "pickFiles": "Select files to import",
@@ -1379,7 +1379,7 @@
       "importedNotice": "Capsule imported."
     },
     "backup": {
-      "exportTitle": "Full Brain Backup (.cobalt-backup)",
+      "exportTitle": "Full Memory Backup (.cobalt-backup)",
       "exportSubtitle": "Move to a new computer or keep a safe copy of all memories, projects and branches.",
       "passwordLabel": "Encryption password (optional)",
       "passwordPlaceholder": "Leave empty for unencrypted backup…",
@@ -1410,8 +1410,8 @@
     },
     "greetingWithName": "Hello, {{name}}",
     "greetingNoName": "Hello",
-    "brainFact": "{{memories}} memories in your brain · {{projects}} projects",
-    "emptyBrainFact": "Your brain is ready — drop files or connect an AI to begin",
+    "brainFact": "{{memories}} memories saved · {{projects}} projects",
+    "emptyBrainFact": "Your memory is ready — drop files or connect an AI to begin",
     "tokensFact": "{{total}} tokens saved ({{today}} today)",
     "noSavingsYet": "Token savings will appear once your AIs use Cobalt",
     "noAisConnected": "No AIs connected right now",
@@ -1452,7 +1452,7 @@
   "mapTools": {
     "button": "More tools",
     "clean": {
-      "label": "Clean up duplicates",
+      "label": "Clean up memory",
       "description": "Find memories that repeat or contradict each other."
     },
     "timeTravel": {
@@ -1579,7 +1579,7 @@
       "skippedSectionTitle": "Skipped files ({{count}})",
       "skippedRulesHint": "Files matching ignore rules (.memoryignore), binary files, and text files larger than 2 MB are skipped automatically to keep your memory clean.",
       "errorsSectionTitle": "Errors ({{count}})",
-      "cancelledWithoutReport": "Import was stopped after {{processed}} of {{total}} items. Any memories already saved remain in your brain.",
+      "cancelledWithoutReport": "Import was stopped after {{processed}} of {{total}} items. Any memories already saved are kept.",
       "noDetailedReport": "Processed {{processed}} of {{total}} items."
     }
   },
@@ -1966,7 +1966,7 @@
   },
   "assistant": {
     "title": "Assistant",
-    "subtitle": "Chat with your memory and explore it in the 3D brain",
+    "subtitle": "Chat with your memory and explore it on the map",
     "triggerLabel": "Assistant",
     "triggerTooltip": "Open or close the assistant ({{shortcut}})",
     "openSettings": "Configure assistant",
@@ -1984,7 +1984,7 @@
     "noProviderBannerDesc": "Use a local model with Ollama without leaving your computer, or connect Claude, OpenAI, Gemini, or a compatible server.",
     "emptyState": {
       "title": "Ask about your memories",
-      "subtitle": "The assistant searches your saved notes, decisions, and files, cites sources, and can highlight them in the 3D brain.",
+      "subtitle": "The assistant searches your saved notes, decisions, and files, cites sources, and can highlight them on the map.",
       "examplesLabel": "Try an example",
       "templates": {
         "activeFolderWeek": "Show me {{folder}} from this week",
@@ -2033,7 +2033,7 @@
       "getMemory": "Reading a memory…",
       "listFolders": "Checking your folders…",
       "stats": "Checking statistics…",
-      "showInGraph": "Locating in the 3D brain…",
+      "showInGraph": "Locating on the map…",
       "createGroup": "Preparing memory group…",
       "moveToFolder": "Preparing folder move…",
       "archiveMemory": "Preparing memory archive…",
@@ -2045,7 +2045,7 @@
       "consultedCount_other": "{{count}} memories consulted",
       "showMore": "Show more",
       "showLess": "Show less",
-      "chipTooltip": "Click to locate in 3D brain · Hover to highlight",
+      "chipTooltip": "Click to locate on the map · Hover to highlight",
       "untitledMemory": "Untitled memory",
       "sentToProvider_one": "Sent to provider: 1 memory",
       "sentToProvider_other": "Sent to provider: {{count}} memories",
@@ -2085,7 +2085,7 @@
     },
     "groups": {
       "title": "Saved groups",
-      "subtitle": "Collections created with the assistant. Open one to view its memories in the 3D brain.",
+      "subtitle": "Collections created with the assistant. Open one to view its memories on the map.",
       "empty": "You don't have any saved groups yet. Ask the assistant to group your memories on a topic.",
       "openIn3D": "View in 3D",
       "opening": "Opening…",
@@ -2192,7 +2192,7 @@
     "memoriesCount_other": "{{formattedCount}} memories",
     "loading": "Preparing the graph…",
     "export": "Export",
-    "close": "Back to the brain",
+    "close": "Back to the map",
     "myGraphs": "My graphs",
     "createdBy": "Created by {{client}}",
     "delete": "Delete graph",
