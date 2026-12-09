@@ -1873,7 +1873,7 @@
       "moveTargetAria": "Carpeta de destino para el contenido",
       "deleteOptionTitle": "Eliminar también su contenido",
       "deleteOptionDesc": "Se borrarán las memorias y documentos guardados en esta carpeta dentro de Cobalt. Tus archivos originales en disco no se tocan.",
-      "restorePointNote": "Antes de eliminar, Cobalt creará automáticamente un punto de restauración. Si cambias de idea, podrás recuperarlo en Viaje en el tiempo.",
+      "restorePointNote": "Antes de eliminar, Cobalt creará automáticamente un punto de restauración. Si cambias de idea, podrás recuperarlo en Mapa → Puntos de restauración.",
       "typeNamePrompt": "Para confirmar, escribe el nombre exacto de la carpeta:",
       "confirmMoveContents": "Eliminar carpeta y mover",
       "confirmDeleteContents": "Eliminar carpeta y contenido",
@@ -1888,7 +1888,7 @@
       "deletedMemories_one": "Carpeta «{{name}}» eliminada junto con 1 memoria",
       "deletedMemories_other": "Carpeta «{{name}}» eliminada junto con {{count}} memorias",
       "deletedWithDocs": "Carpeta «{{name}}» eliminada ({{docs}} doc., {{memories}} memorias)",
-      "snapshotCreated": "Punto de restauración guardado en Viaje en el tiempo"
+      "snapshotCreated": "Punto de restauración guardado (Mapa → Puntos de restauración)"
     }
   },
   "errors": {

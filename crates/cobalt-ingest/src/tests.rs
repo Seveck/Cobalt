@@ -483,6 +483,11 @@ async fn rechunk_repairs_cuts_inside_camel_case_names_and_numbers() {
             .memory;
         olds.push(row);
     }
+    // The first repair's restore point must not stand in for this one.
+    store
+        .create_snapshot("Before repairing document chunks")
+        .await
+        .unwrap();
     let repaired = ingest.rechunk_documents().await.unwrap();
     assert!(repaired.errors.is_empty(), "{:?}", repaired.errors);
     assert_eq!(repaired.documents_updated, 1);
@@ -494,6 +499,7 @@ async fn rechunk_repairs_cuts_inside_camel_case_names_and_numbers() {
     assert!(graph.nodes.iter().all(
         |node| node.status != MemoryStatus::Active || !node.preview.starts_with("WordMatched")
     ));
+    assert_eq!(store.list_snapshots().await.unwrap().len(), 2);
     assert_eq!(
         ingest.rechunk_documents().await.unwrap().documents_updated,
         0

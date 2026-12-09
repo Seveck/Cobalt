@@ -1873,7 +1873,7 @@
       "moveTargetAria": "Destination folder for contents",
       "deleteOptionTitle": "Delete its contents too",
       "deleteOptionDesc": "Memories and indexed documents in this folder will be removed from Cobalt. Your original files on disk are never touched.",
-      "restorePointNote": "Before deleting, Cobalt automatically creates a restore point. If you change your mind, you can restore it from Time Travel.",
+      "restorePointNote": "Before deleting, Cobalt automatically creates a restore point. If you change your mind, you can restore it from Map → Restore points.",
       "typeNamePrompt": "To confirm, type the exact folder name:",
       "confirmMoveContents": "Delete folder & move",
       "confirmDeleteContents": "Delete folder & contents",
@@ -1888,7 +1888,7 @@
       "deletedMemories_one": "Folder \"{{name}}\" deleted along with 1 memory",
       "deletedMemories_other": "Folder \"{{name}}\" deleted along with {{count}} memories",
       "deletedWithDocs": "Folder \"{{name}}\" deleted ({{docs}} doc(s), {{memories}} memories)",
-      "snapshotCreated": "Restore point saved in Time Travel"
+      "snapshotCreated": "Restore point saved (Map → Restore points)"
     }
   },
   "errors": {
