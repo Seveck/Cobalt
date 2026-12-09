@@ -1772,7 +1772,7 @@
     "comingSoonDesc": "La bandeja de propuestas automáticas se está activando en esta versión de Cobalt. Nada se guarda en tu memoria sin tu aprobación.",
     "retryAction": "Comprobar de nuevo",
     "empty": {
-      "pending": "Cuando tus IAs tomen decisiones, arreglen fallos o menciones preferencias, aparecerán aquí para que decidas si guardarlas.",
+      "pending": "Nada pendiente. Aquí aparece lo que espera tu aprobación: preferencias que una IA quiera guardar, contenido retenido por parecer instrucciones ocultas o lo que encuentres al pegar una conversación web.",
       "accepted": "Todavía no has aceptado ninguna propuesta.",
       "rejected": "No hay propuestas descartadas."
     }
