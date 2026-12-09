@@ -450,6 +450,56 @@ async fn rechunk_requires_source_evidence_and_keeps_history_and_backup() {
     assert_eq!(store.list_snapshots().await.unwrap().len(), 1);
 }
 
+#[tokio::test]
+async fn rechunk_repairs_cuts_inside_camel_case_names_and_numbers() {
+    let dir = tempfile::tempdir().unwrap();
+    let (store, ingest, tokens) = setup(dir.path(), "test").await;
+    let root = dir.path().canonicalize().unwrap();
+    let text = "const isWordMatched = confirmText.trim() === expected;\nconst ratio = 0.941722347;";
+    let file = root.join("legacy.ts");
+    std::fs::write(&file, text).unwrap();
+    let doc = store
+        .upsert_source_document(NewSourceDocument {
+            project_id: None,
+            file_path: path(&file),
+            is_dir: false,
+            source_type: Some(SourceType::Ts),
+            file_hash: Some(digest(text.as_bytes())),
+            total_tokens: tokens.count(text) as i64,
+            is_watched: true,
+        })
+        .await
+        .unwrap();
+    let mut olds = Vec::new();
+    for fragment in ["WordMatched = confirmText.trim() === expected;", "347;"] {
+        let row = store
+            .insert_document_chunk(NewMemory {
+                source_doc_id: Some(doc.id),
+                source_client: Some("cobalt-ingest".into()),
+                ..memory(fragment)
+            })
+            .await
+            .unwrap()
+            .memory;
+        olds.push(row);
+    }
+    let repaired = ingest.rechunk_documents().await.unwrap();
+    assert!(repaired.errors.is_empty(), "{:?}", repaired.errors);
+    assert_eq!(repaired.documents_updated, 1);
+    for old in olds {
+        let history = store.get_memory(old.id).await.unwrap().unwrap();
+        assert_eq!(history.status, MemoryStatus::Superseded, "{}", old.content);
+    }
+    let graph = store.graph(GraphQuery::default()).await.unwrap();
+    assert!(graph.nodes.iter().all(
+        |node| node.status != MemoryStatus::Active || !node.preview.starts_with("WordMatched")
+    ));
+    assert_eq!(
+        ingest.rechunk_documents().await.unwrap().documents_updated,
+        0
+    );
+}
+
 struct PrefixOnlyReaderMock(Cursor<Vec<u8>>);
 
 impl Read for PrefixOnlyReaderMock {
