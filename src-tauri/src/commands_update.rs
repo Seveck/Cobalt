@@ -237,11 +237,24 @@ pub async fn check_for_update() -> CmdResult<UpdateInfo> {
 }
 
 /// "Más tarde": this version is not announced again.
+// Like every command, these take their arguments under `args` (the UI sends `{ args: {...} }`).
+// They used to take loose parameters, so "Later" failed silently and every page opened as the
+// releases page.
+#[derive(serde::Deserialize)]
+pub struct DismissUpdateArgs {
+    version: String,
+}
+
+#[derive(serde::Deserialize)]
+pub struct OpenPageArgs {
+    url: Option<String>,
+}
+
 #[tauri::command]
-pub async fn dismiss_update(state: State<'_, AppState>, version: String) -> CmdResult<()> {
+pub async fn dismiss_update(state: State<'_, AppState>, args: DismissUpdateArgs) -> CmdResult<()> {
     state
         .config
-        .modify(|s| s.updates.dismissed_version = Some(version))
+        .modify(|s| s.updates.dismissed_version = Some(args.version))
         .await?;
     Ok(())
 }
@@ -249,8 +262,9 @@ pub async fn dismiss_update(state: State<'_, AppState>, version: String) -> CmdR
 /// Opens a page of Cobalt's GitHub repository in the system browser: a release page
 /// ("Actualizar" for system packages) or a pre-filled issue form (bug reports, suggestions).
 #[tauri::command]
-pub async fn open_update_page(url: Option<String>) -> CmdResult<()> {
-    let url = url
+pub async fn open_update_page(args: OpenPageArgs) -> CmdResult<()> {
+    let url = args
+        .url
         .filter(|u| u.starts_with("https://github.com/Seveck/Cobalt/"))
         .unwrap_or_else(|| RELEASES_PAGE.to_owned());
     open_in_browser(&url)
