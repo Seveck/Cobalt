@@ -55,8 +55,9 @@ pub fn excerpt(content: &str, query: &str) -> String {
     out
 }
 
-/// Applies the per-file cap, session de-duplication, excerpts and the token budget (the first
-/// result is always kept). Marks what was handed over as sent for this session.
+/// Applies the per-file cap, session de-duplication, excerpts and a first cut of the token budget
+/// on the contents (the first result is always kept). Nothing is marked as sent here: call
+/// [`mark_sent`] with what is finally delivered, after the whole answer fits its budget.
 pub fn shape_results(
     results: Vec<CompactMemory>,
     query: &str,
@@ -64,7 +65,7 @@ pub fn shape_results(
     sent: &Mutex<HashSet<Id>>,
     count: impl Fn(&str) -> usize,
 ) -> Vec<CompactMemory> {
-    let mut sent = sent.lock().unwrap_or_else(|p| p.into_inner());
+    let sent = sent.lock().unwrap_or_else(|p| p.into_inner());
     let mut per_file: HashMap<String, usize> = HashMap::new();
     let mut used = 0usize;
     let mut out = Vec::new();
@@ -91,10 +92,51 @@ pub fn shape_results(
             break;
         }
         used += cost;
-        sent.insert(m.id);
         out.push(m);
     }
     out
+}
+
+/// Remembers, for this session, the results whose content was actually delivered.
+pub fn mark_sent(sent: &Mutex<HashSet<Id>>, delivered: &[CompactMemory]) {
+    let mut sent = sent.lock().unwrap_or_else(|p| p.into_inner());
+    for m in delivered {
+        if !m.already_sent && !m.content.is_empty() {
+            sent.insert(m.id);
+        }
+    }
+}
+
+/// Fits a whole answer into `budget` tokens as measured by `size` (the larger of its text and
+/// structured renderings): drops results from the end, then cuts the first one down (marked as
+/// an excerpt). Returns false when it still does not fit, e.g. core rules alone are larger.
+pub fn fit_budget<T>(
+    answer: &mut T,
+    budget: usize,
+    size: impl Fn(&T) -> usize,
+    results: impl Fn(&mut T) -> &mut Vec<CompactMemory>,
+    count: impl Fn(&str) -> usize,
+    truncate: impl Fn(&str, usize) -> String,
+) -> bool {
+    while size(answer) > budget && results(answer).len() > 1 {
+        results(answer).pop();
+    }
+    for _ in 0..4 {
+        let over = size(answer).saturating_sub(budget);
+        if over == 0 {
+            return true;
+        }
+        let Some(first) = results(answer).first_mut() else {
+            return false;
+        };
+        let keep = count(&first.content).saturating_sub(over + 2);
+        if keep == 0 {
+            return false;
+        }
+        first.content = format!("{}…", truncate(&first.content, keep));
+        first.excerpt = true;
+    }
+    size(answer) <= budget
 }
 
 #[cfg(test)]
@@ -156,6 +198,9 @@ mod tests {
             first.iter().map(|m| m.id.as_u128()).collect::<Vec<_>>(),
             [1, 2, 4]
         );
+        // Shaping alone marks nothing: only what is delivered counts as sent.
+        assert!(sent.lock().unwrap().is_empty());
+        mark_sent(&sent, &first);
         assert!(first[0].excerpt && first[0].content.contains("write_slot"));
         assert!(first[0].content.starts_with('…'));
 

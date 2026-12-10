@@ -261,7 +261,7 @@ Dónde: Actividad → Registro de llamadas → Ahorro y actividad.
 2. Consulta Ratio de compresión, Ranking por cliente IA, Lecturas vs Reúso o Memorias más valiosas.
 3. Para estimar dinero y tiempo, entra en Ajustes → Opciones avanzadas → Ahorro.
 
-Límites: Cada archivo cuenta hasta 2.000 tokens y una vez cada 30 minutos por IA. Guardar aporta cero.
+Límites: Cada archivo cuenta hasta 2.000 tokens y una vez cada 30 minutos por IA. Guardar aporta cero. Cada respuesta a tu IA cabe entera en su límite de tokens (por defecto 1.200). Cobalt no repite en una sesión lo que ya le envió; si la IA lo perdió al resumir su conversación, lo vuelve a pedir por su ID.
 
 Palabras clave: ahorro de tokens, consumo, gasto.
 

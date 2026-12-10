@@ -1,4 +1,6 @@
-# Cobalt — Frozen Contracts (v1.38.0)
+# Cobalt — Frozen Contracts (v1.39.0)
+
+> v1.39.0 (MCP, token budget): `search_memory` answers fit `max_tokens` as a whole: the rendered text and the structured JSON are each kept within the budget (results are dropped from the end, then the first one is cut down and marked `excerpt`; core rules are never dropped and a `hint` says when they alone exceed the budget). Only what is actually delivered is marked as sent for the session. `CompactMemory` omits default values (`false` flags, absent options) and `SearchMemoryOutput` omits empty `core_rules` and a missing `hint`; readers treat a missing field as its default. `search_memory` takes exactly one of `query` or `ids` (≤ 10): `ids` fetches those memories again with their current content even if already sent, with the same visibility as a search (project + global, active branch, archived only with `include_archived`, never encrypted vault content).
 
 > v1.38.0 (additive): restore points are stored compressed (`<id>.db.zst`, zstd level 3); points saved earlier as `<id>.db` are compressed once at startup and `Snapshot.file_path` is updated. New command `get_storage_usage` → `StorageUsage` (bytes used by `~/.cobalt` per part plus `unused_models`: installed embedding models other than the active one). `remove_engine_artifacts { model_id }` now also deletes that model's vector index folder.
 
