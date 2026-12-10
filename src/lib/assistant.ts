@@ -39,7 +39,7 @@ export const PROVIDER_KIND_META: Record<AssistantProviderKind, ProviderPresetMet
     defaultBaseUrl: "https://api.anthropic.com/v1",
     baseUrlRequired: false,
     defaultName: "Claude",
-    modelPlaceholder: "claude-sonnet-4-20250514",
+    modelPlaceholder: "claude-sonnet-5-5",
     baseUrlPlaceholder: "https://api.anthropic.com/v1",
     typicallyNeedsKey: true,
   },
@@ -81,6 +81,19 @@ export const PROVIDER_KINDS: readonly AssistantProviderKind[] = [
 ] as const;
 
 export const GEMINI_RECOMMENDED_MODEL = "gemini-3.5-flash-lite";
+
+/**
+ * Common chat models per provider, offered in the model dropdown before the provider's own
+ * list can be loaded (no key saved yet). The live list replaces them as soon as it loads,
+ * and any other model can still be typed by hand.
+ */
+export const SUGGESTED_MODELS: Record<AssistantProviderKind, readonly string[]> = {
+  ollama: ["qwen2.5:7b", "llama3.1:8b", "gemma3:4b", "mistral:7b"],
+  anthropic: ["claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5-5", "claude-fable-5-2"],
+  open_ai: ["gpt-5-mini", "gpt-5", "gpt-4o-mini"],
+  gemini: [GEMINI_RECOMMENDED_MODEL, "gemini-3.5-flash", "gemini-3.1-pro-preview"],
+  open_ai_compatible: [],
+};
 
 function normalizeModelId(modelId: string): string {
   return modelId.trim().toLowerCase().replace(/^models\//, "");

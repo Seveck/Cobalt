@@ -24,6 +24,7 @@ import {
   isLocalProviderEndpoint,
   pickDefaultProviderModel,
   PROVIDER_KIND_META,
+  SUGGESTED_MODELS,
   PROVIDER_KINDS,
 } from "@/lib/assistant";
 import { backendOn } from "@/lib/backend";
@@ -1130,6 +1131,7 @@ export function AssistantSettingsSection({ onSaved }: AssistantSettingsSectionPr
                 onChange={(model) => setForm((prev) => ({ ...prev, model }))}
                 providerKind={form.kind}
                 models={formModels}
+                suggestions={SUGGESTED_MODELS[form.kind]}
                 loading={modelsLoading}
                 hasLoadedOnce={form.id !== null && modelsLoadedForId === form.id}
                 error={modelsError}

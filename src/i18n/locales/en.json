@@ -2168,6 +2168,8 @@
         "modelSearchPlaceholder": "Search models…",
         "modelLoading": "Loading models…",
         "modelLoadButton": "Load models",
+        "modelSuggestedNeedsKey": "Suggested models. Save your key to see every model on your account; you can also type another one.",
+        "modelSuggestedHint": "Suggested models. Click Load models to see all of your provider's models; you can also type another one.",
         "modelRefreshButton": "Refresh models",
         "modelTypeOther": "Type another model…",
         "modelChooseFromList": "Choose from list ({{count}})",
