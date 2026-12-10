@@ -548,13 +548,19 @@ fn spawn_vault_auto_lock(app: AppHandle) {
 /// progress, restores, external tools) and asks the UI to refresh, so the brain always reflects
 /// the real state within ~2 s. Writes made through the daemon already emit precise events.
 /// Restore points kept: the newest [`SNAPSHOTS_KEEP`] always; older ones only while younger
-/// than [`SNAPSHOTS_MAX_AGE_DAYS`]. Each snapshot is a full database copy.
+/// than [`SNAPSHOTS_MAX_AGE_DAYS`]. Each snapshot is a compressed full database copy.
 const SNAPSHOTS_KEEP: usize = 10;
 const SNAPSHOTS_MAX_AGE_DAYS: i64 = 30;
 
 fn spawn_snapshot_retention(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         let state = app.state::<AppState>();
+        // v1.38.0: restore points saved before compression are compressed once (≈ 70 % less).
+        match state.assistant_store().compress_legacy_snapshots().await {
+            Ok(0) => {}
+            Ok(saved) => tracing::info!(saved, "restore points compressed"),
+            Err(err) => tracing::warn!(%err, "restore points not compressed"),
+        }
         let store = state.store();
         let Ok(mut snapshots) = store.list_snapshots().await else {
             return;

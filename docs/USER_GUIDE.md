@@ -163,7 +163,7 @@ Dónde: Mapa → Más herramientas → Puntos de restauración.
 
 Mover el selector solo elige el punto: el mapa no cambia hasta que pulsas Restaurar. Restaurar sustituye toda tu memoria por la de ese punto; antes, Cobalt guarda otro punto con el estado actual para que puedas deshacerlo.
 
-Límites: Las memorias guardadas después de ese punto desaparecen al restaurar (siguen en el punto de seguridad). Los puntos de control son locales.
+Límites: Las memorias guardadas después de ese punto desaparecen al restaurar (siguen en el punto de seguridad). Los puntos de control son locales y se guardan comprimidos (ocupan cerca de un 70 % menos). Cobalt conserva los 10 más recientes y los de los últimos 30 días.
 
 Palabras clave: viaje en el tiempo, deshacer borrado de carpeta, snapshot.
 

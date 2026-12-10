@@ -138,6 +138,7 @@ impl AppState {
         }
     }
 
+    /// The database store, available from startup (before the engine is active).
     pub fn assistant_store(&self) -> &SqliteStore {
         &self.base_store
     }

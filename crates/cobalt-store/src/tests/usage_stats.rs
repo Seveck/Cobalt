@@ -334,23 +334,23 @@ async fn restore_migrates_v1_and_v2_snapshots_before_installing_them() {
             .unwrap();
         let log = store.record_event(event()).await.unwrap();
         let snapshot = store.create_snapshot("legacy").await.unwrap();
-        let legacy = Connection::open(&snapshot.file_path).unwrap();
-        legacy.execute_batch(
+        crate::snapshots::edit_snapshot_for_tests(&snapshot.file_path, |legacy| {
+            legacy.execute_batch(
             "UPDATE telemetry_logs SET avoided_full_tokens = 100, injected_tokens = 20, saved_tokens = 130;
              UPDATE usage_hourly SET saved_tokens = 130;
              DROP TABLE memory_proposals;",
         ).unwrap();
-        if version == 1 {
-            legacy
-                .execute_batch(
-                    "DROP TRIGGER telemetry_usage_hourly;
+            if version == 1 {
+                legacy
+                    .execute_batch(
+                        "DROP TRIGGER telemetry_usage_hourly;
                  DROP TABLE usage_hourly;
                  DROP INDEX idx_memories_created_at;",
-                )
-                .unwrap();
-        }
-        legacy.pragma_update(None, "user_version", version).unwrap();
-        drop(legacy);
+                    )
+                    .unwrap();
+            }
+            legacy.pragma_update(None, "user_version", version).unwrap();
+        });
 
         store.record_event(event()).await.unwrap();
         store.restore_snapshot(snapshot.id).await.unwrap();

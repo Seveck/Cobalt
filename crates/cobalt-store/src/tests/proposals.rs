@@ -221,12 +221,13 @@ async fn v3_database_and_snapshot_migrate_to_v5() {
         .unwrap();
     let old_snapshot = store.create_snapshot("v3 snapshot").await.unwrap();
     drop(store);
-    for path in [&path, std::path::Path::new(&old_snapshot.file_path)] {
-        let legacy = Connection::open(path).unwrap();
+    let to_v3 = |legacy: &Connection| {
         legacy
             .execute_batch("DROP TABLE memory_proposals; PRAGMA user_version = 3;")
             .unwrap();
-    }
+    };
+    to_v3(&Connection::open(&path).unwrap());
+    crate::snapshots::edit_snapshot_for_tests(&old_snapshot.file_path, to_v3);
 
     let store = SqliteStore::open_at(path.clone()).await.unwrap();
     let conn = Connection::open(path).unwrap();
@@ -278,8 +279,7 @@ async fn v4_database_and_snapshot_rebuild_proposals_without_losing_rows_or_links
     let snapshot = store.create_snapshot("Legacy proposal rows").await.unwrap();
     drop(store);
     let old_schema = include_str!("../memory_proposals.sql").replace(",'suspicious'", "");
-    for path in [&path, std::path::Path::new(&snapshot.file_path)] {
-        let legacy = Connection::open(path).unwrap();
+    let to_v4 = |legacy: &Connection| {
         legacy
             .execute_batch(
                 "ALTER TABLE memory_proposals RENAME TO proposals_fixture;
@@ -300,7 +300,9 @@ async fn v4_database_and_snapshot_rebuild_proposals_without_losing_rows_or_links
                 .execute("UPDATE memory_proposals SET kind = 'suspicious'", [])
                 .is_err()
         );
-    }
+    };
+    to_v4(&Connection::open(&path).unwrap());
+    crate::snapshots::edit_snapshot_for_tests(&snapshot.file_path, to_v4);
     let store = sqlite_store(&dir).await;
     for restore in [false, true] {
         if restore {

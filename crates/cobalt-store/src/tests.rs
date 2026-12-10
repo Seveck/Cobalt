@@ -1273,3 +1273,71 @@ async fn graph_delta_tracks_edges_removals_and_snapshot_restore() {
     assert_eq!(restored.nodes, baseline.nodes);
     assert_eq!(restored.edges, baseline.edges);
 }
+
+#[tokio::test]
+async fn restore_points_are_compressed_and_legacy_ones_get_compressed() {
+    use cobalt_core::traits::SnapshotRepository as _;
+    let dir = tempfile::tempdir().unwrap();
+    let store = sqlite_store(&dir).await;
+    for i in 0..40 {
+        store
+            .save_memory(new_memory(&format!("Memory number {i} about compression")))
+            .await
+            .unwrap();
+    }
+    let snapshot = store.create_snapshot("compressed").await.unwrap();
+    assert!(
+        snapshot.file_path.ends_with(".db.zst"),
+        "{}",
+        snapshot.file_path
+    );
+    let compressed_len = std::fs::metadata(&snapshot.file_path).unwrap().len();
+
+    // A restore point saved before compression: plain SQLite file, catalog pointing at it.
+    let legacy = snapshot.file_path.trim_end_matches(".zst").to_owned();
+    {
+        let mut input = std::fs::File::open(&snapshot.file_path).unwrap();
+        let mut output = std::fs::File::create(&legacy).unwrap();
+        std::io::copy(&mut zstd::Decoder::new(&mut input).unwrap(), &mut output).unwrap();
+    }
+    std::fs::remove_file(&snapshot.file_path).unwrap();
+    let plain_len = std::fs::metadata(&legacy).unwrap().len();
+    assert!(
+        compressed_len < plain_len / 2,
+        "{compressed_len} vs {plain_len}"
+    );
+    let (id, legacy_path) = (snapshot.id, legacy.clone());
+    store
+        .db
+        .write(move |conn| {
+            conn.execute(
+                "UPDATE snapshots SET file_path = ?1 WHERE id = ?2",
+                params![legacy_path, id.to_string()],
+            )
+            .map_err(crate::db::sql_error)?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+
+    let saved = store.compress_legacy_snapshots().await.unwrap();
+    assert!(saved > 0);
+    assert!(!std::path::Path::new(&legacy).exists());
+    let listed = store.list_snapshots().await.unwrap();
+    assert!(listed[0].file_path.ends_with(".db.zst"));
+    // Idempotent, and the compressed point still restores.
+    assert_eq!(store.compress_legacy_snapshots().await.unwrap(), 0);
+    store
+        .save_memory(new_memory("Written after the restore point"))
+        .await
+        .unwrap();
+    store.restore_snapshot(snapshot.id).await.unwrap();
+    let names: Vec<_> = std::fs::read_dir(dir.path().join("snapshots"))
+        .unwrap()
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
+        .collect();
+    assert!(
+        names.iter().all(|n| n.ends_with(".db.zst")),
+        "no expanded leftovers: {names:?}"
+    );
+}

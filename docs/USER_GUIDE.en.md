@@ -163,7 +163,7 @@ Where: Map → More tools → Restore points.
 
 Moving the slider only picks the checkpoint: the map does not change until you click Restore. Restoring replaces your whole memory with that checkpoint; first, Cobalt saves another checkpoint with the current state so you can undo it.
 
-Limits: Memories saved after that checkpoint disappear when you restore (they stay in the safety checkpoint). Checkpoints stay on your device.
+Limits: Memories saved after that checkpoint disappear when you restore (they stay in the safety checkpoint). Checkpoints stay on your device and are stored compressed (about 70% smaller). Cobalt keeps the 10 most recent and those from the last 30 days.
 
 Keywords: time travel, undo folder deletion, snapshot.
 

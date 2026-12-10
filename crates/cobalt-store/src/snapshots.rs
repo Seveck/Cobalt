@@ -127,6 +127,100 @@ pub(crate) fn backup_before_v6(conn: &Connection, path: &Path) -> Result<()> {
     }
 }
 
+/// Restore points are SQLite copies compressed with zstd (≈ 70 % smaller); level 3 compresses
+/// a 80 MB database in about half a second.
+const SNAPSHOT_EXTENSION: &str = "db.zst";
+const SNAPSHOT_ZSTD_LEVEL: i32 = 3;
+
+/// Compresses `source` into a new file `destination` (never overwrites).
+fn compress_into(source: &Path, destination: &Path) -> Result<()> {
+    let directory = destination.parent().unwrap_or(Path::new("."));
+    let temporary = tempfile::NamedTempFile::new_in(directory)?;
+    {
+        let mut input = std::fs::File::open(source)?;
+        let mut encoder = zstd::Encoder::new(temporary.as_file(), SNAPSHOT_ZSTD_LEVEL)?;
+        std::io::copy(&mut input, &mut encoder)?;
+        encoder.finish()?;
+    }
+    temporary.as_file().sync_all()?;
+    temporary
+        .into_temp_path()
+        .persist_noclobber(destination)
+        .map_err(|err| err.error)?;
+    Ok(())
+}
+
+/// A readable SQLite file for a snapshot: compressed ones are expanded into a temporary
+/// file next to them, deleted when the returned guard is dropped.
+enum SnapshotFile {
+    Plain(PathBuf),
+    Expanded(tempfile::TempPath),
+}
+
+impl SnapshotFile {
+    fn open(path: &str) -> Result<Self> {
+        let path = Path::new(path);
+        if !path.to_string_lossy().ends_with(".zst") {
+            return Ok(Self::Plain(path.to_path_buf()));
+        }
+        let directory = path.parent().unwrap_or(Path::new("."));
+        let temporary = tempfile::NamedTempFile::new_in(directory)?;
+        {
+            let mut decoder = zstd::Decoder::new(std::fs::File::open(path)?)?;
+            std::io::copy(&mut decoder, &mut temporary.as_file())?;
+        }
+        Ok(Self::Expanded(temporary.into_temp_path()))
+    }
+
+    fn path(&self) -> &Path {
+        match self {
+            Self::Plain(path) => path,
+            Self::Expanded(path) => path,
+        }
+    }
+}
+
+/// Compresses restore points saved before compression existed. Returns bytes saved.
+/// Each file is compressed outside the database lock; only the catalog update takes it.
+pub(crate) fn legacy_snapshots(conn: &Connection) -> Result<Vec<(Id, String)>> {
+    Ok(list(conn)?
+        .into_iter()
+        .filter(|s| s.file_path.ends_with(".db"))
+        .map(|s| (s.id, s.file_path))
+        .collect())
+}
+
+pub(crate) fn compress_legacy(path: &str) -> Result<Option<String>> {
+    let source = Path::new(path);
+    if !source.exists() {
+        return Ok(None);
+    }
+    let mut name = source.as_os_str().to_os_string();
+    name.push(".zst");
+    let destination = PathBuf::from(name);
+    if !destination.exists() {
+        compress_into(source, &destination)?;
+    }
+    destination
+        .to_str()
+        .map(|p| Some(p.to_owned()))
+        .ok_or_else(|| CobaltError::InvalidInput("snapshot path is not UTF-8".into()))
+}
+
+/// Tests: edit a restore point's database in place (expand, run `edit`, compress back).
+#[cfg(test)]
+pub(crate) fn edit_snapshot_for_tests(path: &str, edit: impl FnOnce(&Connection)) {
+    let file = SnapshotFile::open(path).unwrap();
+    {
+        let conn = Connection::open(file.path()).unwrap();
+        edit(&conn);
+    }
+    if let SnapshotFile::Expanded(expanded) = &file {
+        std::fs::remove_file(path).unwrap();
+        compress_into(expanded, Path::new(path)).unwrap();
+    }
+}
+
 fn insert(conn: &Connection, snapshot: &Snapshot) -> Result<()> {
     conn.execute(
         "INSERT INTO snapshots (id, label, created_at, memory_count, file_path)
@@ -151,7 +245,7 @@ pub(crate) fn create(
 ) -> Result<Snapshot> {
     std::fs::create_dir_all(directory)?;
     let id = new_id();
-    let file = directory.join(format!("{id}.db"));
+    let file = directory.join(format!("{id}.{SNAPSHOT_EXTENSION}"));
     let snapshot = Snapshot {
         id,
         label,
@@ -181,11 +275,9 @@ pub(crate) fn create(
             .map_err(sql_error)?;
     }
     temporary.as_file().sync_all()?;
-    // Keep ownership of the temporary path until the catalog insert succeeds.
-    let installed = temporary.into_temp_path();
-    installed
-        .persist_noclobber(&file)
-        .map_err(|err| err.error)?;
+    // The uncompressed copy is dropped (deleted) after compressing it into place.
+    compress_into(temporary.path(), &file)?;
+    drop(temporary);
     if let Err(error) = insert(conn, &snapshot) {
         std::fs::remove_file(file)?;
         return Err(error);
@@ -207,7 +299,8 @@ fn stage_restore(
     retrieval: Option<&Retrieval>,
 ) -> Result<Restore> {
     let target = by_id(conn, requested)?;
-    let source = Connection::open_with_flags(&target.file_path, OpenFlags::SQLITE_OPEN_READ_ONLY)
+    let file = SnapshotFile::open(&target.file_path)?;
+    let source = Connection::open_with_flags(file.path(), OpenFlags::SQLITE_OPEN_READ_ONLY)
         .map_err(sql_error)?;
     let version: u32 = source
         .pragma_query_value(None, "user_version", |row| row.get(0))
@@ -222,6 +315,8 @@ fn stage_restore(
     }
     let mut staged_db = Connection::open_in_memory().map_err(sql_error)?;
     backup(&source, &mut staged_db)?;
+    drop(source);
+    drop(file);
     migrate(&mut staged_db)?;
     let settings = load_settings(&staged_db)?;
     let current = load_settings(conn)?;
@@ -268,6 +363,39 @@ fn stage_restore(
         rows,
         use_saved_vectors,
     })
+}
+
+impl SqliteStore {
+    /// One-time upgrade: compresses restore points saved before v1.38.0. Returns bytes saved.
+    pub async fn compress_legacy_snapshots(&self) -> Result<u64> {
+        let mut saved = 0;
+        for (id, path) in self.db.read(legacy_snapshots).await? {
+            let before = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+            let compressed = blocking({
+                let path = path.clone();
+                move || compress_legacy(&path)
+            })
+            .await?;
+            let Some(compressed) = compressed else {
+                continue;
+            };
+            let after = std::fs::metadata(&compressed).map(|m| m.len()).unwrap_or(0);
+            let (new_path, old_path) = (compressed.clone(), path.clone());
+            self.db
+                .write(move |conn| {
+                    conn.execute(
+                        "UPDATE snapshots SET file_path = ?1 WHERE id = ?2 AND file_path = ?3",
+                        params![new_path, id.to_string(), old_path],
+                    )
+                    .map_err(sql_error)?;
+                    Ok(())
+                })
+                .await?;
+            std::fs::remove_file(&path)?;
+            saved += before.saturating_sub(after);
+        }
+        Ok(saved)
+    }
 }
 
 #[async_trait]
