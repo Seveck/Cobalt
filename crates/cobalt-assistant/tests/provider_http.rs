@@ -398,17 +398,35 @@ async fn catalog_uses_each_providers_endpoint_and_authentication() {
         (
             ProviderKind::Ollama,
             "",
-            vec![(
-                "GET /api/tags",
-                json!({"models":[{"name":"z:latest"},{"model":"a:latest"}]}),
-            )],
+            vec![
+                (
+                    "GET /api/tags",
+                    json!({"models":[{"name":"z:latest"},{"model":"a:latest"},{"name":"old:latest"}]}),
+                ),
+                // Models without the "tools" capability can't run the assistant.
+                (
+                    "POST /api/show",
+                    json!({"capabilities":["completion","tools"]}),
+                ),
+                (
+                    "POST /api/show",
+                    json!({"modelfile":"no capabilities field"}),
+                ),
+                (
+                    "POST /api/show",
+                    json!({"capabilities":["completion","vision"]}),
+                ),
+            ],
             "authorization: bearer",
-            vec!["a:latest", "z:latest"],
+            vec!["a:latest", "old:latest"],
         ),
         (
             ProviderKind::OpenAi,
             "/v1/",
-            vec![("GET /v1/models", json!({"data":[{"id":"gpt-example"}]}))],
+            vec![(
+                "GET /v1/models",
+                json!({"data":[{"id":"gpt-example"},{"id":"gpt-6-luna"},{"id":"gpt-6.1-terra"}]}),
+            )],
             "authorization: bearer",
             vec!["gpt-example"],
         ),
@@ -417,7 +435,7 @@ async fn catalog_uses_each_providers_endpoint_and_authentication() {
             "/proxy/v1/",
             vec![(
                 "GET /proxy/v1/models",
-                json!({"data":[{"id":"custom/model"}]}),
+                json!({"data":[{"id":"custom/model"},{"id":"openai/gpt-6-luna"}]}),
             )],
             "authorization: bearer",
             vec!["custom/model"],
@@ -476,7 +494,9 @@ async fn catalog_uses_each_providers_endpoint_and_authentication() {
         for (request, (expected_line, _)) in requests.iter().zip(pages) {
             assert_eq!(request.line, format!("{expected_line} HTTP/1.1"));
             assert!(request.headers.contains(&format!("{header} {KEY}\r\n")));
-            assert!(request.body.is_empty());
+            if expected_line.starts_with("GET ") {
+                assert!(request.body.is_empty());
+            }
             if kind == ProviderKind::Anthropic {
                 assert!(
                     request

@@ -577,8 +577,59 @@ impl HttpProvider {
             request_url = url.clone();
             request_url.query_pairs_mut().append_pair(parameter, cursor);
         }
+        models.retain(|id| !lacks_chat_tool_calls(kind, id));
+        if kind == ProviderKind::Ollama {
+            let mut usable = Vec::with_capacity(models.len());
+            for id in models {
+                if self.ollama_supports_tools(&url, &id).await {
+                    usable.push(id);
+                }
+            }
+            return Ok(usable);
+        }
         Ok(models.into_iter().collect())
     }
+
+    /// The assistant always sends tools, and Ollama rejects them for models without the
+    /// "tools" capability. Unknown answers (older Ollama, network hiccup) keep the model.
+    async fn ollama_supports_tools(&self, tags_url: &Url, model: &str) -> bool {
+        // `tags_url` ends in /api/tags; the same server answers /api/show.
+        let mut url = tags_url.clone();
+        let Ok(mut path) = url.path_segments_mut() else {
+            return true;
+        };
+        path.pop_if_empty().pop().push("show");
+        drop(path);
+        let Ok(response) = self
+            .send(self.client.post(url).json(&json!({ "model": model })))
+            .await
+        else {
+            return true;
+        };
+        let Ok(body) = response_body(response, MAX_ROUND).await else {
+            return true;
+        };
+        let Ok(info) = serde_json::from_slice::<Value>(&body) else {
+            return true;
+        };
+        info["capabilities"]
+            .as_array()
+            .is_none_or(|caps| caps.iter().any(|cap| cap == "tools"))
+    }
+}
+
+/// Models that exist but cannot call tools through the endpoint Cobalt uses
+/// (OpenAI documents tool calls for these only on the Responses API).
+fn lacks_chat_tool_calls(kind: ProviderKind, id: &str) -> bool {
+    if !matches!(kind, ProviderKind::OpenAi | ProviderKind::OpenAiCompatible) {
+        return false;
+    }
+    let id = id.strip_prefix("openai/").unwrap_or(id);
+    ["gpt-6-luna", "gpt-6.1-terra"].iter().any(|family| {
+        id == *family
+            || id.starts_with(&format!("{family}-"))
+            || id.starts_with(&format!("{family}:"))
+    })
 }
 
 #[async_trait]
@@ -845,7 +896,7 @@ fn request(config: &ProviderConfig, system: &str, turns: &[Turn], tools: &[Tool]
     }
     let mut body = match kind {
         ProviderKind::Anthropic => {
-            json!({"model": model, "system": system, "messages": messages, "stream": true, "max_tokens": 4096})
+            json!({"model": model, "system": system, "messages": messages, "stream": true, "max_tokens": 16000})
         }
         ProviderKind::Gemini => {
             json!({"systemInstruction": {"parts":[{"text":system}]}, "contents": messages,
