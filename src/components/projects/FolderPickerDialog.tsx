@@ -23,6 +23,7 @@ import {
   countActiveMemoriesByFolder,
   detectProjectForPaths,
   findProjectByName,
+  folderNameProblem,
   GENERAL_FOLDER_COLOR,
   GLOBAL_PROJECT_SENTINEL,
   isCodeProject,
@@ -30,6 +31,7 @@ import {
   PROJECT_COLORS,
   readLastDropFolder,
   splitProjects,
+  suggestedFolderName,
   toPatchProjectId,
   writeLastDropFolder,
 } from "@/lib/projects";
@@ -120,6 +122,8 @@ export function FolderPickerDialog({
   const [newFolderName, setNewFolderName] = useState("");
   const [newFolderColor, setNewFolderColor] = useState<string>(PROJECT_COLORS[0]);
   const [creatingFolder, setCreatingFolder] = useState(false);
+  /** Shown when "Save here" is pressed with the new-folder name left empty (drop mode). */
+  const [defaultNameNotice, setDefaultNameNotice] = useState<string | null>(null);
 
   // Delete folder modal state
   const [deleteTarget, setDeleteTarget] = useState<ProjectStats | null>(null);
@@ -249,11 +253,12 @@ export function FolderPickerDialog({
   );
 
   const handleConfirmValue = useCallback(
-    async (value: string) => {
+    async (value: string, knownName?: string) => {
       if (submittingRef.current || submitting || creatingFolder) return;
       submittingRef.current = true;
       const projectId = toPatchProjectId(value);
-      const targetName = resolveTargetName(value);
+      // A folder created a moment ago is not in this render's list yet: use its name.
+      const targetName = knownName ?? resolveTargetName(value);
       setSubmitting(true);
       setError(null);
       try {
@@ -270,31 +275,41 @@ export function FolderPickerDialog({
     [creatingFolder, mode, onConfirm, resolveTargetName, submitting, t],
   );
 
-  const handleCreateFolder = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = newFolderName.trim();
-    if (!trimmed || creatingFolder || creatingFolderRef.current) return;
+  const suggestedName = useMemo(
+    () => (mode === "drop" ? suggestedFolderName(droppedPaths) : null),
+    [droppedPaths, mode],
+  );
+  const typedNameProblem = newFolderName.trim() ? folderNameProblem(newFolderName) : null;
 
-    // If the typed name matches an existing folder (case-insensitive), select it directly
-    if (existingFolderMatch) {
-      setSelectedValue(existingFolderMatch.project.id);
+  /**
+   * Creates the folder (or picks an existing one with the same name) and returns its id;
+   * null when the name is invalid or creation failed (the error is shown).
+   */
+  const createFolderNamed = async (raw: string): Promise<{ id: Uuid; name: string } | null> => {
+    const name = raw.trim();
+    const problem = folderNameProblem(name);
+    if (problem) {
+      setError({ message: t(`folders.${problem}`, { max: 60 }), details: null });
+      return null;
+    }
+    if (creatingFolderRef.current) return null;
+    const existing = findProjectByName(activeRegularProjects, name);
+    if (existing) {
+      setSelectedValue(existing.project.id);
       setNewFolderName("");
       setCreatingOpen(false);
       setSearch("");
       setError(null);
-      setHintNotice(
-        t("folders.existingSelectedHint", { name: existingFolderMatch.project.name }),
-      );
-      return;
+      setHintNotice(t("folders.existingSelectedHint", { name: existing.project.name }));
+      return { id: existing.project.id, name: existing.project.name };
     }
-
     creatingFolderRef.current = true;
     setCreatingFolder(true);
     setError(null);
     setHintNotice(null);
     try {
       const created = await backendCall("create_project", {
-        name: trimmed,
+        name,
         root_path: null,
         color_hex: newFolderColor,
       });
@@ -313,12 +328,61 @@ export function FolderPickerDialog({
       setSearch("");
       onFolderCreated?.(created);
       void loadGraph();
+      return { id: created.id, name: created.name };
     } catch (err: unknown) {
       setError(toDisplayError(err, t, "create_project"));
+      return null;
     } finally {
       setCreatingFolder(false);
       creatingFolderRef.current = false;
     }
+  };
+
+  const handleCreateFolder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (creatingFolder) return;
+    await createFolderNamed(newFolderName);
+  };
+
+  /**
+   * Footer "Save here": with the new-folder form open, the typed name is created and used
+   * directly (no separate "Create" click). Left empty while dropping, the dropped item's
+   * name is proposed first so the user can keep it or change it.
+   */
+  const handleFooterConfirm = async () => {
+    if (!creatingOpen) {
+      await handleConfirmValue(selectedValue);
+      return;
+    }
+    if (newFolderName.trim()) {
+      const folder = await createFolderNamed(newFolderName);
+      if (folder) await handleConfirmValue(folder.id, folder.name);
+      return;
+    }
+    if (suggestedName) {
+      setDefaultNameNotice(suggestedName);
+      return;
+    }
+    setError({ message: t("folders.nameRequired"), details: null });
+    newNameInputRef.current?.focus();
+  };
+
+  const keepSuggestedName = async () => {
+    const name = defaultNameNotice;
+    setDefaultNameNotice(null);
+    if (!name) return;
+    const folder = await createFolderNamed(name);
+    if (folder) await handleConfirmValue(folder.id, folder.name);
+  };
+
+  const changeSuggestedName = () => {
+    const name = defaultNameNotice ?? "";
+    setDefaultNameNotice(null);
+    setNewFolderName(name);
+    window.requestAnimationFrame(() => {
+      newNameInputRef.current?.focus();
+      newNameInputRef.current?.select();
+    });
   };
 
   const droppedSummary = useMemo(() => {
@@ -689,6 +753,7 @@ export function FolderPickerDialog({
                     onClick={() => {
                       setCreatingOpen(false);
                       setNewFolderName("");
+                      setDefaultNameNotice(null);
                     }}
                     aria-label={t("common.cancel")}
                     className="p-0.5 text-bone-subtle hover:text-bone"
@@ -702,13 +767,50 @@ export function FolderPickerDialog({
                   type="text"
                   value={newFolderName}
                   disabled={creatingFolder}
+                  maxLength={80}
+                  aria-invalid={typedNameProblem !== null}
                   onChange={(e) => {
                     setNewFolderName(e.target.value);
+                    setDefaultNameNotice(null);
                     if (error) setError(null);
                   }}
-                  placeholder={t("folders.namePlaceholder")}
+                  placeholder={suggestedName ?? t("folders.namePlaceholder")}
                   className="h-8 w-full rounded-[2px] border border-rule-strong bg-surface px-2.5 text-xs text-bone placeholder:text-bone-subtle focus:border-cobalt-ink focus:outline-none"
                 />
+
+                {typedNameProblem && (
+                  <p role="alert" className="text-[11px] leading-snug text-cinnabar">
+                    {t(`folders.${typedNameProblem}`, { max: 60 })}
+                  </p>
+                )}
+
+                {defaultNameNotice && (
+                  <div
+                    role="status"
+                    className="space-y-2 rounded-[2px] border border-cobalt-rule/70 bg-cobalt-wash/50 px-2 py-1.5 text-[11px] leading-snug text-bone"
+                  >
+                    <div className="flex items-start gap-1.5">
+                      <Info size={12} className="mt-0.5 shrink-0 text-cobalt-ink" aria-hidden />
+                      <span>{t("folders.defaultNameNotice", { name: defaultNameNotice })}</span>
+                    </div>
+                    <div className="flex flex-wrap justify-end gap-1.5">
+                      <button
+                        type="button"
+                        onClick={changeSuggestedName}
+                        className="rounded-[2px] border border-rule-strong bg-surface px-2 py-0.5 font-mono text-[10px] font-semibold text-bone-muted hover:text-bone"
+                      >
+                        {t("folders.changeName")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void keepSuggestedName()}
+                        className="rounded-[2px] border border-cobalt-rule bg-cobalt px-2 py-0.5 font-mono text-[10px] font-semibold text-on-accent hover:bg-cobalt-bright"
+                      >
+                        {t("folders.keepName")}
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {existingFolderMatch && (
                   <div
@@ -747,7 +849,7 @@ export function FolderPickerDialog({
                   )}
                   <button
                     type="submit"
-                    disabled={creatingFolder || !newFolderName.trim()}
+                    disabled={creatingFolder || !newFolderName.trim() || typedNameProblem !== null}
                     className="inline-flex h-7 items-center gap-1 rounded-[2px] border border-cobalt-rule bg-cobalt px-2.5 font-mono text-[11px] font-semibold text-on-accent hover:bg-cobalt-bright disabled:opacity-45"
                   >
                     {creatingFolder ? (
@@ -789,8 +891,13 @@ export function FolderPickerDialog({
           </button>
           <button
             type="button"
-            disabled={submitting || creatingFolder || isSameAsCurrent}
-            onClick={() => void handleConfirmValue(selectedValue)}
+            disabled={
+              submitting ||
+              creatingFolder ||
+              (isSameAsCurrent && !creatingOpen) ||
+              (creatingOpen && typedNameProblem !== null)
+            }
+            onClick={() => void handleFooterConfirm()}
             className="inline-flex items-center gap-1.5 rounded-[2px] border border-cobalt-rule bg-cobalt px-3.5 py-1.5 font-mono text-xs font-semibold text-on-accent hover:bg-cobalt-bright disabled:opacity-45"
           >
             {submitting && <Loader2 size={12} className="animate-spin" aria-hidden />}

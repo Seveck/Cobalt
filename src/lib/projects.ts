@@ -412,3 +412,37 @@ export function formatDeleteProjectReportToast(
 
   return base;
 }
+
+/** Longest folder name accepted when the user types one. */
+export const MAX_FOLDER_NAME_LENGTH = 60;
+const FOLDER_NAME_ALLOWED = /^[\p{L}\p{M}\p{N} _\-.()&+#,']+$/u;
+
+/**
+ * Why a typed folder name is not acceptable (an i18n key under `folders.`), or null when it is:
+ * not empty, at most 60 characters, letters/numbers/spaces and `- _ . ( ) & + # , '` only,
+ * with at least one letter or number.
+ */
+export function folderNameProblem(raw: string): "nameRequired" | "nameTooLong" | "nameInvalid" | null {
+  const name = raw.trim();
+  if (!name) return "nameRequired";
+  if ([...name].length > MAX_FOLDER_NAME_LENGTH) return "nameTooLong";
+  if (!FOLDER_NAME_ALLOWED.test(name) || !/[\p{L}\p{N}]/u.test(name)) return "nameInvalid";
+  return null;
+}
+
+/**
+ * Folder name suggested from what was dropped: the first item's name (without a file
+ * extension such as `.md`), with characters a folder name can't hold replaced by spaces.
+ */
+export function suggestedFolderName(droppedPaths: readonly string[] | null | undefined): string | null {
+  const first = droppedPaths?.[0];
+  if (!first) return null;
+  const base = first.replace(/[\\/]+$/, "").split(/[\\/]/).pop() ?? "";
+  const withoutExtension = base.replace(/\.[A-Za-z][A-Za-z0-9]{0,4}$/, "");
+  const clean = withoutExtension
+    .replace(/[^\p{L}\p{M}\p{N} _\-.()&+#,']+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const cut = [...clean].slice(0, MAX_FOLDER_NAME_LENGTH).join("").trim();
+  return folderNameProblem(cut) ? null : cut;
+}

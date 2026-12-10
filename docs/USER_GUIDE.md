@@ -546,6 +546,8 @@ Dónde: Ajustes → Datos y herramientas → Importador → Importar archivos y 
 1. Usa Añadir archivos o Añadir carpeta y elige destino.
 2. Puedes activar Vigilar cambios, Marcar como reutilizable o Extraer texto (OCR).
 3. Pulsa Importar seleccionados. Si soltaste los archivos, elige destino y pulsa Guardar aquí.
+
+Para guardarlos en una carpeta nueva al soltarlos, pulsa + Nueva carpeta, escribe el nombre y pulsa Guardar aquí: la carpeta se crea y se usa sin pulsar Crear. El nombre admite letras, números, espacios y - _ . ( ) & + # , ' (hasta 60 caracteres). Si lo dejas vacío, Cobalt propone el nombre de lo que arrastraste: elige Dejarlo así o Cambiar nombre.
 4. Lee el Reporte de importación.
 
 Al añadir una carpeta, para no llenar tu memoria de ruido se omiten: los archivos excluidos y los binarios; los datos y registros (CSV, JSON, SQL, logs…) de más de 2 MB; los textos y el código de más de 4 MB; el texto generado (minificado o con las mismas líneas repetidas); y los PDF cuyo texto pase de 4 MB. Los PDF se leen aunque pesen mucho por sus imágenes. En el reporte, Importar igualmente añade un archivo omitido por tamaño o por parecer generado; después se mantiene al día aunque la carpeta se vuelva a revisar.
