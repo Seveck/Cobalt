@@ -37,6 +37,8 @@ export interface ProviderModelFieldProps {
   onChange: (model: string) => void;
   providerKind?: AssistantProviderKind;
   models: readonly string[];
+  /** Shown (marked as suggestions) while the provider's own list is not loaded. */
+  suggestions?: readonly string[];
   loading: boolean;
   hasLoadedOnce: boolean;
   error: DisplayError | null;
@@ -69,7 +71,8 @@ export function ProviderModelField({
   value,
   onChange,
   providerKind,
-  models,
+  models: loadedModels,
+  suggestions = [],
   loading,
   hasLoadedOnce,
   error,
@@ -108,6 +111,8 @@ export function ProviderModelField({
     setShowAllModels(false);
   }, [resetModeNonce]);
 
+  const suggestedOnly = loadedModels.length === 0 && suggestions.length > 0;
+  const models = suggestedOnly ? suggestions : loadedModels;
   const useDropdown = !customMode && (models.length > 0 || loading);
 
   const sortedAllModels = useMemo(
@@ -599,7 +604,7 @@ export function ProviderModelField({
               className="inline-flex items-center gap-1 rounded-[2px] border border-rule bg-surface px-1.5 py-0.5 font-mono text-[10px] text-bone-muted transition-colors hover:border-cobalt-rule hover:text-cobalt-ink disabled:opacity-45"
             >
               <RefreshCw size={10} aria-hidden />
-              {hasLoadedOnce || models.length > 0
+              {hasLoadedOnce || loadedModels.length > 0
                 ? t("assistant.settings.form.modelRefreshButton")
                 : t("assistant.settings.form.modelLoadButton")}
             </button>
@@ -670,6 +675,12 @@ export function ProviderModelField({
 
       {error ? (
         <ErrorAlert error={error} compact onDismiss={onDismissError} />
+      ) : suggestedOnly && !loading ? (
+        <p className="text-[11px] text-bone-subtle">
+          {needsKeyToFetch
+            ? t("assistant.settings.form.modelSuggestedNeedsKey")
+            : t("assistant.settings.form.modelSuggestedHint")}
+        </p>
       ) : !loading && hasLoadedOnce && models.length === 0 ? (
         <p className="text-[11px] text-bone-subtle">
           {t("assistant.settings.form.modelEmptyList")}

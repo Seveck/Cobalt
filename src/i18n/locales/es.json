@@ -2168,6 +2168,8 @@
         "modelSearchPlaceholder": "Buscar modelo…",
         "modelLoading": "Cargando modelos…",
         "modelLoadButton": "Cargar modelos",
+        "modelSuggestedNeedsKey": "Modelos sugeridos. Guarda tu clave para ver todos los modelos de tu cuenta; también puedes escribir otro a mano.",
+        "modelSuggestedHint": "Modelos sugeridos. Pulsa Cargar modelos para ver todos los de tu proveedor; también puedes escribir otro a mano.",
         "modelRefreshButton": "Actualizar modelos",
         "modelTypeOther": "Escribir otro modelo…",
         "modelChooseFromList": "Elegir de la lista ({{count}})",

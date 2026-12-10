@@ -828,7 +828,7 @@ Dónde: Ajustes → Asistente.
 
 1. Pulsa Añadir proveedor y elige Ollama (local), Claude (Anthropic), OpenAI, Gemini (Google), Compatible con OpenAI o Personalizado.
 2. Indica Nombre, Dirección del servidor (URL base) y Clave API según corresponda.
-3. Usa Guardar clave y cargar modelos si aparece. Elige un Modelo o usa Escribir otro modelo…
+3. Elige un Modelo de la lista desplegable: antes de guardar la clave muestra modelos sugeridos. Usa Guardar clave y cargar modelos para ver todos los de tu cuenta, o Escribir otro modelo… si el tuyo no aparece.
 4. Pulsa Guardar proveedor, Probar conexión y Usar este si hace falta.
 5. En la tarjeta puedes usar Editar, Clave API o Eliminar.
 
