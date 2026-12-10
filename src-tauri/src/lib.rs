@@ -437,6 +437,7 @@ pub fn run() {
             commands_admin::get_theme_manifest,
             commands_admin::swap_engine,
             commands_admin::remove_engine_artifacts,
+            commands_admin::get_storage_usage,
             commands_admin::build_web_context,
             commands_admin::submit_quick_note,
             commands_admin::plan_uninstall,

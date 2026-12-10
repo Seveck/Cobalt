@@ -481,6 +481,23 @@
     "possibleToast_other": "Saved, but it may contradict {{count}} existing memories:"
   },
   "settings": {
+    "storage": {
+      "title": "Disk space",
+      "subtitle": "What Cobalt uses on your computer, and models you no longer use.",
+      "measuring": "Measuring…",
+      "total": "Cobalt total",
+      "database": "Memories (database)",
+      "snapshots_one": "Restore points ({{count}})",
+      "snapshots_other": "Restore points ({{count}})",
+      "models": "Models",
+      "indexes": "Search indexes",
+      "other": "Other",
+      "unusedTitle": "Unused models",
+      "noUnused": "No unused models.",
+      "unusedHint": "Cobalt isn't using these models. Removing them frees space; if you pick one again, it downloads again.",
+      "remove": "Remove",
+      "removed": "Removed {{name}} and freed {{size}}."
+    },
     "advanced": {
       "title": "Advanced options",
       "description": "Savings estimate, search engine, text in images (OCR), hardware and uninstall."

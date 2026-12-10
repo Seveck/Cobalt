@@ -707,7 +707,7 @@ Palabras clave: comunidad, catálogo vacío, temas en línea.
 
 ## Ajustes
 
-Arriba están los ajustes que más se usan: General, Apariencia, Captura automática y Asistente. Al final, Opciones avanzadas agrupa Ahorro, Perfil de hardware y motor, Texto en imágenes (OCR), Hardware detectado y Desinstalar Cobalt; pulsa para desplegarlas. Cobalt recuerda si las dejaste abiertas.
+Arriba están los ajustes que más se usan: General, Apariencia, Captura automática y Asistente. Al final, Opciones avanzadas agrupa Ahorro, Perfil de hardware y motor, Texto en imágenes (OCR), Hardware detectado, Espacio en disco y Desinstalar Cobalt; pulsa para desplegarlas. Cobalt recuerda si las dejaste abiertas.
 
 ### Decidir si las IAs pueden abrir Cobalt en segundo plano
 
@@ -837,6 +837,21 @@ Límites: Para buscar, el modelo debe admitir herramientas. Cambiar dirección o
 Palabras clave: configurar chat, conectar Ollama, OpenRouter.
 
 [Llévame ahí](cobalt://open/settings/assistant)
+
+### Ver y liberar espacio en disco
+
+Muestra cuánto ocupa Cobalt en tu equipo y te deja quitar los modelos que ya no usas.
+
+Dónde: Ajustes → Opciones avanzadas → Espacio en disco.
+
+1. Revisa el total y lo que ocupa cada parte: memorias, puntos de restauración, modelos, índices de búsqueda y otros.
+2. En Modelos sin usar, pulsa Quitar junto al modelo que no necesites. También se borra su índice de búsqueda antiguo.
+
+Límites: El modelo activo no aparece en la lista. Si vuelves a elegir un modelo que quitaste, se descarga de nuevo. Los puntos de restauración se guardan comprimidos y Cobalt borra solo los antiguos.
+
+Palabras clave: espacio, almacenamiento, ocupa mucho, liberar espacio, borrar modelo, tamaño.
+
+[Llévame ahí](cobalt://open/settings)
 
 ### Desinstalar Cobalt
 

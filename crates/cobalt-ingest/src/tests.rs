@@ -438,8 +438,13 @@ async fn rechunk_requires_source_evidence_and_keeps_history_and_backup() {
 
     let backups = store.list_snapshots().await.unwrap();
     assert_eq!(backups.len(), 1);
+    // Restore points are stored compressed (zstd).
     let copy = dir.path().join("pre-repair.db");
-    std::fs::copy(&backups[0].file_path, &copy).unwrap();
+    std::io::copy(
+        &mut zstd::Decoder::new(std::fs::File::open(&backups[0].file_path).unwrap()).unwrap(),
+        &mut std::fs::File::create(&copy).unwrap(),
+    )
+    .unwrap();
     let backup = SqliteStore::open_at(copy).await.unwrap();
     assert_eq!(
         backup.get_memory(old.id).await.unwrap().unwrap().status,

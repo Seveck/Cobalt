@@ -481,6 +481,23 @@
     "possibleToast_other": "Guardado, pero podría contradecir {{count}} memorias existentes:"
   },
   "settings": {
+    "storage": {
+      "title": "Espacio en disco",
+      "subtitle": "Lo que ocupa Cobalt en tu equipo y los modelos que ya no usas.",
+      "measuring": "Midiendo…",
+      "total": "Total de Cobalt",
+      "database": "Memorias (base de datos)",
+      "snapshots_one": "Puntos de restauración ({{count}})",
+      "snapshots_other": "Puntos de restauración ({{count}})",
+      "models": "Modelos",
+      "indexes": "Índices de búsqueda",
+      "other": "Otros",
+      "unusedTitle": "Modelos sin usar",
+      "noUnused": "No hay modelos sin usar.",
+      "unusedHint": "Cobalt no usa estos modelos ahora. Quitarlos libera espacio; si vuelves a elegir uno, se descarga de nuevo.",
+      "remove": "Quitar",
+      "removed": "Se quitó {{name}} y se liberaron {{size}}."
+    },
     "advanced": {
       "title": "Opciones avanzadas",
       "description": "Ahorro estimado, motor de búsqueda, texto en imágenes (OCR), hardware y desinstalar."

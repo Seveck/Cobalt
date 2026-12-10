@@ -43,6 +43,7 @@ import { AssistantSettingsSection } from "@/components/settings/AssistantSetting
 import { OcrSettingsSection } from "@/components/settings/OcrSettingsSection";
 import { SavingsSettingsSection } from "@/components/settings/SavingsSettingsSection";
 import { UninstallSection } from "@/components/settings/UninstallSection";
+import { StorageSettingsSection } from "@/components/settings/StorageSettingsSection";
 import { Select, Toggle, type SelectOption } from "@/components/ui";
 import { BackgroundStartRow } from "./BackgroundStartRow";
 import {
@@ -833,7 +834,10 @@ export function SettingsView() {
             </div>
           </section>
 
-          <UninstallSection index="09" />
+          {/* 09 — Disk space */}
+          <StorageSettingsSection index="09" />
+
+          <UninstallSection index="10" />
         </AdvancedSettings>
       </div>
     </div>
