@@ -7,7 +7,7 @@ use std::path::Path;
 use std::time::Instant;
 
 use cobalt_core::config::McpSettings;
-use cobalt_core::enums::{MemoryChangeKind, SourceType, TelemetryOperation};
+use cobalt_core::enums::{MemoryChangeKind, MemoryStatus, SourceType, TelemetryOperation};
 use cobalt_core::error::{CobaltError, Result};
 use cobalt_core::firewall::FirewallVerdict;
 use cobalt_core::ids::Id;
@@ -132,7 +132,7 @@ pub fn annotations(spec: &ToolSpec) -> Value {
 }
 
 fn project_prop() -> Value {
-    json!({ "type": "string", "description": "Project name or path; omit to auto-detect." })
+    json!({ "type": "string", "description": "Project name or path (default: auto)." })
 }
 
 /// JSON Schema of each tool input (MCP_SPEC §2).
@@ -142,12 +142,13 @@ pub fn input_schema(name: &str) -> Value {
             "type": "object",
             "properties": {
                 "query": { "type": "string", "minLength": 1, "description": "Identifiers, error text, topic or question." },
+                "ids": { "type": "array", "items": { "type": "string" }, "description": "Refetch these ids (max 10)." },
                 "project": project_prop(),
                 "include_archived": { "type": "boolean", "default": false },
                 "top_k": { "type": "integer", "minimum": 1, "maximum": 50, "description": "Max results (default 8)." },
                 "max_tokens": { "type": "integer", "minimum": 200, "maximum": 8000, "description": "Answer token budget (default 1200)." }
             },
-            "required": ["query"], "additionalProperties": false
+            "additionalProperties": false
         }),
         TOOL_SEARCH_REUSABLE_ASSETS => json!({
             "type": "object",
@@ -614,10 +615,29 @@ impl Daemon {
         let started = Instant::now();
         self.guard_read(ctx)?;
         let resolved = self.resolve_project(args.project.as_deref(), ctx).await?;
+        let budget = args
+            .max_tokens
+            .unwrap_or(self.config.get().search.response_token_budget)
+            .clamp(200, 8000) as usize;
+        let query = args.query.clone().filter(|q| !q.trim().is_empty());
+        match (&query, &args.ids) {
+            (Some(_), Some(_)) | (None, None) => {
+                return Err(CobaltError::InvalidInput(
+                    "search_memory takes exactly one of `query` or `ids`".into(),
+                ));
+            }
+            (None, Some(ids)) => {
+                return self
+                    .fetch_by_ids(ids, &args, &resolved, ctx, budget, started)
+                    .await;
+            }
+            (Some(_), None) => {}
+        }
+        let query = query.unwrap_or_default();
         let response = self
             .store()
             .search(SearchRequest {
-                query: args.query.clone(),
+                query: query.clone(),
                 scope: resolved.scope(),
                 branch_id: None,
                 top_k: args.top_k.map(|k| k.clamp(1, MAX_TOP_K)),
@@ -675,20 +695,9 @@ impl Daemon {
             r.related_to = related.get(&r.id).copied();
             r.outranked_by = outranked.get(&r.id).copied();
         }
-        let budget = args
-            .max_tokens
-            .unwrap_or(self.config.get().search.response_token_budget)
-            .clamp(200, 8000) as usize;
         let tokens = self.tokens.clone();
-        let results = crate::shaping::shape_results(results, &args.query, budget, &ctx.sent, |t| {
-            tokens.count(t)
-        });
-        // Telemetry: only what was actually handed over.
-        let kept: std::collections::HashSet<Id> = results.iter().map(|r| r.id).collect();
-        let items: Vec<ReturnedItem> = items
-            .into_iter()
-            .filter(|i| kept.contains(&i.memory_id))
-            .collect();
+        let results =
+            crate::shaping::shape_results(results, &query, budget, &ctx.sent, |t| tokens.count(t));
         let hint = (matches!(resolved, Resolved::Global) && args.project.is_none()).then(|| {
             "no project detected: only global memories were searched. Pass project=<project \
              name or absolute path> to search the user's project."
@@ -701,6 +710,13 @@ impl Daemon {
             savings: TokenSavings::default(),
             hint,
         };
+        self.fit_search_output(&mut output, budget, ctx);
+        // Telemetry: only what was actually handed over.
+        let kept: std::collections::HashSet<Id> = output.results.iter().map(|r| r.id).collect();
+        let items: Vec<ReturnedItem> = items
+            .into_iter()
+            .filter(|i| kept.contains(&i.memory_id))
+            .collect();
         // Clients may read the text or the structured JSON: count the larger one.
         let injected = self
             .count(&render::search_memory(&output))
@@ -714,13 +730,147 @@ impl Daemon {
             .record_ranked(
                 ctx,
                 TelemetryOperation::Read,
-                Some(args.query),
+                Some(query),
                 items,
                 injected,
                 0,
                 started,
                 resolved.project_id(),
                 &outranked,
+            )
+            .await?;
+        output.savings = savings_of(&log);
+        structured(render::search_memory(&output), &output)
+    }
+
+    /// Keeps the whole answer (text and structured JSON alike) within `budget`, then remembers
+    /// what was delivered for this session (contract v1.39.0).
+    fn fit_search_output(
+        &self,
+        output: &mut SearchMemoryOutput,
+        budget: usize,
+        ctx: &ClientContext,
+    ) {
+        // Room for the savings numbers filled in after the answer is measured.
+        const SAVINGS_RESERVE: usize = 16;
+        if output.results.iter().any(|r| r.already_sent) {
+            let note = "already_sent results have empty content: call search_memory with \
+                        ids=[...] if they are no longer in your context.";
+            output.hint = Some(match output.hint.take() {
+                Some(h) => format!("{h} {note}"),
+                None => note.to_owned(),
+            });
+        }
+        let tokens = self.tokens.clone();
+        let size = |o: &SearchMemoryOutput| {
+            tokens
+                .count(&render::search_memory(o))
+                .max(tokens.count(&serde_json::to_string(o).unwrap_or_default()))
+        };
+        let fits = crate::shaping::fit_budget(
+            output,
+            budget.saturating_sub(SAVINGS_RESERVE),
+            size,
+            |o| &mut o.results,
+            |t| tokens.count(t),
+            |t, n| tokens.truncate(t, n),
+        );
+        if !fits {
+            let note = "the project's core rules alone exceed max_tokens; raise max_tokens to \
+                        also get search results.";
+            output.hint = Some(match output.hint.take() {
+                Some(h) => format!("{h} {note}"),
+                None => note.to_owned(),
+            });
+        }
+        crate::shaping::mark_sent(&ctx.sent, &output.results);
+    }
+
+    /// `search_memory { ids }`: the given memories again, with the visibility of a search.
+    async fn fetch_by_ids(
+        &self,
+        ids: &[Id],
+        args: &SearchMemoryArgs,
+        resolved: &Resolved,
+        ctx: &ClientContext,
+        budget: usize,
+        started: Instant,
+    ) -> Result<ToolOutput> {
+        const MAX_IDS: usize = 10;
+        if ids.len() > MAX_IDS {
+            return Err(CobaltError::InvalidInput(format!(
+                "search_memory takes at most {MAX_IDS} ids"
+            )));
+        }
+        let store = self.store();
+        let branch = store.active_branch().await?.id;
+        let project = resolved.project_id();
+        let archived_ok = args.include_archived.unwrap_or(false);
+        let mut seen = std::collections::HashSet::new();
+        let mut found = Vec::new();
+        for id in ids {
+            if !seen.insert(*id) {
+                continue;
+            }
+            let Some(m) = store.get_memory(*id).await? else {
+                continue;
+            };
+            let visible = m.branch_id == branch
+                && !m.is_encrypted
+                && (m.project_id.is_none() || m.project_id == project)
+                && match m.status {
+                    MemoryStatus::Active => true,
+                    MemoryStatus::Archived => archived_ok,
+                    _ => false,
+                };
+            if visible {
+                found.push((m, None));
+            }
+        }
+        let names = self.project_names().await?;
+        let items: Vec<ReturnedItem> = found
+            .iter()
+            .map(|(m, _): &(Memory, Option<f64>)| ReturnedItem {
+                memory_id: m.id,
+                source_doc_id: m.source_doc_id,
+                similarity_score: 0.0,
+                chunk_tokens: m.chunk_tokens,
+                content_snapshot: Some(m.content.clone()),
+            })
+            .collect();
+        let results = self.compact(found, &names).await?;
+        let hint = (results.len() < seen.len()).then(|| {
+            "some ids were not found or are not visible from this project (archived, encrypted, \
+             another project or branch)."
+                .to_owned()
+        });
+        let mut output = SearchMemoryOutput {
+            project: resolved.to_output(),
+            core_rules: Vec::new(),
+            results,
+            savings: TokenSavings::default(),
+            hint,
+        };
+        self.fit_search_output(&mut output, budget, ctx);
+        let kept: std::collections::HashSet<Id> = output.results.iter().map(|r| r.id).collect();
+        let items: Vec<ReturnedItem> = items
+            .into_iter()
+            .filter(|i| kept.contains(&i.memory_id))
+            .collect();
+        let injected = self
+            .count(&render::search_memory(&output))
+            .max(self.count(&serde_json::to_string(&output).unwrap_or_default()));
+        let log = self
+            .record_ranked(
+                ctx,
+                TelemetryOperation::Read,
+                Some(format!("ids:{}", kept.len())),
+                items,
+                injected,
+                0,
+                started,
+                resolved.project_id(),
+                &HashMap::new(),
             )
             .await?;
         output.savings = savings_of(&log);

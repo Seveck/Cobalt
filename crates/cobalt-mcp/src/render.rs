@@ -99,7 +99,8 @@ pub fn search_memory(o: &SearchMemoryOutput) -> String {
                 .map_or_else(|| "text".to_owned(), |v| format!("{v:.2}")),
             m.category.as_str(),
             if m.already_sent {
-                "(already sent earlier in this session)".to_owned()
+                "(already sent earlier in this session; refetch with ids if you no longer have it)"
+                    .to_owned()
             } else {
                 one_line(&m.content)
             },

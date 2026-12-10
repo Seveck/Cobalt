@@ -418,6 +418,14 @@ async fn mcp_replay_baseline() {
     let budget_size = r.size(&res);
     report.sizes.push(budget_size);
     report.case("budget_200_respected_on_wire", budget_size <= 200);
+    report.case(
+        "budget_200_text_within",
+        r.tokens.count(&res["content"].to_string()) <= 200,
+    );
+    report.case(
+        "budget_200_structured_within",
+        r.tokens.count(&res["structuredContent"].to_string()) <= 200,
+    );
     report
         .notes
         .insert("budget_200_wire_tokens".into(), json!(budget_size));
@@ -452,6 +460,37 @@ async fn mcp_replay_baseline() {
         "repeat_can_refetch_evidence",
         repeat_hit.is_some_and(|h| h["content"].as_str().is_some_and(|c| c.contains("45000"))),
     );
+
+    // Fetch the deduplicated evidence again by ID, in the same session.
+    let refetch = session
+        .call(
+            "search_memory",
+            json!({ "ids": [identifier], "project": project }),
+        )
+        .await;
+    report.sizes.push(r.size(&refetch));
+    report.case(
+        "refetch_by_id",
+        hit(&refetch, &identifier)
+            .is_some_and(|h| h["content"].as_str().is_some_and(|c| c.contains("45000"))),
+    );
+    // IDs never reach across projects.
+    let other_dir = tempfile::tempdir().unwrap();
+    let foreign = save(
+        &mut writer,
+        &other_dir.path().to_string_lossy(),
+        "Private note of another project about COBALT_INGEST_TIMEOUT_MS.",
+        "decision",
+        json!({}),
+    )
+    .await;
+    let leak = session
+        .call(
+            "search_memory",
+            json!({ "ids": [foreign], "project": project }),
+        )
+        .await;
+    report.case("refetch_respects_project", hit(&leak, &foreign).is_none());
 
     let rules = Client::open(r.home.path())
         .await

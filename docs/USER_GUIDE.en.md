@@ -261,7 +261,7 @@ Where: Activity → Call log → Savings & Activity.
 2. Check Compression ratio, Ranking by AI client, Reads vs Reusable Assets, or Most valuable memories.
 3. For estimated time and money saved, go to Settings → Advanced options → Savings.
 
-Limits: Cobalt counts up to 2,000 tokens per file and counts each file once every 30 minutes per AI. Saving a memory counts as zero.
+Limits: Cobalt counts up to 2,000 tokens per file and counts each file once every 30 minutes per AI. Saving a memory counts as zero. Each answer to your AI fits within its token limit (1,200 by default). Cobalt does not repeat what it already sent in a session; if the AI lost it when summarizing its conversation, it asks for it again by ID.
 
 Keywords: token savings, usage, spending.
 

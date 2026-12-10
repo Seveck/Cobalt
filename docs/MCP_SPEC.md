@@ -70,6 +70,22 @@ Reading the report leaves handoffs and request counts intact.
 Output: `SearchMemoryOutput { project, core_rules[], results[], savings }`. Telemetry `operation = 'read'`.
 Since v1.24.0 each result may carry `location` (1-based inclusive lines or pages of `file_path`); the text output appends it to the path as `path:L12-40` or `path p.3-4`, so the AI opens only that part.
 
+Since v1.39.0:
+- Takes exactly one of `query` or `ids` (array of memory UUIDs, at most 10). `ids` returns those
+  memories again with their current content even if they were already sent in this session (e.g.
+  after the client compacted its context), with the visibility of a search: current project and
+  global, active branch, archived only with `include_archived`, never encrypted vault content.
+  Missing or invisible IDs are skipped and a `hint` says so.
+- `max_tokens` (200-8000, default `search.response_token_budget`) bounds the **whole answer**: both
+  the text rendering and the structured JSON stay within it. Results are dropped from the end,
+  then the first one is cut down and marked `excerpt`. Core rules are never dropped; if they alone
+  exceed the budget a `hint` says to raise `max_tokens`.
+- Only results whose content was delivered are marked as sent for the session. When an answer
+  contains `already_sent` results, the `hint` tells the AI to refetch them with `ids`.
+- `CompactMemory` omits default values (`false` flags, absent options) and `SearchMemoryOutput`
+  omits empty `core_rules` and a missing `hint`: a missing field means its default.
+- Regression gate: `crates/cobalt-mcp/tests/replay.rs` against `replay_baseline.json`.
+
 ### 2.2 `search_reusable_assets`
 
 **Docstring**
