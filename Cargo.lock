@@ -1345,6 +1345,7 @@ dependencies = [
  "tempfile",
  "tokio",
  "zip",
+ "zstd 0.13.6",
 ]
 
 [[package]]

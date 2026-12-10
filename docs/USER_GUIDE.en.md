@@ -707,7 +707,7 @@ Keywords: community, empty catalog, online themes.
 
 ## Settings
 
-The settings you change most are at the top: General, Appearance, Automatic capture and Assistant. At the bottom, Advanced options groups Savings, Hardware profile & engine, Text in images (OCR), Detected hardware and Uninstall Cobalt; click to unfold them. Cobalt remembers whether you left them open.
+The settings you change most are at the top: General, Appearance, Automatic capture and Assistant. At the bottom, Advanced options groups Savings, Hardware profile & engine, Text in images (OCR), Detected hardware, Disk space and Uninstall Cobalt; click to unfold them. Cobalt remembers whether you left them open.
 
 ### Decide whether AIs can open Cobalt in the background
 
@@ -837,6 +837,21 @@ Limits: The model needs to support tools to search. Changing the address or prot
 Keywords: set up chat, connect Ollama, OpenRouter.
 
 [Take me there](cobalt://open/settings/assistant)
+
+### See and free disk space
+
+Shows how much space Cobalt uses on your computer and lets you remove models you no longer use.
+
+Where: Settings → Advanced options → Disk space.
+
+1. Check the total and what each part uses: memories, restore points, models, search indexes and other.
+2. Under Unused models, click Remove next to a model you don't need. Its old search index is deleted too.
+
+Limits: The active model is not listed. If you pick a removed model again, it downloads again. Restore points are stored compressed and Cobalt deletes only old ones.
+
+Keywords: space, storage, takes too much space, free space, delete model, size.
+
+[Take me there](cobalt://open/settings)
 
 ### Uninstall Cobalt
 

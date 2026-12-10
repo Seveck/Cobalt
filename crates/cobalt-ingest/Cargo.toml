@@ -33,6 +33,7 @@ zip = { version = "9", default-features = false, features = ["deflate-flate2", "
 
 [dev-dependencies]
 cobalt-core = { workspace = true, features = ["engines"] }
+zstd = { version = "0.13", default-features = false }
 
 [lints]
 workspace = true

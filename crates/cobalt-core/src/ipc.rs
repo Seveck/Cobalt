@@ -127,6 +127,7 @@ pub mod commands {
     pub const IMPORT_BACKUP: &str = "import_backup";
     pub const SWAP_ENGINE: &str = "swap_engine";
     pub const REMOVE_ENGINE_ARTIFACTS: &str = "remove_engine_artifacts";
+    pub const GET_STORAGE_USAGE: &str = "get_storage_usage";
     pub const BUILD_WEB_CONTEXT: &str = "build_web_context";
     pub const SUBMIT_QUICK_NOTE: &str = "submit_quick_note";
     // v1.32.0
@@ -326,6 +327,34 @@ pub struct DoctorFixArgs {
 pub struct RemoveEngineArtifactsArgs {
     pub engine: Option<crate::enums::EngineKind>,
     pub model_id: Option<String>,
+}
+
+/// Disk used by Cobalt's data folder (`~/.cobalt`), by part (v1.38.0).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StorageUsage {
+    pub total_bytes: u64,
+    /// `cobalt.db` plus its WAL and shared-memory files.
+    pub database_bytes: u64,
+    /// Restore points (compressed database copies).
+    pub snapshots_bytes: u64,
+    pub snapshot_count: u32,
+    /// Embedding and OCR model files.
+    pub models_bytes: u64,
+    /// Vector indexes.
+    pub indexes_bytes: u64,
+    /// Everything else (themes, engines, backups…).
+    pub other_bytes: u64,
+    /// Installed embedding models other than the active one, removable with
+    /// `remove_engine_artifacts { model_id }` (which also removes their old index).
+    pub unused_models: Vec<UnusedModel>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UnusedModel {
+    pub model_id: String,
+    pub display_name: String,
+    /// Model files plus the model's vector index.
+    pub bytes: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

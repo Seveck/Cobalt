@@ -1,4 +1,6 @@
-# Cobalt — Frozen Contracts (v1.37.0)
+# Cobalt — Frozen Contracts (v1.38.0)
+
+> v1.38.0 (additive): restore points are stored compressed (`<id>.db.zst`, zstd level 3); points saved earlier as `<id>.db` are compressed once at startup and `Snapshot.file_path` is updated. New command `get_storage_usage` → `StorageUsage` (bytes used by `~/.cobalt` per part plus `unused_models`: installed embedding models other than the active one). `remove_engine_artifacts { model_id }` now also deletes that model's vector index folder.
 
 > v1.37.0 (default change): `AppSettings.language` defaults to `en` and the first run no longer follows the operating system language; the welcome screen has the language picker at the top. Existing settings keep their stored value.
 
@@ -498,7 +500,7 @@ a typed mock adapter clearly labelled as such, removed in Phase 3).
 | 0 | `app_info` |
 | 1 | `get_hardware_profile`, `get_settings`, `update_settings`, `list_embedding_models`, `install_engine`, `cancel_download`, `get_engine_status`, `vault_status`, `vault_setup`, `vault_unlock`, `vault_lock` |
 | 2 | `get_graph`, `get_memory`, `get_memory_history`, `save_memory`, `update_memory`, `patch_memory`, `delete_memory`, `set_memory_encrypted`, `reveal_memory`, `search_memories`, `list_branches`, `create_branch`, `switch_branch`, `merge_branch`, `discard_branch`, `list_snapshots`, `create_snapshot`, `restore_snapshot`, `delete_snapshot`, `find_duplicates`, `merge_duplicates`, `archive_memories`, `restore_memories`, `get_read_only`, `set_read_only`, `get_daemon_status`, `replay_activity`, `get_source_document`, `verify_source_document` |
-| 3 | `get_archive_impact`, `get_deletion_impact`, `list_projects`, `create_project`, `update_project`, `list_library`, `relink_source_document`, `set_watched`, `promote_file_to_reusable`, `get_telemetry_summary`, `query_telemetry`, `list_connectors`, `toggle_connector`, `run_doctor`, `doctor_fix`, `get_context_cost`, `get_mcp_tool_docs`, `search_theme_registry`, `install_theme`, `install_theme_file`, `uninstall_theme`, `list_installed_themes`, `get_theme_manifest`, `ingest_paths`, `cancel_ingest`, `import_past_life`, `export_capsule`, `import_capsule`, `export_backup`, `import_backup`, `swap_engine`, `remove_engine_artifacts`, `build_web_context`, `submit_quick_note`, `plan_uninstall`, `run_uninstall`, `quit_app` |
+| 3 | `get_archive_impact`, `get_deletion_impact`, `list_projects`, `create_project`, `update_project`, `list_library`, `relink_source_document`, `set_watched`, `promote_file_to_reusable`, `get_telemetry_summary`, `query_telemetry`, `list_connectors`, `toggle_connector`, `run_doctor`, `doctor_fix`, `get_context_cost`, `get_mcp_tool_docs`, `search_theme_registry`, `install_theme`, `install_theme_file`, `uninstall_theme`, `list_installed_themes`, `get_theme_manifest`, `ingest_paths`, `cancel_ingest`, `import_past_life`, `export_capsule`, `import_capsule`, `export_backup`, `import_backup`, `swap_engine`, `remove_engine_artifacts`, `get_storage_usage`, `build_web_context`, `submit_quick_note`, `plan_uninstall`, `run_uninstall`, `quit_app` |
 | 3.5 | Provider settings, conversation lifecycle, turn streaming and action approval in [ASSISTANT_SPEC § IPC](ASSISTANT_SPEC.md#ipc) |
 
 ### Graph deltas

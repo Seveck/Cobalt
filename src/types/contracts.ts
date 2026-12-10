@@ -12,7 +12,7 @@
  *  - i64/u64 counters are JS numbers (safe below 2^53).
  */
 
-export const CONTRACT_VERSION = "1.37.0";
+export const CONTRACT_VERSION = "1.38.0";
 export const SCHEMA_VERSION = 8;
 
 export type Uuid = string;
@@ -1896,6 +1896,29 @@ export interface SetProjectWatchedArgs { project_id: Uuid; watched: boolean }
 export interface DoctorFixArgs { check_id: string }
 export interface RemoveEngineArtifactsArgs { engine: EngineKind | null; model_id: string | null }
 export interface QuickNoteArgs { content: string; project_id: Uuid | null }
+/** Disk used by `~/.cobalt`, by part (v1.38.0). */
+export interface StorageUsage {
+  total_bytes: number;
+  /** `cobalt.db` plus its WAL and shared-memory files. */
+  database_bytes: number;
+  /** Restore points (compressed database copies). */
+  snapshots_bytes: number;
+  snapshot_count: number;
+  /** Embedding and OCR model files. */
+  models_bytes: number;
+  /** Vector indexes. */
+  indexes_bytes: number;
+  /** Everything else (themes, engines, backups…). */
+  other_bytes: number;
+  /** Installed embedding models other than the active one; remove with `remove_engine_artifacts`. */
+  unused_models: UnusedModel[];
+}
+export interface UnusedModel {
+  model_id: string;
+  display_name: string;
+  /** Model files plus the model's vector index. */
+  bytes: number;
+}
 export interface McpToolDoc {
   name: string;
   default_description: string;
@@ -2039,7 +2062,9 @@ export interface IpcCommandMap {
   export_backup: { args: BackupExportRequest; result: BackupManifest };
   import_backup: { args: BackupImportRequest; result: ImportReport };
   swap_engine: { args: EngineSwapRequest; result: EngineSwapReport };
+  /** Deletes an unused model (and its old vector index) and/or the Qdrant binaries; returns bytes freed. */
   remove_engine_artifacts: { args: RemoveEngineArtifactsArgs; result: number };
+  get_storage_usage: { args: void; result: StorageUsage };
   build_web_context: { args: WebContextRequest; result: WebContext };
   submit_quick_note: { args: QuickNoteArgs; result: SaveOutcome };
 

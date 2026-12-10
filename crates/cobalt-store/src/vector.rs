@@ -322,6 +322,21 @@ impl SqliteVec {
 }
 
 /// USearch index backed by atomic on-disk snapshots, memory mapped for queries.
+/// Folder (inside `~/.cobalt/index`) holding the USearch index built with `model`.
+pub fn usearch_dir_name(model: &str) -> String {
+    let key = model
+        .bytes()
+        .map(|byte| {
+            if byte.is_ascii_lowercase() || byte.is_ascii_digit() || matches!(byte, b'-' | b'_') {
+                char::from(byte).to_string()
+            } else {
+                format!("%{byte:02x}")
+            }
+        })
+        .collect::<String>();
+    format!("usearch-{key}")
+}
+
 /// Canonical memory rows supply UUIDs and filter metadata.
 #[derive(Clone)]
 pub struct Usearch {
@@ -372,21 +387,10 @@ impl Usearch {
         if model.is_empty() {
             return Err(CobaltError::InvalidInput("index model id is empty".into()));
         }
-        let key = model
-            .bytes()
-            .map(|byte| {
-                if byte.is_ascii_lowercase() || byte.is_ascii_digit() || matches!(byte, b'-' | b'_')
-                {
-                    char::from(byte).to_string()
-                } else {
-                    format!("%{byte:02x}")
-                }
-            })
-            .collect::<String>();
         Ok(Self {
             db: store.db.clone(),
             file: directory
-                .join(format!("usearch-{key}"))
+                .join(usearch_dir_name(model))
                 .join("index.usearch"),
             dimensions,
             working: None,

@@ -13,7 +13,8 @@ use cobalt_core::enums::{EngineKind, MemoryCategory};
 use cobalt_core::events::EVENT_ENGINE_SWAP_PROGRESS;
 use cobalt_core::ipc::{
     DoctorFixArgs, ListProjectsArgs, McpToolDoc, PathArgs, QuickNoteArgs, RelinkArgs,
-    RemoveEngineArtifactsArgs, SetWatchedArgs, ThemeIdArgs, ThemeSearchArgs, UpdateProjectArgs,
+    RemoveEngineArtifactsArgs, SetWatchedArgs, StorageUsage, ThemeIdArgs, ThemeSearchArgs,
+    UnusedModel, UpdateProjectArgs,
 };
 use cobalt_core::model::{
     InstalledTheme, NewMemory, NewProject, Project, ProjectStats, SaveOutcome, SourceDocument,
@@ -521,10 +522,103 @@ pub async fn remove_engine_artifacts(
             "cannot remove the active vector engine".into(),
         ));
     }
-    state
+    let mut freed = state
         .engines
         .remove(args.engine, args.model_id.as_deref())
-        .await
+        .await?;
+    // The model's vector index is useless without the model (a new one is built on switch).
+    if let Some(model_id) = &args.model_id {
+        let index = state
+            .engines
+            .home()
+            .join(cobalt_core::paths::VECTOR_INDEX_DIR)
+            .join(cobalt_store::usearch_dir_name(model_id));
+        freed += dir_size(&index);
+        if index.exists() {
+            tokio::fs::remove_dir_all(&index).await?;
+        }
+    }
+    Ok(freed)
+}
+
+/// Bytes under `path` (files only; symlinks are not followed).
+fn dir_size(path: &std::path::Path) -> u64 {
+    let Ok(meta) = std::fs::symlink_metadata(path) else {
+        return 0;
+    };
+    if meta.is_file() {
+        return meta.len();
+    }
+    if !meta.is_dir() {
+        return 0;
+    }
+    std::fs::read_dir(path)
+        .map(|entries| entries.flatten().map(|entry| dir_size(&entry.path())).sum())
+        .unwrap_or(0)
+}
+
+/// "Espacio en disco": what `~/.cobalt` holds, by part, plus installed models not in use.
+#[tauri::command]
+pub async fn get_storage_usage(state: State<'_, AppState>) -> CmdResult<StorageUsage> {
+    use cobalt_core::enums::EmbeddingProvider;
+    use cobalt_core::paths::{DATABASE_FILE, SNAPSHOTS_DIR, VECTOR_INDEX_DIR};
+    let home = state.engines.home().to_path_buf();
+    let active = state.config.get().embedding_model_id;
+    let snapshot_count =
+        u32::try_from(state.store().list_snapshots().await?.len()).unwrap_or(u32::MAX);
+    let models: Vec<(String, String, std::path::PathBuf)> = state
+        .engines
+        .catalog()
+        .models()
+        .iter()
+        .filter(|m| m.spec.id != active && m.spec.provider == EmbeddingProvider::Fastembed)
+        .map(|m| {
+            (
+                m.spec.id.clone(),
+                m.spec.display_name.clone(),
+                state.engines.model_dir(&m.spec.id),
+            )
+        })
+        .collect();
+    let usage = tauri::async_runtime::spawn_blocking(move || {
+        let database_bytes = ["", "-wal", "-shm"]
+            .iter()
+            .map(|suffix| dir_size(&home.join(format!("{DATABASE_FILE}{suffix}"))))
+            .sum();
+        let snapshots_bytes = dir_size(&home.join(SNAPSHOTS_DIR));
+        let models_bytes = dir_size(&home.join(cobalt_core::paths::MODELS_DIR));
+        let indexes_bytes = dir_size(&home.join(VECTOR_INDEX_DIR));
+        let total_bytes = dir_size(&home);
+        let unused_models = models
+            .into_iter()
+            .filter(|(_, _, dir)| dir.exists())
+            .map(|(model_id, display_name, dir)| {
+                let index = home
+                    .join(VECTOR_INDEX_DIR)
+                    .join(cobalt_store::usearch_dir_name(&model_id));
+                UnusedModel {
+                    bytes: dir_size(&dir) + dir_size(&index),
+                    model_id,
+                    display_name,
+                }
+            })
+            .filter(|m| m.bytes > 0)
+            .collect();
+        StorageUsage {
+            total_bytes,
+            database_bytes,
+            snapshots_bytes,
+            snapshot_count,
+            models_bytes,
+            indexes_bytes,
+            other_bytes: total_bytes
+                .saturating_sub(database_bytes + snapshots_bytes + models_bytes + indexes_bytes),
+            unused_models,
+        }
+    })
+    .await
+    .map_err(|err| CobaltError::Internal(err.to_string()))?;
+    Ok(usage)
 }
 
 // ------------------------------------------------------------------ bridges
