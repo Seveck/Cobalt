@@ -2,7 +2,7 @@
 
 Cobalt guarda notas, decisiones y fragmentos de archivos en tu equipo. Cada elemento guardado es una memoria y aparece como un punto en el Mapa.
 
-En el primer inicio Cobalt aparece en inglés: cambia el idioma con el selector de arriba a la derecha. Después revisa el tamaño de descarga y elige Aceptar e Instalar o Personalizar. Tu nombre es opcional. Puedes empezar con una nota rápida, un archivo o una IA conectada.
+En el primer inicio Cobalt aparece en inglés: cambia el idioma con el selector de arriba a la derecha. Después revisa el tamaño de descarga y elige Aceptar e Instalar o Personalizar. Tu nombre es opcional. Al terminar se abre la guía Empieza con Cobalt: conecta tus IAs, compruébalo con un mensaje de prueba y guarda tu primera nota o carpeta.
 
 ## Mapa
 
@@ -1072,6 +1072,20 @@ Palabras clave: cámara movida, recentrar, reiniciar vista, perdí el gráfico.
 [Llévame ahí](cobalt://open/brain)
 
 ## Ayuda
+
+### Empezar con la guía de inicio
+
+La guía de inicio te lleva en tres pasos desde la instalación hasta que tus IAs usan tu memoria.
+
+Dónde: se abre sola la primera vez. Después: Ayuda (botón ?) → Guía de inicio.
+
+1. Conecta tus IAs: activa el interruptor de cada IA instalada. Cobalt la conecta y le da instrucciones para buscar en tu memoria y preguntarte antes de guardar. Cierra y vuelve a abrir esa IA.
+2. Compruébalo: copia el mensaje de prueba y pégalo en tu IA. Cuando la IA usa tu memoria, la guía muestra ¡Funciona!.
+3. Llena tu memoria: escribe tu primera nota o pulsa Añadir una carpeta.
+
+Límites: Puedes saltar cualquier paso o la guía entera; no vuelve a abrirse sola. Si tu IA no aparece, usa ¿Otra IA? Configurarla a mano.
+
+Palabras clave: empezar, primeros pasos, cómo se usa, no sé qué hacer, configurar, conectar mi IA, tutorial.
 
 ### Leer la ayuda
 

@@ -36,6 +36,7 @@ import { Sidebar } from "@/components/shell/Sidebar";
 import { TopShellBar } from "@/components/shell/TopShellBar";
 import { WelcomeGreeting } from "@/components/shell/WelcomeGreeting";
 import { UpdateNotice } from "@/components/shell/UpdateNotice";
+import { GettingStartedHost } from "@/components/shell/GettingStartedGuide";
 import { ThemeToastHost } from "@/components/store/ThemeToastHost";
 import { BUILTIN_THEME_ID, type ConflictHint, type MemoryChanged, type Uuid } from "@/types/contracts";
 
@@ -570,6 +571,7 @@ function DesktopApp() {
         </div>
         <ThemeToastHost />
         <DropIngestHost />
+        <GettingStartedHost />
       </div>
     </div>
   );

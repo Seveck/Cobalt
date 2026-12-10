@@ -66,6 +66,8 @@ export interface UiState {
   appInfo: AppInfo | null;
   showOnboardingOverride: boolean;
   welcomeDismissed: boolean;
+  /** "Empieza con Cobalt": the getting-started guide (connect AIs → test → first memory). */
+  gettingStartedOpen: boolean;
   fullscreenCoverCount: number;
   setActiveNav: (nav: NavSection) => void;
   setToolsTab: (tab: ToolsTab) => void;
@@ -85,6 +87,7 @@ export interface UiState {
   toggleLayoutsPanel: () => void;
   setShowOnboardingOverride: (open: boolean) => void;
   dismissWelcome: () => void;
+  setGettingStartedOpen: (open: boolean) => void;
   acquireFullscreenCover: () => () => void;
   loadAppInfo: () => Promise<void>;
 }
@@ -110,6 +113,7 @@ export const useUiStore = create<UiState>((set) => ({
   appInfo: null,
   showOnboardingOverride: false,
   welcomeDismissed: false,
+  gettingStartedOpen: false,
   fullscreenCoverCount: 0,
   setActiveNav: (activeNav) => set({ activeNav }),
   setToolsTab: (toolsTab) => set({ toolsTab }),
@@ -150,6 +154,7 @@ export const useUiStore = create<UiState>((set) => ({
     }),
   setShowOnboardingOverride: (showOnboardingOverride) => set({ showOnboardingOverride }),
   dismissWelcome: () => set({ welcomeDismissed: true }),
+  setGettingStartedOpen: (gettingStartedOpen) => set({ gettingStartedOpen }),
   acquireFullscreenCover: () => {
     let released = false;
     set((state) => ({ fullscreenCoverCount: state.fullscreenCoverCount + 1 }));

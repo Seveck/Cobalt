@@ -5,12 +5,12 @@
  */
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LifeBuoy, MessageSquare, Search } from "lucide-react";
+import { LifeBuoy, MessageSquare, Search, Sparkles } from "lucide-react";
 import guideEs from "../../../docs/USER_GUIDE.md?raw";
 import guideEn from "../../../docs/USER_GUIDE.en.md?raw";
 import { AssistantMarkdown } from "@/components/assistant/AssistantMarkdown";
 import { AboutCobalt } from "@/components/help/AboutCobalt";
-import { useAssistantStore } from "@/stores";
+import { useAssistantStore, useUiStore } from "@/stores";
 
 interface GuideSection {
   id: string;
@@ -142,6 +142,14 @@ export function HelpView() {
               >
                 <MessageSquare size={12} aria-hidden />
                 {t("help.askChat")}
+              </button>
+              <button
+                type="button"
+                onClick={() => useUiStore.getState().setGettingStartedOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-[2px] border border-rule-strong bg-surface-2 px-3 py-1.5 font-mono text-[11px] font-semibold text-bone transition-colors hover:bg-surface-3 focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none"
+              >
+                <Sparkles size={12} aria-hidden />
+                {t("gettingStarted.open")}
               </button>
             </div>
           </header>
