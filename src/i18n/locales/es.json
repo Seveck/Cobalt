@@ -1547,10 +1547,11 @@
     "skipReasons": {
       "ignored": "reglas de exclusión",
       "binary": "archivos binarios",
-      "too_large": "mayores de 2 MB",
+      "too_large": "demasiado grandes",
+      "generated": "texto generado (minificado o repetido)",
       "unsupported": "formato no compatible",
       "other": "omitidos",
-      "default": "excluidos, binarios o > 2 MB"
+      "default": "excluidos, binarios o demasiado grandes"
     },
     "actions": {
       "pause": "Pausar",
@@ -1577,7 +1578,9 @@
       "errors": "Errores",
       "memoriesUpdated": "Memorias actualizadas",
       "skippedSectionTitle": "Archivos omitidos ({{count}})",
-      "skippedRulesHint": "Los archivos excluidos por reglas (.memoryignore), los archivos binarios y los archivos de texto mayores de 2 MB se omiten automáticamente para mantener limpia tu memoria.",
+      "importAnyway": "Importar igualmente",
+      "importingAnyway": "Importando",
+      "skippedRulesHint": "Para mantener limpia tu memoria se omiten los archivos excluidos por reglas (.memoryignore), los binarios, los datos y registros de más de 2 MB, los textos de más de 4 MB y el texto generado (minificado o repetido). Si necesitas uno, pulsa Importar igualmente.",
       "errorsSectionTitle": "Errores ({{count}})",
       "cancelledWithoutReport": "La importación se detuvo tras {{processed}} de {{total}} elementos. Las memorias que ya se guardaron se conservan.",
       "noDetailedReport": "Se procesaron {{processed}} de {{total}} elementos."

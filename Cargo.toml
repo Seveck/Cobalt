@@ -59,6 +59,31 @@ opt-level = 3
 [profile.dev.package.cobalt-embeddings]
 opt-level = 3
 
+# Token counting (tiktoken and its regex engines) chunks every imported file; unoptimized it is
+# ~20x slower, which made multi-MB imports crawl in the dev app and in tests.
+[profile.dev.package.tiktoken-rs]
+opt-level = 3
+
+[profile.dev.package.fancy-regex]
+opt-level = 3
+
+[profile.dev.package.regex-automata]
+opt-level = 3
+
+[profile.dev.package.regex-syntax]
+opt-level = 3
+
+[profile.dev.package.bstr]
+opt-level = 3
+
+# SQLite and sqlite-vec are C: their build scripts follow these opt-levels. Unoptimized, every
+# saved chunk's nearest-neighbour lookup (Map edges) is several times slower.
+[profile.dev.package.libsqlite3-sys]
+opt-level = 3
+
+[profile.dev.package.sqlite-vec]
+opt-level = 3
+
 [profile.release]
 lto = "thin"
 codegen-units = 1
