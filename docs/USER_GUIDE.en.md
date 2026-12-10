@@ -828,7 +828,7 @@ Where: Settings → Assistant.
 
 1. Click Add provider and choose Ollama (local), Claude (Anthropic), OpenAI, Gemini (Google), OpenAI-compatible, or Custom.
 2. Fill in Name, Server address (base URL), and API Key as needed.
-3. Choose a Model from the dropdown: before you save the key it shows suggested models. Use Save key & load models to see every model on your account, or Type another model… if yours is not listed.
+3. Choose a Model from the dropdown: before you save the key it shows suggested models. The list only includes models that can use your memory (tools); for Ollama it hides installed models that can't. Use Save key & load models to see every model on your account, or Type another model… if yours is not listed.
 4. Click Save provider, Test connection, and Use this as needed.
 5. On the provider card, you can use Edit, API Key, or Delete.
 

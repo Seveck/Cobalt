@@ -48,7 +48,7 @@ export const PROVIDER_KIND_META: Record<AssistantProviderKind, ProviderPresetMet
     defaultBaseUrl: "https://api.openai.com/v1",
     baseUrlRequired: false,
     defaultName: "OpenAI",
-    modelPlaceholder: "gpt-4o-mini",
+    modelPlaceholder: "gpt-6.2-sol",
     baseUrlPlaceholder: "https://api.openai.com/v1",
     typicallyNeedsKey: true,
   },
@@ -66,7 +66,7 @@ export const PROVIDER_KIND_META: Record<AssistantProviderKind, ProviderPresetMet
     defaultBaseUrl: null,
     baseUrlRequired: true,
     defaultName: "OpenAI-compatible",
-    modelPlaceholder: "openai/gpt-4o-mini",
+    modelPlaceholder: "openai/gpt-6.2-sol",
     baseUrlPlaceholder: "https://openrouter.ai/api/v1",
     typicallyNeedsKey: true,
   },
@@ -83,15 +83,26 @@ export const PROVIDER_KINDS: readonly AssistantProviderKind[] = [
 export const GEMINI_RECOMMENDED_MODEL = "gemini-3.5-flash-lite";
 
 /**
- * Common chat models per provider, offered in the model dropdown before the provider's own
- * list can be loaded (no key saved yet). The live list replaces them as soon as it loads,
- * and any other model can still be typed by hand.
+ * Chat models per provider, offered in the model dropdown before the provider's own list
+ * can be loaded (no key saved yet). The live list replaces them as soon as it loads, and
+ * any other model can still be typed by hand.
+ *
+ * Every entry must be current AND able to call tools through the endpoint Cobalt uses,
+ * because the assistant always sends tools. Checked 2026-12-10 against the official
+ * model pages / registries (e.g. Ollama's gemma3 has no tools; OpenAI's gpt-6-luna and
+ * gpt-6.1-terra only call tools on the Responses API; gpt-5* retire 2026-12-11).
  */
 export const SUGGESTED_MODELS: Record<AssistantProviderKind, readonly string[]> = {
-  ollama: ["qwen2.5:7b", "llama3.1:8b", "gemma3:4b", "mistral:7b"],
+  ollama: ["qwen2.5:7b", "qwen3:4b", "llama3.1:8b", "llama3.2:3b", "mistral:7b"],
   anthropic: ["claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5-5", "claude-fable-5-2"],
-  open_ai: ["gpt-5-mini", "gpt-5", "gpt-4o-mini"],
-  gemini: [GEMINI_RECOMMENDED_MODEL, "gemini-3.5-flash", "gemini-3.1-pro-preview"],
+  open_ai: ["gpt-6.2-sol", "gpt-6.2-astra"],
+  gemini: [
+    GEMINI_RECOMMENDED_MODEL,
+    "gemini-3.6-flash",
+    "gemini-3.8-flash",
+    "gemini-4-carbon",
+    "gemini-3.1-pro-preview",
+  ],
   open_ai_compatible: [],
 };
 
