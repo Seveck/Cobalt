@@ -2359,5 +2359,51 @@
     "crashTitle": "Algo falló en Cobalt",
     "crashBody": "La ventana tuvo un error y no puede mostrarse. Tus memorias están a salvo. Recarga para seguir; si vuelve a pasar, copia el error o repórtalo.",
     "reload": "Recargar"
+  },
+  "gettingStarted": {
+    "open": "Guía de inicio",
+    "title": "Empieza con Cobalt",
+    "subtitle": "Tres pasos para que tus IAs usen tu memoria. Puedes saltarte cualquiera y volver aquí desde Ayuda.",
+    "stepsLabel": "Pasos de la guía",
+    "skip": "Saltar la guía",
+    "next": "Siguiente",
+    "finish": "Terminar",
+    "steps": {
+      "connect": "Conecta tus IAs",
+      "test": "Compruébalo",
+      "fill": "Llena tu memoria"
+    },
+    "connect": {
+      "intro": "Activa las IAs que usas. Cobalt les da acceso a tu memoria e instrucciones para usarla bien.",
+      "what": "Con las instrucciones, cada IA busca en tu memoria antes de pedirte contexto y te pregunta antes de guardar algo nuevo.",
+      "searching": "Buscando IAs en este equipo…",
+      "noneFound": "No encontré IAs compatibles instaladas en este equipo. Pulsa «Ver todas» o configura otra IA a mano.",
+      "notInstalled": "No instalada en este equipo",
+      "notConnected": "Sin conectar",
+      "connected": "Conectada",
+      "connectedWithRules": "Conectada, con instrucciones",
+      "showAll": "Ver todas",
+      "showDetected": "Ver solo las instaladas",
+      "otherAi": "¿Otra IA? Configurarla a mano",
+      "restart": "Después de conectar una IA, ciérrala y vuelve a abrirla para que cargue Cobalt."
+    },
+    "test": {
+      "intro": "Abre la IA que conectaste y pégale este mensaje:",
+      "prompt": "Usa Cobalt: llama a list_project_rules y busca en mi memoria con search_memory «primeros pasos». Dime si la conexión funciona.",
+      "copy": "Copiar",
+      "waiting": "Esperando a que una IA use tu memoria…",
+      "works": "¡Funciona! {{client}} acaba de usar tu memoria.",
+      "after": "Si no llega nada, revisa que reiniciaste la IA. En Conectores, MCP Doctor diagnostica y repara la conexión."
+    },
+    "fill": {
+      "intro": "Dale a tu memoria algo con lo que ayudarte:",
+      "noteLabel": "Escribe tu primera nota",
+      "notePlaceholder": "Ej.: Estudio ingeniería de sistemas; prefiero respuestas cortas y en español.",
+      "saveNote": "Guardar nota",
+      "noteSaved": "Guardada. Tus IAs ya pueden encontrarla.",
+      "folderLabel": "O añade una carpeta",
+      "folderHint": "Apuntes, documentos o un proyecto: Cobalt lee lo que hay dentro y lo mantiene al día. También puedes arrastrar archivos o carpetas a la ventana.",
+      "addFolder": "Añadir una carpeta"
+    }
   }
 }

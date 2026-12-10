@@ -2,7 +2,7 @@
 
 Cobalt saves notes, decisions, and parts of files on your device. Each saved item is a memory and appears as a dot in the Map.
 
-When you first open Cobalt it is in English: change the language with the picker at the top right. Then check the download size and choose Accept & Install or Customize. You can leave your display name blank. Get started with a quick note, a file, or a connected AI assistant.
+When you first open Cobalt it is in English: change the language with the picker at the top right. Then check the download size and choose Accept & Install or Customize. You can leave your display name blank. When setup finishes, the Get started with Cobalt guide opens: connect your AIs, check it with a test message, and save your first note or folder.
 
 ## Map
 
@@ -1072,6 +1072,20 @@ Keywords: camera moved, recenter, reset view, lost the graph.
 [Take me there](cobalt://open/brain)
 
 ## Help
+
+### Start with the getting-started guide
+
+The getting-started guide takes you in three steps from installing to your AIs using your memory.
+
+Where: it opens on its own the first time. Later: Help (? button) → Getting started.
+
+1. Connect your AIs: turn on the switch of each installed AI. Cobalt connects it and gives it instructions to search your memory and ask you before saving. Close and reopen that AI.
+2. Check it works: copy the test message and paste it into your AI. When the AI uses your memory, the guide shows It works!.
+3. Fill your memory: write your first note or click Add a folder.
+
+Limits: You can skip any step or the whole guide; it doesn't open on its own again. If your AI isn't listed, use Another AI? Set it up by hand.
+
+Keywords: get started, first steps, how to use, don't know what to do, set up, connect my AI, tutorial.
 
 ### Read the guide
 

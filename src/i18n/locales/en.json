@@ -2359,5 +2359,51 @@
     "crashTitle": "Something went wrong in Cobalt",
     "crashBody": "The window hit an error and can't be shown. Your memories are safe. Reload to continue; if it happens again, copy the error or report it.",
     "reload": "Reload"
+  },
+  "gettingStarted": {
+    "open": "Getting started",
+    "title": "Get started with Cobalt",
+    "subtitle": "Three steps so your AIs use your memory. Skip any of them and come back from Help.",
+    "stepsLabel": "Guide steps",
+    "skip": "Skip the guide",
+    "next": "Next",
+    "finish": "Finish",
+    "steps": {
+      "connect": "Connect your AIs",
+      "test": "Check it works",
+      "fill": "Fill your memory"
+    },
+    "connect": {
+      "intro": "Turn on the AIs you use. Cobalt gives them access to your memory and instructions to use it well.",
+      "what": "With the instructions, each AI searches your memory before asking you for context and asks you before saving anything new.",
+      "searching": "Looking for AIs on this computer…",
+      "noneFound": "No supported AIs are installed on this computer. Click Show all or set up another AI by hand.",
+      "notInstalled": "Not installed on this computer",
+      "notConnected": "Not connected",
+      "connected": "Connected",
+      "connectedWithRules": "Connected, with instructions",
+      "showAll": "Show all",
+      "showDetected": "Show installed only",
+      "otherAi": "Another AI? Set it up by hand",
+      "restart": "After connecting an AI, close and reopen it so it loads Cobalt."
+    },
+    "test": {
+      "intro": "Open the AI you connected and paste this message:",
+      "prompt": "Use Cobalt: call list_project_rules and search my memory with search_memory \"getting started\". Tell me whether the connection works.",
+      "copy": "Copy",
+      "waiting": "Waiting for an AI to use your memory…",
+      "works": "It works! {{client}} just used your memory.",
+      "after": "If nothing arrives, make sure you restarted the AI. In Connectors, MCP Doctor diagnoses and repairs the connection."
+    },
+    "fill": {
+      "intro": "Give your memory something to help you with:",
+      "noteLabel": "Write your first note",
+      "notePlaceholder": "E.g. I study software engineering; I prefer short answers.",
+      "saveNote": "Save note",
+      "noteSaved": "Saved. Your AIs can find it now.",
+      "folderLabel": "Or add a folder",
+      "folderHint": "Notes, documents or a project: Cobalt reads what is inside and keeps it up to date. You can also drag files or folders into the window.",
+      "addFolder": "Add a folder"
+    }
   }
 }
