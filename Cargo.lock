@@ -1397,6 +1397,7 @@ dependencies = [
  "tokio",
  "unicode_categories",
  "usearch",
+ "zstd 0.13.6",
 ]
 
 [[package]]
