@@ -548,9 +548,11 @@ Dónde: Ajustes → Datos y herramientas → Importador → Importar archivos y 
 3. Pulsa Importar seleccionados. Si soltaste los archivos, elige destino y pulsa Guardar aquí.
 4. Lee el Reporte de importación.
 
-Límites: Omite archivos excluidos, binarios incompatibles y textos de más de 2 MB. Para escaneos, instala OCR.
+Al añadir una carpeta, para no llenar tu memoria de ruido se omiten: los archivos excluidos y los binarios; los datos y registros (CSV, JSON, SQL, logs…) de más de 2 MB; los textos y el código de más de 4 MB; el texto generado (minificado o con las mismas líneas repetidas); y los PDF cuyo texto pase de 4 MB. Los PDF se leen aunque pesen mucho por sus imágenes. En el reporte, Importar igualmente añade un archivo omitido por tamaño o por parecer generado; después se mantiene al día aunque la carpeta se vuelva a revisar.
 
-Palabras clave: importar notas, subir PDF, soltar archivos.
+Límites: Un archivo añadido por separado puede pesar hasta 124 MB. Los escaneos y las imágenes necesitan OCR.
+
+Palabras clave: importar notas, subir PDF, soltar archivos, archivo omitido, demasiado grande, importar igualmente.
 
 [Llévame ahí](cobalt://open/tools/importer)
 

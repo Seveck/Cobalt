@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import { errorMatchesPattern, type DisplayError } from "@/lib/friendlyError";
-import { INGEST_STAGES, type IngestIssue, type IngestReport } from "@/types/contracts";
+import { INGEST_STAGES, type IngestIssue, type IngestReport, type Uuid } from "@/types/contracts";
 
 export type IngestStageKey =
   | "starting"
@@ -22,7 +22,13 @@ export type IngestStageKey =
   | "completed"
   | "failed";
 
-export type SkipReasonCategory = "ignored" | "binary" | "too_large" | "unsupported" | "other";
+export type SkipReasonCategory =
+  | "ignored"
+  | "binary"
+  | "too_large"
+  | "generated"
+  | "unsupported"
+  | "other";
 
 export interface AnalyzedIngestReport {
   documentsCreated: number;
@@ -176,12 +182,41 @@ export function formatIngestStage(stage: string, t: TFunction): string {
 function classifySkipReason(message: string): SkipReasonCategory {
   const lower = message.toLowerCase();
   if (/binary|binario|non-text|nul byte|null byte/.test(lower)) return "binary";
+  if (/generated text|minified/.test(lower)) return "generated";
   if (/2\s*mib|2\s*mb|too large|exceeds|size limit|demasiado grande|muy grande/.test(lower)) {
     return "too_large";
   }
   if (/memoryignore|gitignore|ignor/.test(lower)) return "ignored";
   if (/unsupported|no soportado|extension/.test(lower)) return "unsupported";
   return "other";
+}
+
+/**
+ * True for a file a folder import left out by size or because it looked generated: the user
+ * can still import it on its own ("Import anyway"), which uses the per-file limit (128 MB).
+ */
+export function canImportAnyway(message: string): boolean {
+  if (/128\s*mib/i.test(message)) return false;
+  const reason = classifySkipReason(message);
+  return reason === "too_large" || reason === "generated";
+}
+
+/** The Cobalt folder that owns `filePath`: the innermost one whose linked root contains it. */
+export function projectIdForPath(
+  filePath: string,
+  projects: readonly { project: { id: Uuid; root_path: string | null } }[],
+): Uuid | null {
+  const norm = (p: string) => p.replace(/\\/g, "/").replace(/\/+$/, "");
+  const target = norm(filePath);
+  let best: { id: Uuid; length: number } | null = null;
+  for (const { project } of projects) {
+    if (!project.root_path) continue;
+    const root = norm(project.root_path);
+    if ((target === root || target.startsWith(`${root}/`)) && root.length > (best?.length ?? -1)) {
+      best = { id: project.id, length: root.length };
+    }
+  }
+  return best?.id ?? null;
 }
 
 /**

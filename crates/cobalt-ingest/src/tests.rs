@@ -29,7 +29,9 @@ use serde_json::json;
 use tokio::sync::{mpsc, oneshot};
 
 use crate::IngestService;
-use crate::documents::{FileRead, chunks, digest, quiet_progress, read_text_document};
+use crate::documents::{
+    FileRead, chunks, digest, looks_generated, quiet_progress, read_file, read_text_document,
+};
 use crate::jobs::Cancellation;
 
 type EmbeddingCall = (usize, oneshot::Sender<()>);
@@ -538,26 +540,74 @@ fn rejects_binary_prefix_without_reading_the_rest() {
     ));
 }
 
+#[test]
+fn folder_limits_keep_large_hand_written_text_and_skip_generated_text() {
+    const MIB: usize = 1024 * 1024;
+    let dir = tempfile::tempdir().unwrap();
+    // A long hand-written document (≈ a long book) passes the folder checks.
+    let notes: String = (0..90_000)
+        .map(|i| format!("Line {i}: notes about topic {i}.\n"))
+        .collect();
+    assert!(notes.len() > 2 * MIB && notes.len() < 4 * MIB);
+    assert!(!looks_generated(&notes));
+    let path = dir.path().join("notes.md");
+    std::fs::write(&path, &notes).unwrap();
+    assert!(matches!(
+        read_file(&path, SourceType::Md, false, false, false).unwrap(),
+        FileRead::Bytes(_)
+    ));
+    // Minified (very long lines) and repeated dumps look generated.
+    assert!(looks_generated(&"a".repeat(MIB)));
+    assert!(looks_generated(&"same line\n".repeat(10_000)));
+    // Data formats keep the 2 MiB limit; PDFs are read in folders without OCR.
+    let csv = dir.path().join("data.csv");
+    std::fs::write(&csv, "a,b\n".repeat(2 * MIB / 4 + 1)).unwrap();
+    assert!(matches!(
+        read_file(&csv, SourceType::Other, false, false, false).unwrap(),
+        FileRead::Skipped(error) if error.to_string().contains("2 MiB")
+    ));
+    let pdf = dir.path().join("paper.pdf");
+    std::fs::write(&pdf, b"%PDF-1.4").unwrap();
+    assert!(matches!(
+        read_file(&pdf, SourceType::Pdf, false, false, false).unwrap(),
+        FileRead::Bytes(_)
+    ));
+    let image = dir.path().join("photo.png");
+    std::fs::write(&image, b"png").unwrap();
+    assert!(matches!(
+        read_file(&image, SourceType::Image, false, false, false).unwrap(),
+        FileRead::Skipped(_)
+    ));
+}
+
 #[tokio::test]
 async fn reports_large_and_binary_folder_skips() {
     let dir = tempfile::tempdir().unwrap();
     let (store, ingest, _) = setup(dir.path(), "test").await;
     let root = dir.path().join("folder");
     std::fs::create_dir(&root).unwrap();
-    let large = root.join("large.txt");
-    let initial = vec![b' '; 2 * 1024 * 1024 + 1];
+    const MIB: usize = 1024 * 1024;
+    // Data formats keep the 2 MiB folder limit.
+    let large = root.join("large.csv");
+    let initial = "id,value\n".repeat(2 * MIB / 9 + 1);
     std::fs::write(&large, &initial).unwrap();
+    // Prose and code may reach 4 MiB…
+    std::fs::write(root.join("huge.txt"), "x\n".repeat(2 * MIB + 1)).unwrap();
+    // …unless it looks generated: one minified line.
+    std::fs::write(root.join("bundle.md"), "a".repeat(3 * MIB)).unwrap();
     std::fs::write(root.join("model.BIN"), "looks like text").unwrap();
     std::fs::write(root.join("unknown"), b"prefix\x00data").unwrap();
     let report = ingest
         .ingest_paths(req(&root), quiet_progress())
         .await
         .unwrap();
-    assert_eq!(report.skipped_ignored, 3);
-    assert_eq!(report.documents_created, 1);
-    assert_eq!(report.errors.len(), 3);
+    assert_eq!(report.errors.len(), 5, "{:?}", report.errors);
+    assert_eq!(report.skipped_ignored, 5);
+    assert_eq!(report.documents_created, 1, "the folder itself");
     for (name, reason) in [
-        ("large.txt", "2 MiB"),
+        ("large.csv", "2 MiB"),
+        ("huge.txt", "4 MiB"),
+        ("bundle.md", "generated"),
         ("model.BIN", "file extension"),
         ("unknown", "NUL byte"),
     ] {
@@ -565,6 +615,28 @@ async fn reports_large_and_binary_folder_skips() {
             Path::new(&issue.path).ends_with(name) && issue.message.contains(reason)
         }));
     }
+
+    // "Import anyway": once imported on its own, a walk of its folder keeps it up to date.
+    let report = ingest
+        .ingest_paths(req(&large), quiet_progress())
+        .await
+        .unwrap();
+    assert!(report.errors.is_empty(), "{:?}", report.errors);
+    assert_eq!(report.documents_created, 1);
+    std::fs::write(&large, format!("{initial}id,changed\n")).unwrap();
+    let report = ingest
+        .ingest_paths(req(&root), quiet_progress())
+        .await
+        .unwrap();
+    assert!(
+        !report
+            .errors
+            .iter()
+            .any(|issue| Path::new(&issue.path).ends_with("large.csv")),
+        "{:?}",
+        report.errors
+    );
+    assert_eq!(report.documents_updated, 1);
 
     // An explicit file reaches the sniff stage instead of the folder size check.
     let file = std::fs::OpenOptions::new()
@@ -585,12 +657,13 @@ async fn reports_large_and_binary_folder_skips() {
         .unwrap();
     assert_eq!(report.skipped_ignored, 1);
     assert!(report.errors[0].message.contains("128 MiB"));
+    // The revision imported anyway earlier stays; only the oversized one is skipped.
     assert!(
         store
             .find_source_document_by_path(&path(&large.canonicalize().unwrap()))
             .await
             .unwrap()
-            .is_none()
+            .is_some()
     );
 }
 

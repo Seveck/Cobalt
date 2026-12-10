@@ -33,7 +33,15 @@ const REPAIR_SNAPSHOT_LABEL: &str = "Before repairing document chunks (v2)";
 pub(crate) const INGEST_CLIENT: &str = "cobalt-ingest";
 const PAST_LIFE_CLIENT: &str = "cobalt-past-life";
 pub(crate) const MAX_DOCUMENT_BYTES: u64 = 128 * 1024 * 1024;
+/// Folder walks: data and unknown text formats (CSV, logs, SQL and JSON dumps…) above this
+/// are almost always generated, so they stay out unless the user imports them on purpose.
 const MAX_FOLDER_FILE_BYTES: u64 = 2 * 1024 * 1024;
+/// Folder walks: prose and source code may be larger, as long as it doesn't look generated.
+/// 4 MiB holds a long book; more is rarely hand-written and takes minutes to chunk and embed.
+const MAX_FOLDER_TEXT_BYTES: u64 = 4 * 1024 * 1024;
+/// Folder walks: text extracted from a PDF or an image. The file itself may be large (scans,
+/// pictures); what counts for the memory is how much text it holds.
+const MAX_FOLDER_EXTRACTED_BYTES: u64 = 4 * 1024 * 1024;
 const SNIFF_BYTES: usize = 8 * 1024;
 
 pub(crate) fn digest(bytes: &[u8]) -> String {
@@ -518,12 +526,15 @@ impl FileRead {
     }
 
     fn over_limit(limit: u64) -> Self {
-        let reason = if limit == MAX_FOLDER_FILE_BYTES {
-            "document exceeds the 2 MiB folder ingestion limit"
+        let reason = if limit == MAX_DOCUMENT_BYTES {
+            "document exceeds the 128 MiB ingestion limit".to_owned()
         } else {
-            "document exceeds the 128 MiB ingestion limit"
+            format!(
+                "document exceeds the {} MiB folder ingestion limit",
+                limit / (1024 * 1024)
+            )
         };
-        Self::Skipped(CobaltError::InvalidInput(reason.into()))
+        Self::Skipped(CobaltError::InvalidInput(reason))
     }
 }
 
@@ -556,14 +567,40 @@ pub(crate) fn read_text_document(mut input: impl Read, limit: u64) -> Result<Fil
     Ok(FileRead::Bytes(bytes))
 }
 
-fn read_file(
+/// Size limit for a file found while walking a folder (see the `MAX_FOLDER_*` constants).
+fn folder_limit(kind: SourceType) -> u64 {
+    match kind {
+        SourceType::Pdf | SourceType::Image => MAX_DOCUMENT_BYTES,
+        SourceType::Json | SourceType::Sql | SourceType::Other => MAX_FOLDER_FILE_BYTES,
+        _ => MAX_FOLDER_TEXT_BYTES,
+    }
+}
+
+/// True for text no one wrote by hand: minified or machine-joined files (very long lines) and
+/// dumps made of the same few lines over and over. Only checked on large folder files.
+pub(crate) fn looks_generated(text: &str) -> bool {
+    let mut lines = 0usize;
+    let mut unique = HashSet::new();
+    for line in text.lines().map(str::trim).filter(|line| !line.is_empty()) {
+        lines += 1;
+        unique.insert(digest(line.as_bytes()));
+    }
+    if lines == 0 {
+        return false;
+    }
+    text.len() / lines > 300 || unique.len() * 10 < lines * 3
+}
+
+pub(crate) fn read_file(
     path: &Path,
     kind: SourceType,
     explicit: bool,
     conversations_zip: bool,
     allow_folder_media: bool,
 ) -> Result<FileRead> {
-    if !explicit && !allow_folder_media && matches!(kind, SourceType::Pdf | SourceType::Image)
+    // A PDF with a text layer needs no OCR, so folders always read PDFs; scanned pages without
+    // OCR end as a skip notice. Images are only worth reading with OCR.
+    if !explicit && !allow_folder_media && kind == SourceType::Image
         || !conversations_zip && binary_extension(path)
     {
         return Ok(FileRead::unsupported(
@@ -573,7 +610,7 @@ fn read_file(
     let limit = if explicit {
         MAX_DOCUMENT_BYTES
     } else {
-        MAX_FOLDER_FILE_BYTES
+        folder_limit(kind)
     };
     if path.metadata()?.len() > limit {
         return Ok(FileRead::over_limit(limit));
@@ -1431,6 +1468,12 @@ impl Context {
             (None, Vec::new())
         };
         let reusable = work.req.mark_reusable || candidates.iter().any(|row| row.is_reusable);
+        // A file the user imported on purpose ("Import anyway") keeps the explicit limits when
+        // its folder is walked again, so it stays up to date instead of being skipped.
+        let lenient = explicit
+            || prior
+                .as_ref()
+                .is_some_and(|doc| !doc.is_dir && doc.total_tokens > 0);
         let mut previous_hash = None;
         if let Some(doc) = &prior
             && work.run.from_watcher
@@ -1453,8 +1496,8 @@ impl Context {
         if work.repair.is_none()
             && source.is_none()
             && revision.reliable()
-            && (explicit || revision.len <= MAX_FOLDER_FILE_BYTES)
-            && (explicit || engine.is_ok() || !matches!(kind, SourceType::Pdf | SourceType::Image))
+            && (lenient || revision.len <= folder_limit(kind))
+            && (lenient || engine.is_ok() || kind != SourceType::Image)
             && let (Some(doc), Some(store)) = (&prior, &self.sqlite)
             && !doc.is_dir
             && doc.project_id == work.req.project_id
@@ -1495,16 +1538,11 @@ impl Context {
         let uses_ocr = matches!(kind, SourceType::Pdf | SourceType::Image) && engine.is_ok();
         let prepared = move || {
             cancellation.check()?;
-            let bytes = match read_file(
-                &read_path,
-                kind,
-                explicit,
-                conversations_zip,
-                engine.is_ok(),
-            )? {
-                FileRead::Bytes(bytes) => bytes,
-                FileRead::Skipped(error) => return Ok(Err(error)),
-            };
+            let bytes =
+                match read_file(&read_path, kind, lenient, conversations_zip, engine.is_ok())? {
+                    FileRead::Bytes(bytes) => bytes,
+                    FileRead::Skipped(error) => return Ok(Err(error)),
+                };
             cancellation.check()?;
             if read_revision != FileRevision::read(&read_path)? {
                 return Err(CobaltError::Conflict("file changed during indexing".into()));
@@ -1525,9 +1563,28 @@ impl Context {
             } else {
                 &bytes
             };
+            let file_len = bytes.len() as u64;
             let extracted = text_from_bytes(input, kind, engine, &cancellation, &progress)?;
             let category = extracted.category;
             drop(bytes);
+            if !lenient && source.is_none() {
+                if matches!(kind, SourceType::Pdf | SourceType::Image)
+                    && extracted.text.len() as u64 > MAX_FOLDER_EXTRACTED_BYTES
+                {
+                    return Ok(Err(CobaltError::InvalidInput(format!(
+                        "extracted text exceeds the {} MiB folder ingestion limit",
+                        MAX_FOLDER_EXTRACTED_BYTES / (1024 * 1024)
+                    ))));
+                }
+                if file_len > MAX_FOLDER_FILE_BYTES
+                    && !matches!(kind, SourceType::Pdf | SourceType::Image)
+                    && looks_generated(&extracted.text)
+                {
+                    return Ok(Err(CobaltError::Unsupported(
+                        "skipped generated text (minified or repeated lines); import it on its own to keep it".into(),
+                    )));
+                }
+            }
             cancellation.check()?;
             let total = tokens.count(&extracted.text);
             cancellation.check()?;

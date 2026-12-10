@@ -548,9 +548,11 @@ Where: Settings → Data & tools → Importer → Import files & folders.
 3. Click Import selected. If you dropped the files, choose a destination and click Save here.
 4. Read the Ingestion report.
 
-Limits: Cobalt skips excluded files, unsupported binary files, and text files over 2 MB. For scans, install OCR.
+When you add a folder, to keep noise out of your memory Cobalt skips: excluded and binary files; data and logs (CSV, JSON, SQL, logs…) over 2 MB; text and code over 4 MB; generated text (minified, or the same lines repeated); and PDFs holding more than 4 MB of text. PDFs are read even when their images make them heavy. In the report, Import anyway adds a file skipped for size or for looking generated; it then stays up to date when the folder is checked again.
 
-Keywords: import notes, add a PDF, drop files.
+Limits: A file added on its own can be up to 124 MB. Scans and images need OCR.
+
+Keywords: import notes, add a PDF, drop files, skipped file, too large, import anyway.
 
 [Take me there](cobalt://open/tools/importer)
 

@@ -1547,10 +1547,11 @@
     "skipReasons": {
       "ignored": "ignored by rules",
       "binary": "binary files",
-      "too_large": "over 2 MB",
+      "too_large": "too large",
+      "generated": "generated text (minified or repeated)",
       "unsupported": "unsupported format",
       "other": "skipped",
-      "default": "ignored, binary, or over 2 MB"
+      "default": "ignored, binary, or too large"
     },
     "actions": {
       "pause": "Pause",
@@ -1577,7 +1578,9 @@
       "errors": "Errors",
       "memoriesUpdated": "Memories updated",
       "skippedSectionTitle": "Skipped files ({{count}})",
-      "skippedRulesHint": "Files matching ignore rules (.memoryignore), binary files, and text files larger than 2 MB are skipped automatically to keep your memory clean.",
+      "importAnyway": "Import anyway",
+      "importingAnyway": "Importing",
+      "skippedRulesHint": "To keep your memory clean, Cobalt skips files matching ignore rules (.memoryignore), binary files, data and logs over 2 MB, text over 4 MB and generated text (minified or repeated). If you need one, click Import anyway.",
       "errorsSectionTitle": "Errors ({{count}})",
       "cancelledWithoutReport": "Import was stopped after {{processed}} of {{total}} items. Any memories already saved are kept.",
       "noDetailedReport": "Processed {{processed}} of {{total}} items."

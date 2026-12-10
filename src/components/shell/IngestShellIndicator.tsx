@@ -10,6 +10,7 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  Download,
   FileText,
   FileWarning,
   FolderOpen,
@@ -23,11 +24,13 @@ import {
 import { getErrorSummary, toDisplayError } from "@/lib/friendlyError";
 import {
   analyzeIngestReport,
+  canImportAnyway,
   extractFileName,
   formatElapsed,
   formatIngestEta,
   formatIngestStage,
   isOcrNotInstalledMessage,
+  projectIdForPath,
   reportHasOcrNotInstalledError,
   type AnalyzedIngestReport,
 } from "@/lib/ingest";
@@ -327,6 +330,22 @@ function IngestReportDetail({
   );
   const elapsed = formatElapsed(jobElapsedMs(job, now));
   const jobErrorIsOcr = isOcrNotInstalledMessage(job.error);
+  const [importedAnyway, setImportedAnyway] = useState<ReadonlySet<string>>(() => new Set());
+  // "Import anyway": the file on its own uses the per-file limit and joins the folder it came from.
+  const importAnyway = (path: string) => {
+    setImportedAnyway((prev) => new Set(prev).add(path));
+    const projects = useMemoryStore.getState().graph?.projects ?? [];
+    void useIngestStore.getState().startIngestPaths(
+      {
+        paths: [path],
+        project_id: job.ingestRequest?.project_id ?? projectIdForPath(path, projects),
+        watch: false,
+        mark_reusable: job.ingestRequest?.mark_reusable ?? false,
+        ocr: job.ingestRequest?.ocr ?? false,
+      },
+      { label: extractFileName(path) ?? path },
+    );
+  };
 
   return (
     <div className="space-y-3 p-4">
@@ -486,7 +505,25 @@ function IngestReportDetail({
                       <span className="truncate text-bone" title={issue.path}>
                         {extractFileName(issue.path) ?? issue.path}
                       </span>
-                      <span className="shrink-0 text-[10px] text-ochre">{issue.message}</span>
+                      <span className="flex shrink-0 items-center gap-2">
+                        <span className="text-[10px] text-ochre">{issue.message}</span>
+                        {canImportAnyway(issue.message) &&
+                          (importedAnyway.has(issue.path) ? (
+                            <span className="inline-flex items-center gap-1 text-[10px] text-bone-muted">
+                              <CheckCircle2 size={10} aria-hidden />
+                              {t("ingest.report.importingAnyway")}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => importAnyway(issue.path)}
+                              className="inline-flex items-center gap-1 rounded-[2px] border border-rule bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-bone transition-colors hover:bg-surface-2 focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none"
+                            >
+                              <Download size={10} aria-hidden />
+                              {t("ingest.report.importAnyway")}
+                            </button>
+                          ))}
+                      </span>
                     </li>
                   ))}
                 </ul>
