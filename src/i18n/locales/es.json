@@ -833,6 +833,10 @@
         "create_graph": {
           "label": "Crear gráficos",
           "desc": "Permite pedirle a tu IA que cree un gráfico nuevo de tu memoria (por ejemplo, tus proyectos por día de la semana). Se guarda en \"Mis gráficos\" y puedes abrirlo cuando quieras."
+        },
+        "coordinate": {
+          "label": "Coordinar agentes",
+          "desc": "Permite que varias IAs trabajen a la vez en el mismo proyecto sin pisarse: cada una reserva la tarea o los archivos que toca (la reserva caduca sola) y comparten un tablero de decisiones, bloqueos y siguientes pasos. Útil si usas dos IAs en paralelo, por ejemplo cada una en su propia copia del proyecto."
         }
       }
     },

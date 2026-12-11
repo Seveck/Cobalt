@@ -50,6 +50,94 @@ fn one_line(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// `coordinate` (v1.42.0). Board text comes from other agents: one line each, shown as data.
+pub fn coordinate(o: &cobalt_core::mcp::CoordinateOutput) -> String {
+    use cobalt_core::coordination::ClaimOutcome;
+    let mut s = format!(
+        "[cobalt] project: {} · you are {}\n",
+        project_label(&o.project),
+        o.holder
+    );
+    let claim_line = |c: &cobalt_core::coordination::Claim| {
+        format!(
+            "{} held by {} until {}{}",
+            c.scope,
+            c.holder,
+            c.expires_at.format("%H:%M UTC"),
+            c.note
+                .as_deref()
+                .map(|n| format!(" — {}", one_line(n)))
+                .unwrap_or_default()
+        )
+    };
+    match &o.claim {
+        Some(ClaimOutcome::Granted { claim }) => {
+            let _ = writeln!(
+                s,
+                "GRANTED {} · token {} (renew/release with it)",
+                claim_line(claim),
+                claim.token.map(|t| t.to_string()).unwrap_or_default()
+            );
+        }
+        Some(ClaimOutcome::Conflict { held_by }) => {
+            let _ = writeln!(
+                s,
+                "CONFLICT {} — pick other work or ask the user",
+                claim_line(held_by)
+            );
+        }
+        None => {}
+    }
+    if let Some(c) = &o.renewed {
+        let _ = writeln!(s, "RENEWED {}", claim_line(c));
+    }
+    if let Some(released) = o.released {
+        s.push_str(if released {
+            "RELEASED\n"
+        } else {
+            "NOT RELEASED (unknown or expired token)\n"
+        });
+    }
+    if o.claims.is_empty()
+        && o.claim.is_none()
+        && o.renewed.is_none()
+        && o.released.is_none()
+        && o.posted.is_none()
+        && o.board.is_none()
+    {
+        s.push_str("no active claims\n");
+    }
+    for c in &o.claims {
+        let _ = writeln!(s, "CLAIM {}", claim_line(c));
+    }
+    if let Some(e) = &o.posted {
+        let _ = writeln!(s, "POSTED #{} {:?}", e.seq, e.kind);
+    }
+    if let Some(page) = &o.board {
+        for e in &page.entries {
+            let _ = writeln!(
+                s,
+                "#{} {:?} {}{}: {}",
+                e.seq,
+                e.kind,
+                e.author,
+                e.task
+                    .as_deref()
+                    .map(|t| format!(" [{}]", one_line(t)))
+                    .unwrap_or_default(),
+                one_line(&e.text)
+            );
+        }
+        let _ = writeln!(
+            s,
+            "next_cursor {}{}",
+            page.next_cursor,
+            if page.more { " (more: read again)" } else { "" }
+        );
+    }
+    s
+}
+
 pub fn search_memory(o: &SearchMemoryOutput) -> String {
     let mut s = format!(
         "[cobalt] project: {} · {} results · saved ~{} tokens\n",

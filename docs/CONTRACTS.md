@@ -1,6 +1,6 @@
 # Cobalt — Frozen Contracts (v1.42.0)
 
-> v1.42.0 (additive, coordination between agents): new module `cobalt_core::coordination`. **Claims**: `ClaimScope` (`task:<name>` case-insensitive, or `path:<relative path>` normalized to `/` without `..`; paths overlap with their parents and children), `Claim { id, project_id, scope, holder, note?, created_at, expires_at, token? }` (token only to its holder), `NewClaim { project_id, scope, holder, note, ttl_secs }` (TTL clamped to 4 h, default 30 min), `ClaimOutcome = granted { claim } | conflict { held_by }`. **Board**: `BoardKind = decision | blocker | next | done | note`, `BoardEntry { seq, project_id, kind, author, text (≤600 chars), task?, refs[], created_at }`, `BoardPage { entries, next_cursor, more }` (entries after a cursor, oldest first, ≤50; kept 14 days). Trait `CoordinationRepository` (`claim` atomic: prune expired → refuse overlap with another holder → grant, or extend for the same holder+scope; `renew_claim(token)`, `release_claim(token)`, `list_claims(project)`, `post_board`, `read_board(project, after, limit)`); every method defaults to `Unsupported`. Cooperative: Cobalt arbitrates but cannot stop an agent that ignores it.
+> v1.42.0 (additive, coordination between agents): new module `cobalt_core::coordination`. **Claims**: `ClaimScope` (`task:<name>` case-insensitive, or `path:<relative path>` normalized to `/` without `..`; paths overlap with their parents and children), `Claim { id, project_id, scope, holder, note?, created_at, expires_at, token? }` (token only to its holder), `NewClaim { project_id, scope, holder, note, ttl_secs }` (TTL clamped to 4 h, default 30 min), `ClaimOutcome = granted { claim } | conflict { held_by }`. **Board**: `BoardKind = decision | blocker | next | done | note`, `BoardEntry { seq, project_id, kind, author, text (≤600 chars), task?, refs[], created_at }`, `BoardPage { entries, next_cursor, more }` (entries after a cursor, oldest first, ≤50; kept 14 days). Trait `CoordinationRepository` (`claim` atomic: prune expired → refuse overlap with another holder → grant, or extend for the same holder+scope; `renew_claim(token)`, `release_claim(token)`, `list_claims(project)`, `post_board`, `read_board(project, after, limit)`); every method defaults to `Unsupported`. Cooperative: Cobalt arbitrates but cannot stop an agent that ignores it. Storage: schema v9 (§2.6). MCP: optional tool `coordinate` (`TOOL_COORDINATE`, `CoordinateArgs`, `CoordinateAction`, `CoordinateOutput`; see MCP_SPEC §2.11); `OPTIONAL_TOOLS` has 6 entries and `ALL_TOOLS` 12.
 
 > v1.41.0 (MCP, fewer hallucinations): `SearchMemoryOutput.no_evidence` is `true` when nothing matched a query; the `hint` then tells the AI to say so to the user and that its answer comes from its own search or knowledge (the global AI instructions say the same). Contradictions are settled by `mcp::confidence_tier` (≥0.95 verified, ≥0.6 inferred, else guess) before recency, so a newer guess no longer outranks an older verified fact; `CompactMemory.conflict_unresolved` marks a loser whose contradiction only recency decided (same tier): the AI asks the user. When `max_tokens` cuts one side of a contradiction, the `hint` lists the missing IDs to fetch with `ids`. `save_memory` without `confidence` stores `mcp::MCP_DEFAULT_CONFIDENCE` (0.7) instead of 1.0; updates still inherit the previous confidence.
 
@@ -181,7 +181,7 @@ Changing anything here requires a contract version bump in all three places.
 
 ---
 
-## 2. SQLite canonical schema (`SCHEMA_VERSION = 8`, `PRAGMA user_version = 8`)
+## 2. SQLite canonical schema (`SCHEMA_VERSION = 9`, `PRAGMA user_version = 9`)
 
 Migrations live in `crates/cobalt-store`. The DDL below is normative: column
 names, types, nullability, defaults and `CHECK`s must match exactly. Extra *indexes* are
@@ -447,6 +447,41 @@ change for each branch and node in `graph_changes`, including physical deletions
 The table is local derived state. Portable packages carry the memories and edges.
 The [performance indexes](../crates/cobalt-store/src/perf_indexes.sql) replace the
 single-purpose telemetry indexes with composite indexes that preserve timestamp and ID ordering.
+
+### 2.6 Coordination (schema v9, contract v1.42.0)
+
+v8 databases upgrade in place. Claims are granted inside one `IMMEDIATE` transaction, so two
+holders never hold overlapping claims of the same project. `token` is never listed. Board
+entries are pruned after 14 days when a new entry is posted. Deleting a project deletes its
+claims and entries.
+
+```sql
+CREATE TABLE IF NOT EXISTS claims (
+    id         TEXT PRIMARY KEY NOT NULL,
+    project_id TEXT REFERENCES projects(id) ON DELETE CASCADE,
+    scope      TEXT NOT NULL,
+    holder     TEXT NOT NULL,
+    note       TEXT,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    token      TEXT NOT NULL UNIQUE
+);
+CREATE INDEX IF NOT EXISTS idx_claims_project ON claims(project_id, created_at, id);
+CREATE INDEX IF NOT EXISTS idx_claims_expires ON claims(expires_at);
+
+CREATE TABLE IF NOT EXISTS board_entries (
+    seq        INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id TEXT REFERENCES projects(id) ON DELETE CASCADE,
+    kind       TEXT NOT NULL CHECK (kind IN ('decision', 'blocker', 'next', 'done', 'note')),
+    author     TEXT NOT NULL,
+    text       TEXT NOT NULL CHECK (length(text) <= 600),
+    task       TEXT,
+    refs       TEXT NOT NULL CHECK (json_valid(refs) AND json_type(refs) = 'array'),
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_board_entries_project ON board_entries(project_id, seq);
+CREATE INDEX IF NOT EXISTS idx_board_entries_created ON board_entries(created_at);
+```
 
 ### Domain invariants (enforced by `cobalt-store`)
 

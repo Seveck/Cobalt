@@ -11,6 +11,7 @@ import {
   Lock,
   Palette,
   SlidersHorizontal,
+  Users,
 } from "lucide-react";
 import { toDisplayError, type DisplayError } from "@/lib/friendlyError";
 import { useSettingsStore, useUiStore } from "@/stores";
@@ -35,6 +36,7 @@ const OPTIONAL_TOOL_ICONS: Record<OptionalMcpTool, typeof Library> = {
   create_theme: Palette,
   organize: FolderTree,
   create_graph: ChartScatter,
+  coordinate: Users,
 };
 
 interface AiToolsSectionProps {

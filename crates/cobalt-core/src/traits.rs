@@ -452,6 +452,7 @@ pub trait CobaltStore:
     + ConfigRepository
     + ThemeRepository
     + EngineMigrator
+    + crate::coordination::CoordinationRepository
 {
 }
 
@@ -469,6 +470,7 @@ impl<T> CobaltStore for T where
         + ConfigRepository
         + ThemeRepository
         + EngineMigrator
+        + crate::coordination::CoordinationRepository
 {
 }
 

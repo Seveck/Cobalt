@@ -833,6 +833,10 @@
         "create_graph": {
           "label": "Create graphs",
           "desc": "Lets you ask your AI to create a new graph of your memory (for example, your projects by weekday). It is saved in \"My graphs\" and you can open it anytime."
+        },
+        "coordinate": {
+          "label": "Coordinate agents",
+          "desc": "Lets several AIs work on the same project at once without getting in each other's way: each one reserves the task or files it is working on (reservations expire on their own) and they share a board of decisions, blockers and next steps. Useful if you run two AIs in parallel, for example each in its own copy of the project."
         }
       }
     },
