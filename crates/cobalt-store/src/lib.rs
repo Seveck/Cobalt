@@ -4,6 +4,7 @@ pub use cobalt_embeddings::DOCUMENT_EMBED_BATCH;
 
 pub mod assistant;
 mod conflicts;
+mod coordination;
 mod db;
 #[cfg(any(feature = "qdrant", feature = "chroma", feature = "lancedb"))]
 mod external;
@@ -33,7 +34,7 @@ use cobalt_core::traits::{Embedder, TokenCounter};
 use db::Database;
 
 pub use cobalt_core;
-pub const SCHEMA_VERSION: u32 = 8;
+pub const SCHEMA_VERSION: u32 = 9;
 #[cfg(feature = "chroma")]
 pub use external::Chroma;
 #[cfg(any(feature = "qdrant", feature = "chroma", feature = "lancedb"))]

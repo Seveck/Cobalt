@@ -60,7 +60,7 @@ pub(crate) fn json<T: serde::de::DeserializeOwned>(
         .transpose()
 }
 
-fn conversion(row: &Row<'_>, col: &str, error: CobaltError) -> rusqlite::Error {
+pub(crate) fn conversion(row: &Row<'_>, col: &str, error: CobaltError) -> rusqlite::Error {
     match row.as_ref().column_index(col) {
         Ok(index) => rusqlite::Error::FromSqlConversionFailure(
             index,
