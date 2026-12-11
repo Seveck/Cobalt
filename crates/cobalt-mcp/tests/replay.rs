@@ -131,6 +131,7 @@ impl Client {
 
 struct Replay {
     home: tempfile::TempDir,
+    config: Arc<ConfigManager>,
     project_dir: tempfile::TempDir,
     tokens: Arc<TiktokenCounter>,
     _socket: SocketServer,
@@ -156,7 +157,7 @@ impl Replay {
             .unwrap();
         let daemon = Daemon::new(
             Arc::new(store),
-            config,
+            config.clone(),
             tokens.clone(),
             home.path().to_path_buf(),
             Arc::new(NullSink),
@@ -164,6 +165,7 @@ impl Replay {
         let socket = SocketServer::start(daemon).await.unwrap();
         Self {
             home,
+            config,
             project_dir: tempfile::tempdir().unwrap(),
             tokens,
             _socket: socket,
@@ -442,7 +444,21 @@ async fn mcp_replay_baseline() {
         hit(&res, &deploy_b).is_some_and(|h| h["outranked_by"] == deploy_a.as_str())
             && hit(&res, &deploy_b).is_some_and(|h| h["conflict_unresolved"].is_null()),
     );
-    // A budget cut that drops one side of the contradiction says which ID is missing.
+    // With room for the IDs, the note names the missing side so it can be fetched.
+    let mut named = false;
+    for budget in [240_usize, 260, 280, 300, 320] {
+        let res = ask("deploy target region for the API", Some(budget as u64)).await;
+        let hint = res["structuredContent"]["hint"]
+            .as_str()
+            .unwrap_or_default();
+        if hint.contains("fetch ids=[") {
+            named = r.tokens.count(&res["structuredContent"].to_string()) <= budget
+                && (hint.contains(&deploy_a) || hint.contains(&deploy_b));
+            break;
+        }
+    }
+    report.case("budget_cut_names_missing_id", named);
+    // A budget cut that drops one side of the contradiction says so.
     let tight = ask("deploy target region for the API", Some(200)).await;
     let kept = ids(&tight);
     report.case(
@@ -450,7 +466,7 @@ async fn mcp_replay_baseline() {
         (kept.contains(&deploy_a) && kept.contains(&deploy_b))
             || tight["structuredContent"]["hint"]
                 .as_str()
-                .is_some_and(|h| h.contains("cut one side")),
+                .is_some_and(|h| h.contains("cut the other side of a contradiction")),
     );
 
     // Two equally supported notes disagree: only recency decided, so the AI must ask.
@@ -656,6 +672,142 @@ async fn mcp_replay_baseline() {
         "read_unknown_name_creates_nothing",
         read["structuredContent"]["project"]["created"] != true
             && read["structuredContent"]["project"]["name"] != "no-such-project-typo",
+    );
+
+    // Phase 5: two agents coordinate (optional tool, enabled after measuring tools/list).
+    r.config
+        .modify(|s| {
+            s.mcp
+                .optional_tools
+                .push(cobalt_core::mcp::TOOL_COORDINATE.to_owned());
+        })
+        .await
+        .unwrap();
+    let mut agent_main = Client::open(r.home.path()).await;
+    let mut agent_wt = Client::open(r.home.path()).await;
+    let coord = |action: &str, extra: Value, place: &str| {
+        let mut args = json!({ "action": action, "project": place });
+        if let (Some(a), Some(e)) = (args.as_object_mut(), extra.as_object()) {
+            a.extend(e.clone());
+        }
+        args
+    };
+    let main_place = main.to_string_lossy().into_owned();
+    let granted = agent_main
+        .call(
+            "coordinate",
+            coord(
+                "claim",
+                json!({ "scope": "path:src/router.rs", "text": "refactor routes" }),
+                &main_place,
+            ),
+        )
+        .await;
+    let token = granted["structuredContent"]["claim"]["claim"]["token"]
+        .as_str()
+        .map(str::to_owned);
+    report.case(
+        "coord_claim_granted",
+        granted["structuredContent"]["claim"]["outcome"] == "granted" && token.is_some(),
+    );
+    let blocked = agent_wt
+        .call(
+            "coordinate",
+            coord("claim", json!({ "scope": "path:src" }), &wt_path),
+        )
+        .await;
+    report.case(
+        "coord_overlap_conflict",
+        blocked["structuredContent"]["claim"]["outcome"] == "conflict"
+            && blocked["structuredContent"]["claim"]["held_by"]["token"].is_null()
+            && blocked["structuredContent"]["holder"]
+                .as_str()
+                .is_some_and(|h| h.ends_with("@agent-wt")),
+    );
+    let other = agent_wt
+        .call(
+            "coordinate",
+            coord("claim", json!({ "scope": "path:docs" }), &wt_path),
+        )
+        .await;
+    report.case(
+        "coord_independent_granted",
+        other["structuredContent"]["claim"]["outcome"] == "granted",
+    );
+    let forged = agent_wt
+        .call(
+            "coordinate",
+            coord(
+                "release",
+                json!({ "token": "00000000-0000-4000-8000-000000000000" }),
+                &wt_path,
+            ),
+        )
+        .await;
+    report.case(
+        "coord_foreign_token_rejected",
+        forged["structuredContent"]["released"] == false,
+    );
+    let listed = agent_wt
+        .call("coordinate", coord("list", json!({}), &wt_path))
+        .await;
+    report.case(
+        "coord_list_hides_tokens",
+        listed["structuredContent"]["claims"]
+            .as_array()
+            .is_some_and(|c| c.len() == 2 && c.iter().all(|c| c["token"].is_null())),
+    );
+    let released = agent_main
+        .call(
+            "coordinate",
+            coord("release", json!({ "token": token }), &main_place),
+        )
+        .await;
+    let retry = agent_wt
+        .call(
+            "coordinate",
+            coord("claim", json!({ "scope": "path:src" }), &wt_path),
+        )
+        .await;
+    report.case(
+        "coord_release_frees",
+        released["structuredContent"]["released"] == true
+            && retry["structuredContent"]["claim"]["outcome"] == "granted",
+    );
+    agent_main
+        .call(
+            "coordinate",
+            coord(
+                "post",
+                json!({ "kind": "decision", "text": "Routes move to v2.", "task": "router" }),
+                &main_place,
+            ),
+        )
+        .await;
+    let first = agent_wt
+        .call(
+            "coordinate",
+            coord("read", json!({ "cursor": 0 }), &wt_path),
+        )
+        .await;
+    let cursor = first["structuredContent"]["board"]["next_cursor"]
+        .as_i64()
+        .unwrap_or(0);
+    let again = agent_wt
+        .call(
+            "coordinate",
+            coord("read", json!({ "cursor": cursor }), &wt_path),
+        )
+        .await;
+    report.sizes.push(r.size(&first));
+    report.case(
+        "coord_board_cursor",
+        first["structuredContent"]["board"]["entries"]
+            .as_array()
+            .is_some_and(|e| e.len() == 1 && e[0]["text"] == "Routes move to v2.")
+            && again["structuredContent"]["board"]["entries"]
+                .as_array()
+                .is_none_or(Vec::is_empty),
     );
 
     let rules = Client::open(r.home.path())

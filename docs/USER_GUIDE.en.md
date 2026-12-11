@@ -376,12 +376,14 @@ Choose which extra tasks your connected AI assistants can do.
 Where: Connectors → Tools for your AIs.
 
 1. Review Core tools.
-2. Under Optional tools, choose Search reusable code, Archive memories, Create themes, Organize into folders, or Create graphs.
+2. Under Optional tools, choose Search reusable code, Archive memories, Create themes, Organize into folders, Create graphs, or Coordinate agents.
 3. Reconnect the assistant.
 
 Limits: An AI needs your permission to archive a memory. If you ask it to move something, name the files and where they should go.
 
-Keywords: enable tool, create graph with AI, generate theme.
+Coordinate agents helps when two or more AIs work on the same project at once, for example each in its own copy (a git worktree). Before touching something, each AI reserves the task or files; if another one already holds them, it picks other work or tells you. Reservations expire on their own (30 minutes by default, at most 4 hours). They also share a board of decisions, blockers, next steps and finished work, and each AI reads only what is new since its last look. It is an agreement between AIs: Cobalt decides who holds each reservation but cannot stop an AI that ignores it.
+
+Keywords: enable tool, create graph with AI, generate theme, coordinate agents, AIs in parallel, reserve files.
 
 ### Decide whether AIs can save preferences
 
@@ -1292,7 +1294,7 @@ Yes. It gives you steps and a Take me there button. You can also open Help.
 - **Can I see how much money I saved?** Yes, as an estimate. Set your prices in **Settings → Advanced options → Savings**.
 - **Can I see which model my external AI used in Activity?** Activity only shows the name of the AI app.
 - **How do I know whether my AI is making something up?** When Cobalt has nothing on what you ask, your AI tells you: it was not in your memory and it searched or answered on its own. If two notes contradict each other and neither is better supported, your AI asks you which one is right. Notes an AI saves without rating how sure it is count as inferred (0.7), not verified, and a guess never displaces a better-supported fact.
-- **Can I connect several AI assistants to the same memory?** Yes. Turn on the supported assistants in **Connectors**. If each one works in its own copy of the project (a git worktree), they all share the project's memories and each one checks the files in its own copy.
+- **Can I connect several AI assistants to the same memory?** Yes. Turn on the supported assistants in **Connectors**. If each one works in its own copy of the project (a git worktree), they all share the project's memories and each one checks the files in its own copy. To keep them from getting in each other's way, turn on **Coordinate agents** under Optional tools.
 - **Can I let an AI read my memories without changing them?** Yes. Choose **Read only** under its **Access** setting.
 - **Can I use an AI I only have in my browser?** Yes. Copy information to and from it with **Web AI Bridge**.
 - **Can I pick up where I left off with another AI?** Yes. Ask a connected AI to save a handoff. Ask the next AI to resume it in the same project. A handoff is temporary.

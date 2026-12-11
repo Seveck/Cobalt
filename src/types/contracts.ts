@@ -1155,6 +1155,7 @@ export const OPTIONAL_MCP_TOOLS = [
   "create_theme",
   "organize",
   "create_graph",
+  "coordinate",
 ] as const;
 
 /** What one AI client may do with the user's memory (v1.15.0). */

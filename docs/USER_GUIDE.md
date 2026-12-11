@@ -376,12 +376,14 @@ Puedes elegir qué tareas adicionales estarán disponibles para tus IAs conectad
 Dónde: Conectores → Herramientas para tus IAs.
 
 1. Revisa Herramientas esenciales.
-2. En Herramientas opcionales, elige Buscar código reutilizable, Archivar memorias, Crear temas, Organizar en carpetas o Crear gráficos.
+2. En Herramientas opcionales, elige Buscar código reutilizable, Archivar memorias, Crear temas, Organizar en carpetas, Crear gráficos o Coordinar agentes.
 3. Vuelve a conectar la IA.
 
 Límites: Archivar por IA requiere tu permiso. Identifica archivos y destinos si le pides un traslado.
 
-Palabras clave: activar herramienta, crear gráfico con IA, generar tema.
+Coordinar agentes sirve si pones a trabajar dos o más IAs a la vez en el mismo proyecto, por ejemplo cada una en su propia copia (worktree de git). Antes de tocar algo, cada IA reserva la tarea o los archivos; si otra ya los tiene reservados, elige otro trabajo o te avisa. Las reservas caducan solas (30 minutos por defecto, como máximo 4 horas). Además comparten un tablero con decisiones, bloqueos, siguientes pasos y trabajo terminado, y cada IA lee solo lo nuevo desde su última consulta. Es un acuerdo entre IAs: Cobalt decide quién tiene cada reserva, pero no puede impedir que una IA la ignore.
+
+Palabras clave: activar herramienta, crear gráfico con IA, generar tema, coordinar agentes, IAs en paralelo, reservar archivos.
 
 ### Decidir si las IA pueden guardar preferencias
 
@@ -1292,7 +1294,7 @@ Sí. Responde con los pasos y un botón Llévame ahí. También tienes la secci�
 - **¿Ver cuánto dinero ahorré?** Sí, como estimación. Configura precios en **Ajustes → Opciones avanzadas → Ahorro**.
 - **¿Ver qué modelo usó mi IA externa en Actividad?** La vista identifica la aplicación, no su modelo.
 - **¿Cómo sé si mi IA se inventa algo?** Cuando Cobalt no tiene nada sobre lo que preguntas, tu IA te lo dice: no estaba en tu memoria y lo buscó o respondió por su cuenta. Si dos notas se contradicen y ninguna tiene más respaldo, tu IA te pregunta cuál es la correcta. Las notas que guarda una IA sin indicar su seguridad cuentan como deducidas (0,7), no como verificadas, y una suposición nunca desplaza a un dato más seguro.
-- **¿Conectar varias IAs a la misma memoria?** Sí. Activa los clientes compatibles en **Conectores**. Si cada una trabaja en su propia copia del proyecto (worktree de git), todas comparten las memorias del proyecto y cada una comprueba los archivos de su copia.
+- **¿Conectar varias IAs a la misma memoria?** Sí. Activa los clientes compatibles en **Conectores**. Si cada una trabaja en su propia copia del proyecto (worktree de git), todas comparten las memorias del proyecto y cada una comprueba los archivos de su copia. Para que no se pisen, activa **Coordinar agentes** en Herramientas opcionales.
 - **¿Dejar que una IA lea sin cambiar nada?** Sí. Elige **Solo lectura** en su **Acceso**.
 - **¿Usar una IA que solo tengo en el navegador?** Sí. Lleva y trae información manualmente con **Puente Web AI**.
 - **¿Retomar con otra IA donde me quedé?** Sí. Pídele a una IA conectada que guarde un relevo y a la siguiente que lo retome en el mismo proyecto. El relevo es temporal.

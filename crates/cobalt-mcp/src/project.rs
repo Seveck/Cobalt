@@ -211,6 +211,27 @@ impl Daemon {
         Worktree::of(Path::new(&place))
     }
 
+    /// Where the caller works, for claim holders: its worktree folder name, else the folder of
+    /// its explicit path / MCP root / working directory, else `main`.
+    pub fn caller_place(&self, arg: Option<&str>, ctx: &ClientContext) -> String {
+        if let Some(wt) = self.caller_worktree(arg, ctx)
+            && let Some(name) = wt.root.file_name()
+        {
+            return name.to_string_lossy().into_owned();
+        }
+        arg.map(str::trim)
+            .filter(|a| Path::new(a).is_absolute())
+            .map(str::to_owned)
+            .or_else(|| ctx.roots.iter().find(|r| !is_too_broad(r)).cloned())
+            .or_else(|| ctx.cwd.clone().filter(|c| !is_too_broad(c)))
+            .and_then(|p| {
+                Path::new(&p)
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+            })
+            .unwrap_or_else(|| "main".to_owned())
+    }
+
     async fn resolve_project_with(
         &self,
         arg: Option<&str>,

@@ -1,16 +1,24 @@
 {
   "schema_tokens": 967,
-  "rules_tokens": 127,
-  "response_tokens_p50": 300,
-  "response_tokens_p95": 460,
+  "rules_tokens": 124,
+  "response_tokens_p50": 285,
+  "response_tokens_p95": 467,
   "cases": {
     "budget_200_respected_on_wire": false,
     "budget_200_structured_within": true,
     "budget_200_text_within": true,
     "budget_cut_contradiction_reported": true,
+    "budget_cut_names_missing_id": true,
     "contradiction_both_returned": true,
     "contradiction_flagged": true,
     "contradiction_stronger_wins": true,
+    "coord_board_cursor": true,
+    "coord_claim_granted": true,
+    "coord_foreign_token_rejected": true,
+    "coord_independent_granted": true,
+    "coord_list_hides_tokens": true,
+    "coord_overlap_conflict": true,
+    "coord_release_frees": true,
     "default_confidence_inferred": true,
     "exact_identifier_top1": true,
     "found_is_not_no_evidence": true,
@@ -32,9 +40,9 @@
   },
   "notes": {
     "budget_200_hits": 1,
-    "budget_200_structured_tokens": 200,
-    "budget_200_text_tokens": 122,
-    "budget_200_wire_tokens": 330,
+    "budget_200_structured_tokens": 176,
+    "budget_200_text_tokens": 101,
+    "budget_200_wire_tokens": 285,
     "off_topic_hits": 0
   }
 }

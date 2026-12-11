@@ -22,6 +22,8 @@ pub const TOOL_CREATE_THEME: &str = "create_theme";
 pub const TOOL_ORGANIZE: &str = "organize";
 /// A new saved graph ("Mis gráficos") from a declarative spec (v1.25.0, GRAPH_SPEC).
 pub const TOOL_CREATE_GRAPH: &str = "create_graph";
+/// Optional (v1.42.0): claims and a shared board for agents working in parallel.
+pub const TOOL_COORDINATE: &str = "coordinate";
 
 /// Project that receives memories saved without a known project (v1.16.0). It is never part of
 /// another project's searches, so an AI without context cannot contaminate the user's projects.
@@ -39,16 +41,17 @@ pub const CORE_TOOLS: [&str; 6] = [
 
 /// Tools advertised only when the user enables them (`McpSettings.optional_tools`), so their
 /// schemas do not cost tokens in every session (contract v1.17.0).
-pub const OPTIONAL_TOOLS: [&str; 5] = [
+pub const OPTIONAL_TOOLS: [&str; 6] = [
     TOOL_SEARCH_REUSABLE_ASSETS,
     TOOL_ARCHIVE_MEMORY,
     TOOL_CREATE_THEME,
     TOOL_ORGANIZE,
     TOOL_CREATE_GRAPH,
+    TOOL_COORDINATE,
 ];
 
-/// The 11 tools, in the order they are advertised by `tools/list`.
-pub const ALL_TOOLS: [&str; 11] = [
+/// The 12 tools, in the order they are advertised by `tools/list`.
+pub const ALL_TOOLS: [&str; 12] = [
     TOOL_SEARCH_MEMORY,
     TOOL_SEARCH_REUSABLE_ASSETS,
     TOOL_SAVE_MEMORY,
@@ -60,6 +63,7 @@ pub const ALL_TOOLS: [&str; 11] = [
     TOOL_CREATE_THEME,
     TOOL_ORGANIZE,
     TOOL_CREATE_GRAPH,
+    TOOL_COORDINATE,
 ];
 
 /// `organize` action (v1.18.0). A "folder" is a project; `global` is the shared space.
@@ -455,4 +459,68 @@ pub struct ArchiveMemoryOutput {
     /// `false` for a dry run.
     pub archived: bool,
     pub impact: ArchiveImpact,
+}
+
+/// `coordinate` action (v1.42.0).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CoordinateAction {
+    Claim,
+    Renew,
+    Release,
+    List,
+    Post,
+    Read,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CoordinateArgs {
+    pub action: CoordinateAction,
+    /// `claim`: "task:<name>" or "path:<path relative to the project root>".
+    #[serde(default)]
+    pub scope: Option<String>,
+    /// `claim` / `renew`: minutes until it expires (default 30, max 240).
+    #[serde(default)]
+    pub minutes: Option<u32>,
+    /// `renew` / `release`: the token `claim` returned.
+    #[serde(default)]
+    pub token: Option<Id>,
+    /// `claim`: what you are doing; `post`: the entry text.
+    #[serde(default)]
+    pub text: Option<String>,
+    /// `post`: decision | blocker | next | done | note.
+    #[serde(default)]
+    pub kind: Option<crate::coordination::BoardKind>,
+    /// `post`: task the entry belongs to.
+    #[serde(default)]
+    pub task: Option<String>,
+    /// `post`: memory IDs the entry refers to.
+    #[serde(default)]
+    pub refs: Option<Vec<Id>>,
+    /// `read`: the `next_cursor` of your previous read (0 = from the start).
+    #[serde(default)]
+    pub cursor: Option<i64>,
+    #[serde(default)]
+    pub project: Option<String>,
+}
+
+/// `coordinate` answer; only the fields the action produces are present.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CoordinateOutput {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project: Option<ResolvedProject>,
+    /// Who Cobalt considers you (client@checkout).
+    pub holder: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub claim: Option<crate::coordination::ClaimOutcome>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub renewed: Option<crate::coordination::Claim>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub released: Option<bool>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub claims: Vec<crate::coordination::Claim>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub posted: Option<crate::coordination::BoardEntry>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub board: Option<crate::coordination::BoardPage>,
 }
