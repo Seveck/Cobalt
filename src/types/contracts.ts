@@ -12,7 +12,7 @@
  *  - i64/u64 counters are JS numbers (safe below 2^53).
  */
 
-export const CONTRACT_VERSION = "1.41.0";
+export const CONTRACT_VERSION = "1.42.0";
 export const SCHEMA_VERSION = 8;
 
 export type Uuid = string;
