@@ -1,7 +1,9 @@
 use std::collections::HashMap;
 
 use cobalt_core::enums::WriteAction;
+use cobalt_core::ids::timestamp_from_sql;
 use cobalt_core::model::NewBranch;
+use cobalt_core::search::SearchHit;
 use cobalt_core::traits::{BranchRepository, GovernanceService};
 
 use super::*;
@@ -124,13 +126,76 @@ async fn mixed_scope_prefers_comparable_project_hits_including_exact_identifiers
     }
 }
 
+async fn conflicting_search_hits() -> [SearchHit; 2] {
+    let dir = tempfile::tempdir().unwrap();
+    let docs = [
+        ("Set retry delay to 2 seconds", "2025-01-01T00:00:00Z"),
+        ("Set retry delay to 3 seconds", "2025-01-02T00:00:00Z"),
+    ];
+    let store = lexical_fixture(&dir, &docs.map(|(content, _)| content)).await;
+    let mut hits = Vec::new();
+    for (content, updated_at) in docs {
+        let mut memory = store
+            .save_memory(NewMemory {
+                confidence: Some(0.9),
+                ..new_memory(content)
+            })
+            .await
+            .unwrap()
+            .memory;
+        memory.updated_at = timestamp_from_sql(updated_at).unwrap();
+        hits.push(SearchHit {
+            memory,
+            score: 1.0,
+            similarity_score: 0.0,
+            vector_rank: None,
+            fts_rank: None,
+            bm25: None,
+            rrf_score: 1.0,
+            related_to: None,
+            outranked_by: None,
+        });
+    }
+    hits.try_into().unwrap()
+}
+
+#[tokio::test]
+async fn higher_confidence_tier_outranks_a_newer_conflict() {
+    let [older, newer] = conflicting_search_hits().await;
+    for (older_confidence, newer_confidence) in [(0.9, 0.5), (0.95, 0.94), (0.6, 0.59)] {
+        let (mut older, mut newer) = (older.clone(), newer.clone());
+        older.memory.confidence = older_confidence;
+        newer.memory.confidence = newer_confidence;
+        let hits = crate::conflicts::order_search_hits(vec![newer.clone(), older.clone()]);
+        newer.outranked_by = Some(older.memory.id);
+        assert_eq!(hits, vec![older, newer]);
+    }
+}
+
+#[tokio::test]
+async fn newer_conflict_wins_within_the_same_confidence_tier() {
+    let [mut older, newer] = conflicting_search_hits().await;
+    let hits = crate::conflicts::order_search_hits(vec![older.clone(), newer.clone()]);
+    older.outranked_by = Some(newer.memory.id);
+    assert_eq!(hits, vec![newer, older]);
+}
+
+#[tokio::test]
+async fn core_pin_is_excluded_from_conflict_ordering() {
+    let [mut pin, newer] = conflicting_search_hits().await;
+    pin.memory.is_core_pin = true;
+    pin.memory.confidence = 0.5;
+    let hits = vec![pin, newer];
+    assert_eq!(crate::conflicts::order_search_hits(hits.clone()), hits);
+}
+
 #[tokio::test]
 async fn newer_conflicts_lead_their_group_and_unrelated_hits_keep_their_order() {
     let dir = tempfile::tempdir().unwrap();
     let docs = [
-        ("Set retry delay to 2 seconds", 1.0),
-        ("Set retry delay to 3 seconds", 1.0),
-        ("Set retry delay to 4 seconds", 0.0),
+        ("Set retry delay to 2 seconds", 0.9),
+        ("Set retry delay to 3 seconds", 0.9),
+        ("Set retry delay to 4 seconds", 0.6),
         ("Retry delay documentation", 1.0),
         ("Retry delay metrics", 0.5),
     ];

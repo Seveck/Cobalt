@@ -201,8 +201,16 @@ pub(crate) fn order_search_hits(mut hits: Vec<SearchHit>) -> Vec<SearchHit> {
         .collect();
     let authority = |index: usize| {
         let memory = &hits[index].memory;
+        let confidence_tier = if memory.confidence >= 0.95 {
+            2
+        } else if memory.confidence >= 0.6 {
+            1
+        } else {
+            0
+        };
         (
             memory.project_id.is_some(),
+            confidence_tier,
             memory.updated_at,
             Reverse(index),
         )
