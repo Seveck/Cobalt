@@ -163,6 +163,7 @@ mod tests {
             suspicious: false,
             related_to: None,
             outranked_by: None,
+            conflict_unresolved: false,
             location: None,
         }
     }

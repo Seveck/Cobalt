@@ -1291,6 +1291,7 @@ Sí. Responde con los pasos y un botón Llévame ahí. También tienes la secci�
 - **¿Repetir una búsqueda de mi IA en el mapa?** Sí. Usa **Replay en 3D** en **Historial de consultas**.
 - **¿Ver cuánto dinero ahorré?** Sí, como estimación. Configura precios en **Ajustes → Opciones avanzadas → Ahorro**.
 - **¿Ver qué modelo usó mi IA externa en Actividad?** La vista identifica la aplicación, no su modelo.
+- **¿Cómo sé si mi IA se inventa algo?** Cuando Cobalt no tiene nada sobre lo que preguntas, tu IA te lo dice: no estaba en tu memoria y lo buscó o respondió por su cuenta. Si dos notas se contradicen y ninguna tiene más respaldo, tu IA te pregunta cuál es la correcta. Las notas que guarda una IA sin indicar su seguridad cuentan como deducidas (0,7), no como verificadas, y una suposición nunca desplaza a un dato más seguro.
 - **¿Conectar varias IAs a la misma memoria?** Sí. Activa los clientes compatibles en **Conectores**. Si cada una trabaja en su propia copia del proyecto (worktree de git), todas comparten las memorias del proyecto y cada una comprueba los archivos de su copia.
 - **¿Dejar que una IA lea sin cambiar nada?** Sí. Elige **Solo lectura** en su **Acceso**.
 - **¿Usar una IA que solo tengo en el navegador?** Sí. Lleva y trae información manualmente con **Puente Web AI**.

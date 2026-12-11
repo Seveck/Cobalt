@@ -538,7 +538,8 @@ impl Daemon {
                 category: m.category,
                 source_type: m.source_type,
                 confidence: m.confidence,
-                similarity,
+                // Two decimals carry all the signal; full floats cost ~8 tokens per result.
+                similarity: similarity.map(|v| (v * 100.0).round() / 100.0),
                 project: m.project_id.and_then(|p| names.get(&p).cloned()),
                 is_core_pin: m.is_core_pin,
                 is_reusable: m.is_reusable,
@@ -551,6 +552,7 @@ impl Daemon {
                 suspicious: false,
                 related_to: None,
                 outranked_by: None,
+                conflict_unresolved: false,
                 location: m.location,
             });
         }
@@ -710,10 +712,18 @@ impl Daemon {
             )
             .await?;
         let mut results = results;
+        let confidence: HashMap<Id, f64> = results.iter().map(|r| (r.id, r.confidence)).collect();
         for r in &mut results {
             r.related_to = related.get(&r.id).copied();
             r.outranked_by = outranked.get(&r.id).copied();
+            // Only recency decided between two notes as trustworthy as each other.
+            r.conflict_unresolved = r.outranked_by.is_some_and(|w| {
+                confidence
+                    .get(&w)
+                    .is_some_and(|wc| confidence_tier(*wc) == confidence_tier(r.confidence))
+            });
         }
+        let no_evidence = results.is_empty();
         let tokens = self.tokens.clone();
         let results =
             crate::shaping::shape_results(results, &query, budget, &ctx.sent, |t| tokens.count(t));
@@ -728,7 +738,16 @@ impl Daemon {
             results,
             savings: TokenSavings::default(),
             hint,
+            no_evidence,
         };
+        if no_evidence {
+            add_hint(
+                &mut output.hint,
+                "nothing in Cobalt matches this. Tell the user that Cobalt had no record of it \
+                 and that your answer comes from your own search or knowledge, not from their \
+                 memory.",
+            );
+        }
         self.fit_search_output(&mut output, budget, ctx);
         // Telemetry: only what was actually handed over.
         let kept: std::collections::HashSet<Id> = output.results.iter().map(|r| r.id).collect();
@@ -772,35 +791,61 @@ impl Daemon {
     ) {
         // Room for the savings numbers filled in after the answer is measured.
         const SAVINGS_RESERVE: usize = 16;
+        let budget = budget.saturating_sub(SAVINGS_RESERVE);
         if output.results.iter().any(|r| r.already_sent) {
             let note = "already_sent results have empty content: call search_memory with \
                         ids=[...] if they are no longer in your context.";
-            output.hint = Some(match output.hint.take() {
-                Some(h) => format!("{h} {note}"),
-                None => note.to_owned(),
-            });
+            add_hint(&mut output.hint, note);
         }
+        // Contradiction pairs before any cut: a cut that splits one is reported (v1.41.0).
+        let pairs: Vec<(Id, Id)> = output
+            .results
+            .iter()
+            .filter_map(|r| r.outranked_by.map(|w| (r.id, w)))
+            .collect();
+        let base_hint = output.hint.clone();
         let tokens = self.tokens.clone();
         let size = |o: &SearchMemoryOutput| {
             tokens
                 .count(&render::search_memory(o))
                 .max(tokens.count(&serde_json::to_string(o).unwrap_or_default()))
         };
-        let fits = crate::shaping::fit_budget(
-            output,
-            budget.saturating_sub(SAVINGS_RESERVE),
-            size,
-            |o| &mut o.results,
-            |t| tokens.count(t),
-            |t, n| tokens.truncate(t, n),
-        );
-        if !fits {
-            let note = "the project's core rules alone exceed max_tokens; raise max_tokens to \
-                        also get search results.";
-            output.hint = Some(match output.hint.take() {
-                Some(h) => format!("{h} {note}"),
-                None => note.to_owned(),
-            });
+        // The notes added after a cut take room too: fit again with them in place.
+        for _ in 0..3 {
+            let fits = crate::shaping::fit_budget(
+                output,
+                budget,
+                size,
+                |o| &mut o.results,
+                |t| tokens.count(t),
+                |t, n| tokens.truncate(t, n),
+            );
+            output.hint.clone_from(&base_hint);
+            let kept: std::collections::HashSet<Id> = output.results.iter().map(|r| r.id).collect();
+            let cut: Vec<String> = pairs
+                .iter()
+                .filter(|(a, b)| kept.contains(a) != kept.contains(b))
+                .map(|(a, b)| if kept.contains(a) { *b } else { *a })
+                .map(|id| id.to_string())
+                .collect();
+            if !cut.is_empty() {
+                add_hint(
+                    &mut output.hint,
+                    &format!(
+                        "max_tokens cut one side of a contradiction: fetch ids=[{}] before \
+                         relying on either side.",
+                        cut.join(", ")
+                    ),
+                );
+            }
+            if !fits {
+                let note = "the project's core rules alone exceed max_tokens; raise max_tokens \
+                            to also get search results.";
+                add_hint(&mut output.hint, note);
+            }
+            if !fits || size(output) <= budget || output.results.len() <= 1 {
+                break;
+            }
         }
         crate::shaping::mark_sent(&ctx.sent, &output.results);
     }
@@ -871,6 +916,7 @@ impl Daemon {
             results,
             savings: TokenSavings::default(),
             hint,
+            no_evidence: false,
         };
         self.fit_search_output(&mut output, budget, ctx);
         let kept: std::collections::HashSet<Id> = output.results.iter().map(|r| r.id).collect();
@@ -1388,7 +1434,8 @@ impl Daemon {
                     branch_id: None,
                     source_doc_id,
                     source_type: args.source_type,
-                    confidence: args.confidence,
+                    // An AI that does not rate its note made an inference, not a verified fact.
+                    confidence: Some(args.confidence.unwrap_or(MCP_DEFAULT_CONFIDENCE)),
                     is_core_pin: false,
                     is_reusable: args.is_reusable.unwrap_or(false),
                     reusable_snippet: snippet,
@@ -1867,6 +1914,14 @@ pub(crate) fn preview(text: &str, max_chars: usize) -> String {
         out.push('…');
     }
     out
+}
+
+/// Appends a sentence of guidance for the AI to an answer's `hint`.
+fn add_hint(hint: &mut Option<String>, note: &str) {
+    *hint = Some(match hint.take() {
+        Some(h) => format!("{h} {note}"),
+        None => note.to_owned(),
+    });
 }
 
 /// A memory's linked file as seen by this caller, compared at most once per answer.

@@ -100,6 +100,18 @@ Since v1.40.0:
   unknown plain `project` name; they fall back to auto-detection. `save_memory` and
   `create_handoff` still create it.
 
+Since v1.41.0:
+- `no_evidence: true` when nothing matched a query. The `hint` tells the AI to tell the user that
+  Cobalt had no record of it and that its answer comes from its own search or knowledge; the
+  global AI instructions say the same.
+- Contradictions are settled by confidence tier (≥0.95 verified, ≥0.6 inferred, else guess)
+  before recency. A loser whose contradiction only recency decided (same tier) carries
+  `conflict_unresolved: true` and the text tells the AI to ask the user which is right.
+- If `max_tokens` cuts one side of a contradiction, the `hint` lists the missing IDs to fetch
+  with `ids`. Hints count against the budget.
+- `save_memory` without `confidence` stores 0.7 (`MCP_DEFAULT_CONFIDENCE`); updates inherit.
+- `similarity` is rounded to two decimals.
+
 ### 2.2 `search_reusable_assets`
 
 **Docstring**
