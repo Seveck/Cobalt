@@ -16,6 +16,7 @@ pub mod catalog;
 pub mod config;
 pub mod config_manager;
 pub mod connectors;
+pub mod coordination;
 pub mod engine;
 #[cfg(feature = "engines")]
 pub mod engines;
@@ -47,7 +48,7 @@ pub use ids::{Id, MAIN_BRANCH_ID, MAIN_BRANCH_NAME, Timestamp};
 
 /// Version of the frozen contracts. Bump the minor version for additive changes and the
 /// major version for breaking ones (requires updating `src/types/contracts.ts`).
-pub const CONTRACT_VERSION: &str = "1.41.0";
+pub const CONTRACT_VERSION: &str = "1.42.0";
 
 /// SQLite schema version (`PRAGMA user_version`) expected by this build.
 pub const SCHEMA_VERSION: u32 = 8;
