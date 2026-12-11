@@ -88,7 +88,7 @@ Where: Map → Memory details → Source file.
 2. Use Copy path, or choose Relink file if the file has moved.
 3. Turn on Watch changes if you want. If you see File changed since saved, check the original.
 
-Limits: Watching a file updates the passages imported from it. Notes saved by you or an AI are kept.
+Limits: Watching a file updates the passages imported from it. Notes saved by you or an AI are kept. When an AI searches your memory, Cobalt warns it if a note's file changed, was deleted, or could not be checked. If the AI works in another copy of the project (a git worktree), Cobalt compares against that copy and gives the AI its path.
 
 Keywords: source, original document, page.
 
@@ -1291,7 +1291,7 @@ Yes. It gives you steps and a Take me there button. You can also open Help.
 - **Can I replay an AI search on the map?** Yes. Use **Replay in 3D** in **Request History**.
 - **Can I see how much money I saved?** Yes, as an estimate. Set your prices in **Settings → Advanced options → Savings**.
 - **Can I see which model my external AI used in Activity?** Activity only shows the name of the AI app.
-- **Can I connect several AI assistants to the same memory?** Yes. Turn on the supported assistants in **Connectors**.
+- **Can I connect several AI assistants to the same memory?** Yes. Turn on the supported assistants in **Connectors**. If each one works in its own copy of the project (a git worktree), they all share the project's memories and each one checks the files in its own copy.
 - **Can I let an AI read my memories without changing them?** Yes. Choose **Read only** under its **Access** setting.
 - **Can I use an AI I only have in my browser?** Yes. Copy information to and from it with **Web AI Bridge**.
 - **Can I pick up where I left off with another AI?** Yes. Ask a connected AI to save a handoff. Ask the next AI to resume it in the same project. A handoff is temporary.
