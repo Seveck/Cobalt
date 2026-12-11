@@ -344,6 +344,23 @@ async fn mcp_replay_baseline() {
     )
     .await;
 
+    let log_a = save(
+        &mut writer,
+        &project,
+        "Log level for production is warn.",
+        "decision",
+        json!({}),
+    )
+    .await;
+    let log_b = save(
+        &mut writer,
+        &project,
+        "Log level for production is debug.",
+        "decision",
+        json!({}),
+    )
+    .await;
+
     // Each query runs in a fresh session unless the case is about repeats.
     let ask = |query: &'static str, budget: Option<u64>| {
         let home = r.home.path().to_path_buf();
@@ -364,6 +381,14 @@ async fn mcp_replay_baseline() {
         "exact_identifier_top1",
         ids(&res).first() == Some(&identifier),
     );
+    report.case(
+        "found_is_not_no_evidence",
+        res["structuredContent"]["no_evidence"].is_null(),
+    );
+    report.case(
+        "default_confidence_inferred",
+        hit(&res, &identifier).is_some_and(|h| h["confidence"] == 0.7),
+    );
 
     let res = ask("cada cuánto se respalda la base de datos", None).await;
     report.sizes.push(r.size(&res));
@@ -376,6 +401,14 @@ async fn mcp_replay_baseline() {
     report.sizes.push(r.size(&res));
     let off_topic_hits = ids(&res).len();
     report.case("off_topic_abstains", off_topic_hits == 0);
+    // Phase 4: the AI is told to say Cobalt had nothing (user requirement).
+    report.case(
+        "off_topic_tells_user",
+        res["structuredContent"]["no_evidence"] == true
+            && res["structuredContent"]["hint"]
+                .as_str()
+                .is_some_and(|h| h.contains("Tell the user") && h.contains("no record")),
+    );
     report
         .notes
         .insert("off_topic_hits".into(), json!(off_topic_hits));
@@ -403,6 +436,33 @@ async fn mcp_replay_baseline() {
         hit(&res, id).is_some_and(|h| !h["outranked_by"].is_null() || h["conflict"].is_string())
     });
     report.case("contradiction_flagged", flagged);
+    // An older verified-ish note (0.9) beats a newer guess (0.5): settled, not unresolved.
+    report.case(
+        "contradiction_stronger_wins",
+        hit(&res, &deploy_b).is_some_and(|h| h["outranked_by"] == deploy_a.as_str())
+            && hit(&res, &deploy_b).is_some_and(|h| h["conflict_unresolved"].is_null()),
+    );
+    // A budget cut that drops one side of the contradiction says which ID is missing.
+    let tight = ask("deploy target region for the API", Some(200)).await;
+    let kept = ids(&tight);
+    report.case(
+        "budget_cut_contradiction_reported",
+        (kept.contains(&deploy_a) && kept.contains(&deploy_b))
+            || tight["structuredContent"]["hint"]
+                .as_str()
+                .is_some_and(|h| h.contains("cut one side")),
+    );
+
+    // Two equally supported notes disagree: only recency decided, so the AI must ask.
+    let res = ask("log level for production", None).await;
+    report.sizes.push(r.size(&res));
+    report.case(
+        "same_tier_contradiction_unresolved",
+        [&log_a, &log_b].iter().any(|id| {
+            hit(&res, id)
+                .is_some_and(|h| !h["outranked_by"].is_null() && h["conflict_unresolved"] == true)
+        }),
+    );
 
     // Stale source: the file changes after the memory was saved.
     std::fs::write(r.file("server.toml"), "port = 9090\nworkers = 8\n").unwrap();
@@ -604,6 +664,9 @@ async fn mcp_replay_baseline() {
         .await;
     let rules_tokens = r.size(&rules);
 
+    if std::env::var_os("COBALT_REPLAY_DUMP").is_some() {
+        println!("SIZES {:?}", report.sizes);
+    }
     let mut sorted = report.sizes.clone();
     sorted.sort_unstable();
     let baseline = json!({

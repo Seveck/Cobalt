@@ -319,6 +319,10 @@ pub struct CompactMemory {
     /// Contradicted by a more authoritative result in this answer: possibly outdated (v1.16.0).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outranked_by: Option<Id>,
+    /// The contradiction with `outranked_by` is not settled by evidence (same confidence tier,
+    /// only recency decided): ask the user which is right (v1.41.0).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub conflict_unresolved: bool,
     /// Lines or pages of `file_path` this result comes from: open only that part (v1.24.0).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub location: Option<crate::model::SourceLocation>,
@@ -352,6 +356,25 @@ pub struct SearchMemoryOutput {
     /// Guidance for the AI, e.g. when no project could be detected (v1.16.0).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hint: Option<String>,
+    /// Nothing in Cobalt matched the query (v1.41.0): the AI must tell the user that Cobalt had
+    /// no record of it and that the answer comes from its own search or knowledge.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub no_evidence: bool,
+}
+
+/// Confidence given to a memory an AI saves without rating it (v1.41.0): inferred, not
+/// verified. Users and imports keep `1.0`.
+pub const MCP_DEFAULT_CONFIDENCE: f64 = 0.7;
+
+/// Confidence tiers used to settle contradictions: verified, inferred, guess (v1.41.0).
+pub fn confidence_tier(confidence: f64) -> u8 {
+    if confidence >= 0.95 {
+        2
+    } else if confidence >= 0.6 {
+        1
+    } else {
+        0
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

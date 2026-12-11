@@ -1291,6 +1291,7 @@ Yes. It gives you steps and a Take me there button. You can also open Help.
 - **Can I replay an AI search on the map?** Yes. Use **Replay in 3D** in **Request History**.
 - **Can I see how much money I saved?** Yes, as an estimate. Set your prices in **Settings → Advanced options → Savings**.
 - **Can I see which model my external AI used in Activity?** Activity only shows the name of the AI app.
+- **How do I know whether my AI is making something up?** When Cobalt has nothing on what you ask, your AI tells you: it was not in your memory and it searched or answered on its own. If two notes contradict each other and neither is better supported, your AI asks you which one is right. Notes an AI saves without rating how sure it is count as inferred (0.7), not verified, and a guess never displaces a better-supported fact.
 - **Can I connect several AI assistants to the same memory?** Yes. Turn on the supported assistants in **Connectors**. If each one works in its own copy of the project (a git worktree), they all share the project's memories and each one checks the files in its own copy.
 - **Can I let an AI read my memories without changing them?** Yes. Choose **Read only** under its **Access** setting.
 - **Can I use an AI I only have in my browser?** Yes. Copy information to and from it with **Web AI Bridge**.
