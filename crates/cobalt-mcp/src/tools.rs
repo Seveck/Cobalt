@@ -3,18 +3,21 @@
 //! Token Firewall → store → telemetry → live `cobalt://mcp-activity` event.
 
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use cobalt_core::config::McpSettings;
-use cobalt_core::enums::{MemoryChangeKind, MemoryStatus, SourceType, TelemetryOperation};
+use cobalt_core::enums::{
+    FileAvailability, MemoryChangeKind, MemoryStatus, SourceType, TelemetryOperation,
+};
 use cobalt_core::error::{CobaltError, Result};
 use cobalt_core::firewall::FirewallVerdict;
 use cobalt_core::ids::Id;
 use cobalt_core::mcp::*;
 use cobalt_core::memoryignore::MemoryIgnore;
 use cobalt_core::model::{
-    Memory, MemoryChanged, NewHandoff, NewMemory, NewSourceDocument, UpdateMemoryRequest,
+    Memory, MemoryChanged, NewHandoff, NewMemory, NewSourceDocument, SourceDocument,
+    UpdateMemoryRequest,
 };
 use cobalt_core::scrubber::scrub;
 use cobalt_core::search::{ReusableAssetQuery, SearchFilter, SearchRequest, TokenSavings};
@@ -30,7 +33,7 @@ use crate::daemon::Daemon;
 
 /// How long `organize import` waits before answering that the import continues in the background.
 const IMPORT_WAIT: std::time::Duration = std::time::Duration::from_secs(20);
-use crate::project::{ClientContext, Resolved};
+use crate::project::{ClientContext, Resolved, Worktree};
 use crate::render;
 
 /// Max file size hashed/tokenized when linking `original_file_path`.
@@ -494,39 +497,41 @@ impl Daemon {
 
     // The async lookup between check and insert rules out the `entry` API.
     #[allow(clippy::map_entry)]
+    /// Token-lean results. Linked files are checked per result (contract v1.40.0): against the
+    /// caller's own worktree copy when it works in a linked git worktree, else the saved path.
     async fn compact(
         &self,
         memories: Vec<(Memory, Option<f64>)>,
         names: &HashMap<Id, String>,
+        checkout: Option<&Worktree>,
     ) -> Result<Vec<CompactMemory>> {
-        let mut paths: HashMap<Id, (Option<String>, bool)> = HashMap::new();
+        let mut docs: HashMap<Id, Option<LinkedFile>> = HashMap::new();
         let mut out = Vec::with_capacity(memories.len());
         for (m, similarity) in memories {
-            let (file_path, file_changed) = match m.source_doc_id {
+            // Ingest chunks are refreshed by the watcher in the main checkout; only memories
+            // written by agents/users are checked there. In a worktree everything is checked.
+            let authored = m.source_client.as_deref() != Some("cobalt-ingest");
+            let (file_path, source_state) = match m.source_doc_id {
                 Some(doc_id) => {
-                    if let std::collections::hash_map::Entry::Vacant(e) = paths.entry(doc_id) {
-                        let store = self.store();
-                        let doc = store.get_source_document(doc_id).await?;
-                        // Ingest chunks are refreshed by the watcher; only memories written by
-                        // agents/users are flagged when their file changed afterwards.
-                        let authored = m.source_client.as_deref() != Some("cobalt-ingest");
-                        // The watcher refreshes the document when its file changes, so a
-                        // document updated after this memory means the memory may be outdated.
-                        let changed = authored
-                            && match &doc {
-                                Some(d) if d.updated_at > m.updated_at => true,
-                                Some(_) => matches!(
-                                    store.verify_source_document(doc_id).await,
-                                    Ok(cobalt_core::enums::FileAvailability::Modified)
-                                ),
-                                None => false,
-                            };
-                        e.insert((doc.map(|d| d.file_path), changed));
+                    if !docs.contains_key(&doc_id) {
+                        let linked = self.linked_file(doc_id, checkout).await?;
+                        docs.insert(doc_id, linked);
                     }
-                    paths.get(&doc_id).cloned().unwrap_or((None, false))
+                    match docs.get_mut(&doc_id).and_then(Option::as_mut) {
+                        Some(file) => {
+                            let state = if authored || file.in_worktree {
+                                file.state_for(self, &m).await
+                            } else {
+                                None
+                            };
+                            (Some(file.path.clone()), state)
+                        }
+                        None => (None, None),
+                    }
                 }
-                None => (None, false),
+                None => (None, None),
             };
+            let file_changed = source_state == Some(SourceState::Modified);
             out.push(CompactMemory {
                 id: m.id,
                 content: m.content,
@@ -539,6 +544,7 @@ impl Daemon {
                 is_reusable: m.is_reusable,
                 file_path,
                 file_changed,
+                source_state,
                 updated_at: m.updated_at,
                 excerpt: false,
                 already_sent: false,
@@ -614,7 +620,10 @@ impl Daemon {
     ) -> Result<ToolOutput> {
         let started = Instant::now();
         self.guard_read(ctx)?;
-        let resolved = self.resolve_project(args.project.as_deref(), ctx).await?;
+        let resolved = self
+            .resolve_project_for_read(args.project.as_deref(), ctx)
+            .await?;
+        let checkout = self.caller_worktree(args.project.as_deref(), ctx);
         let budget = args
             .max_tokens
             .unwrap_or(self.config.get().search.response_token_budget)
@@ -628,7 +637,15 @@ impl Daemon {
             }
             (None, Some(ids)) => {
                 return self
-                    .fetch_by_ids(ids, &args, &resolved, ctx, budget, started)
+                    .fetch_by_ids(
+                        ids,
+                        &args,
+                        &resolved,
+                        ctx,
+                        budget,
+                        started,
+                        checkout.as_ref(),
+                    )
                     .await;
             }
             (Some(_), None) => {}
@@ -664,6 +681,7 @@ impl Daemon {
             .compact(
                 response.core_rules.into_iter().map(|m| (m, None)).collect(),
                 &names,
+                checkout.as_ref(),
             )
             .await?;
         let related: HashMap<Id, Id> = response
@@ -688,6 +706,7 @@ impl Daemon {
                     })
                     .collect(),
                 &names,
+                checkout.as_ref(),
             )
             .await?;
         let mut results = results;
@@ -787,6 +806,7 @@ impl Daemon {
     }
 
     /// `search_memory { ids }`: the given memories again, with the visibility of a search.
+    #[allow(clippy::too_many_arguments)]
     async fn fetch_by_ids(
         &self,
         ids: &[Id],
@@ -795,6 +815,7 @@ impl Daemon {
         ctx: &ClientContext,
         budget: usize,
         started: Instant,
+        checkout: Option<&Worktree>,
     ) -> Result<ToolOutput> {
         const MAX_IDS: usize = 10;
         if ids.len() > MAX_IDS {
@@ -838,7 +859,7 @@ impl Daemon {
                 content_snapshot: Some(m.content.clone()),
             })
             .collect();
-        let results = self.compact(found, &names).await?;
+        let results = self.compact(found, &names, checkout).await?;
         let hint = (results.len() < seen.len()).then(|| {
             "some ids were not found or are not visible from this project (archived, encrypted, \
              another project or branch)."
@@ -1558,7 +1579,9 @@ impl Daemon {
     ) -> Result<ToolOutput> {
         let started = Instant::now();
         self.guard_read(ctx)?;
-        let resolved = self.resolve_project(args.project.as_deref(), ctx).await?;
+        let resolved = self
+            .resolve_project_for_read(args.project.as_deref(), ctx)
+            .await?;
         let handoff = self
             .store()
             .resume_handoff(resolved.project_id(), &ctx.client_name)
@@ -1587,7 +1610,9 @@ impl Daemon {
     ) -> Result<ToolOutput> {
         let started = Instant::now();
         self.guard_read(ctx)?;
-        let resolved = self.resolve_project(args.project.as_deref(), ctx).await?;
+        let resolved = self
+            .resolve_project_for_read(args.project.as_deref(), ctx)
+            .await?;
         let laws = self.store().list_core_rules(resolved.project_id()).await?;
         let prefs = self.store().list_preferences(resolved.project_id()).await?;
         let items = laws
@@ -1628,10 +1653,14 @@ impl Daemon {
         Ok(ListProjectRulesOutput {
             project: resolved.to_output(),
             core_laws: self
-                .compact(laws.into_iter().map(|m| (m, None)).collect(), &names)
+                .compact(laws.into_iter().map(|m| (m, None)).collect(), &names, None)
                 .await?,
             preferences: self
-                .compact(preferences.into_iter().map(|m| (m, None)).collect(), &names)
+                .compact(
+                    preferences.into_iter().map(|m| (m, None)).collect(),
+                    &names,
+                    None,
+                )
                 .await?,
         })
     }
@@ -1838,6 +1867,104 @@ pub(crate) fn preview(text: &str, max_chars: usize) -> String {
         out.push('…');
     }
     out
+}
+
+/// A memory's linked file as seen by this caller, compared at most once per answer.
+struct LinkedFile {
+    doc: SourceDocument,
+    /// Path shown to the AI: the caller's worktree copy, or the saved path.
+    path: String,
+    in_worktree: bool,
+    file: Option<FileCheck>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FileCheck {
+    Same,
+    Differs,
+    Gone,
+    Unknown,
+}
+
+impl LinkedFile {
+    async fn state_for(&mut self, daemon: &Daemon, m: &Memory) -> Option<SourceState> {
+        let file = match self.file {
+            Some(file) => file,
+            None => {
+                let file = self.compare(daemon).await;
+                self.file = Some(file);
+                file
+            }
+        };
+        match file {
+            FileCheck::Differs => Some(SourceState::Modified),
+            FileCheck::Gone => Some(SourceState::Missing),
+            FileCheck::Unknown => Some(SourceState::Unchecked),
+            // The watcher refreshes the document when its file changes, so a document updated
+            // after this (authored) memory means the memory may be outdated.
+            FileCheck::Same
+                if m.source_client.as_deref() != Some("cobalt-ingest")
+                    && self.doc.updated_at > m.updated_at =>
+            {
+                Some(SourceState::Modified)
+            }
+            FileCheck::Same => None,
+        }
+    }
+
+    async fn compare(&self, daemon: &Daemon) -> FileCheck {
+        if self.doc.is_dir {
+            return FileCheck::Same;
+        }
+        if !self.in_worktree {
+            return match daemon.store().verify_source_document(self.doc.id).await {
+                Ok(FileAvailability::Available) => FileCheck::Same,
+                Ok(FileAvailability::Modified) => FileCheck::Differs,
+                Ok(FileAvailability::SnippetOnly | FileAvailability::Missing) => FileCheck::Gone,
+                Err(_) => FileCheck::Unknown,
+            };
+        }
+        let Some(expected) = self.doc.file_hash.clone() else {
+            return FileCheck::Unknown;
+        };
+        let path = PathBuf::from(&self.path);
+        let hashed = tokio::task::spawn_blocking(move || -> std::io::Result<Option<String>> {
+            let meta = std::fs::metadata(&path)?;
+            if !meta.is_file() || meta.len() > MAX_LINKED_FILE_BYTES {
+                return Ok(None);
+            }
+            Ok(Some(hex::encode(Sha256::digest(std::fs::read(&path)?))))
+        })
+        .await;
+        match hashed {
+            Ok(Ok(Some(hash))) if hash == expected => FileCheck::Same,
+            Ok(Ok(Some(_))) => FileCheck::Differs,
+            Ok(Err(e)) if e.kind() == std::io::ErrorKind::NotFound => FileCheck::Gone,
+            _ => FileCheck::Unknown,
+        }
+    }
+}
+
+impl Daemon {
+    async fn linked_file(
+        &self,
+        doc_id: Id,
+        checkout: Option<&Worktree>,
+    ) -> Result<Option<LinkedFile>> {
+        let Some(doc) = self.store().get_source_document(doc_id).await? else {
+            return Ok(None);
+        };
+        let mapped = checkout.and_then(|wt| wt.map(&doc.file_path));
+        Ok(Some(LinkedFile {
+            path: mapped.as_ref().map_or_else(
+                || doc.file_path.clone(),
+                |p| p.to_string_lossy().into_owned(),
+            ),
+            in_worktree: mapped.is_some(),
+            doc,
+            file: None,
+        }))
+    }
 }
 
 #[cfg(test)]

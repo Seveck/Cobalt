@@ -118,6 +118,41 @@ fn percent_decode(s: &str) -> String {
 /// For a path inside a linked git worktree (`git worktree add`), the same path inside the
 /// main checkout. `None` for main checkouts, submodules and paths outside git.
 pub fn main_checkout_path(path: &Path) -> Option<std::path::PathBuf> {
+    let (worktree, main) = worktree_roots(path)?;
+    Some(main.join(path.strip_prefix(&worktree).ok()?))
+}
+
+/// A linked git worktree that contains `path`: its root and the main checkout root it mirrors.
+/// Evidence saved from the main checkout is checked against the worktree's own files.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Worktree {
+    pub root: std::path::PathBuf,
+    pub main: std::path::PathBuf,
+}
+
+impl Worktree {
+    pub fn of(path: &Path) -> Option<Self> {
+        worktree_roots(path).map(|(root, main)| Self { root, main })
+    }
+
+    /// The worktree's copy of a file saved under the main checkout, if it is under it.
+    pub fn map(&self, main_path: &str) -> Option<std::path::PathBuf> {
+        let p = Path::new(main_path);
+        let rel = p
+            .strip_prefix(&self.main)
+            .ok()
+            .map(Path::to_path_buf)
+            .or_else(|| {
+                let canon = std::fs::canonicalize(p.parent()?)
+                    .ok()?
+                    .join(p.file_name()?);
+                canon.strip_prefix(&self.main).ok().map(Path::to_path_buf)
+            })?;
+        Some(self.root.join(rel))
+    }
+}
+
+fn worktree_roots(path: &Path) -> Option<(std::path::PathBuf, std::path::PathBuf)> {
     let worktree = path.ancestors().find(|dir| dir.join(".git").exists())?;
     let dot_git = std::fs::read_to_string(worktree.join(".git")).ok()?; // a dir fails here
     let gitdir = Path::new(dot_git.trim().strip_prefix("gitdir:")?.trim());
@@ -129,7 +164,8 @@ pub fn main_checkout_path(path: &Path) -> Option<std::path::PathBuf> {
         return None; // bare repository: no main checkout
     }
     let main = common.parent()?;
-    Some(main.join(path.strip_prefix(worktree).ok()?))
+    let root = std::fs::canonicalize(worktree).unwrap_or_else(|_| worktree.to_path_buf());
+    Some((root, main.to_path_buf()))
 }
 
 /// Directories too broad to be a project (home, filesystem root).
@@ -143,10 +179,43 @@ fn is_too_broad(path: &str) -> bool {
 }
 
 impl Daemon {
+    /// Resolution for tools that write: an unknown plain project name creates that project.
     pub async fn resolve_project(
         &self,
         arg: Option<&str>,
         ctx: &ClientContext,
+    ) -> Result<Resolved> {
+        self.resolve_project_with(arg, ctx, true).await
+    }
+
+    /// Resolution for tools that only read: an unknown plain name never creates a project (a
+    /// typo or a worktree folder name would leave an empty one); auto-detection is used instead.
+    pub async fn resolve_project_for_read(
+        &self,
+        arg: Option<&str>,
+        ctx: &ClientContext,
+    ) -> Result<Resolved> {
+        self.resolve_project_with(arg, ctx, false).await
+    }
+
+    /// The caller's own checkout when it is a linked git worktree: the explicit absolute
+    /// `project` path, else the first usable MCP root, else the bridge's working directory.
+    pub fn caller_worktree(&self, arg: Option<&str>, ctx: &ClientContext) -> Option<Worktree> {
+        let explicit = arg
+            .map(str::trim)
+            .filter(|a| Path::new(a).is_absolute())
+            .map(str::to_owned);
+        let place = explicit
+            .or_else(|| ctx.roots.iter().find(|r| !is_too_broad(r)).cloned())
+            .or_else(|| ctx.cwd.clone().filter(|c| !is_too_broad(c)))?;
+        Worktree::of(Path::new(&place))
+    }
+
+    async fn resolve_project_with(
+        &self,
+        arg: Option<&str>,
+        ctx: &ClientContext,
+        create_named: bool,
     ) -> Result<Resolved> {
         if let Some(raw) = arg.map(str::trim).filter(|s| !s.is_empty()) {
             if raw.eq_ignore_ascii_case("global") {
@@ -160,6 +229,9 @@ impl Daemon {
             }
             if Path::new(raw).is_absolute() {
                 return self.resolve_path(raw).await;
+            }
+            if !create_named {
+                return Box::pin(self.resolve_project_with(None, ctx, false)).await;
             }
             // Unknown plain name: create it (AIs often name the project they are working on).
             let project = self
@@ -249,6 +321,15 @@ mod tests {
         let main = std::fs::canonicalize(&main).unwrap();
 
         assert_eq!(main_checkout_path(&wt), Some(main.clone()));
+        // Files saved under the main checkout map to the worktree's own copy.
+        let worktree = Worktree::of(&wt.join("src")).unwrap();
+        let wt_root = std::fs::canonicalize(&wt).unwrap();
+        assert_eq!(worktree.root, wt_root);
+        assert_eq!(
+            worktree.map(&main.join("src/lib.rs").to_string_lossy()),
+            Some(wt_root.join("src/lib.rs"))
+        );
+        assert_eq!(worktree.map("/elsewhere/lib.rs"), None);
         assert_eq!(main_checkout_path(&wt.join("src")), Some(main.join("src")));
         // The main checkout itself and submodules (no commondir) are left alone.
         assert_eq!(main_checkout_path(&main), None);

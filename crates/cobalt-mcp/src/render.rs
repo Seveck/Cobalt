@@ -81,10 +81,16 @@ pub fn search_memory(o: &SearchMemoryOutput) -> String {
         } else {
             ""
         };
-        let stale = if m.file_changed {
-            " ⚠ file changed since saved — re-check before trusting"
-        } else {
-            ""
+        let stale = match m.source_state {
+            Some(cobalt_core::mcp::SourceState::Modified) => {
+                " ⚠ file changed since saved — re-check before trusting"
+            }
+            Some(cobalt_core::mcp::SourceState::Missing) => {
+                " ⚠ file missing in this checkout — do not rely on it without checking"
+            }
+            Some(cobalt_core::mcp::SourceState::Unchecked) => " ⚠ file not checked",
+            None if m.file_changed => " ⚠ file changed since saved — re-check before trusting",
+            None => "",
         };
         // Only a doubt is worth tokens: 1.0 (verified, the default) prints nothing.
         let unsure = if m.confidence < 0.995 {
@@ -343,6 +349,7 @@ mod tests {
             is_reusable: false,
             file_path: None,
             file_changed: false,
+            source_state: None,
             updated_at: cobalt_core::ids::now(),
             excerpt: false,
             already_sent: false,

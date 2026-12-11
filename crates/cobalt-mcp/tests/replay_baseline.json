@@ -1,8 +1,8 @@
 {
   "schema_tokens": 967,
-  "rules_tokens": 122,
-  "response_tokens_p50": 254,
-  "response_tokens_p95": 472,
+  "rules_tokens": 128,
+  "response_tokens_p50": 268,
+  "response_tokens_p95": 311,
   "cases": {
     "budget_200_respected_on_wire": false,
     "budget_200_structured_within": true,
@@ -10,20 +10,25 @@
     "contradiction_both_returned": true,
     "contradiction_flagged": true,
     "exact_identifier_top1": true,
+    "main_checkout_unaffected": true,
     "natural_spanish_top3": true,
     "off_topic_abstains": true,
+    "read_unknown_name_creates_nothing": true,
     "refetch_by_id": true,
     "refetch_respects_project": true,
     "repeat_can_refetch_evidence": false,
     "repeat_is_deduplicated": true,
     "stale_file_flagged": true,
-    "superseded_newest_wins": true
+    "superseded_newest_wins": true,
+    "worktree_diverged_flagged": true,
+    "worktree_missing_flagged": true,
+    "worktree_same_file_no_warning": true
   },
   "notes": {
     "budget_200_hits": 1,
-    "budget_200_structured_tokens": 163,
+    "budget_200_structured_tokens": 167,
     "budget_200_text_tokens": 80,
-    "budget_200_wire_tokens": 252,
+    "budget_200_wire_tokens": 256,
     "off_topic_hits": 0
   }
 }

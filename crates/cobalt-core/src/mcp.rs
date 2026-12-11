@@ -298,6 +298,10 @@ pub struct CompactMemory {
     /// The linked file changed on disk after this memory was saved: treat it as possibly outdated.
     #[serde(default, skip_serializing_if = "is_false")]
     pub file_changed: bool,
+    /// Why the linked file cannot back this memory as saved (v1.40.0); omitted when it matches.
+    /// Checked against the caller's own checkout when it is a linked git worktree.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_state: Option<SourceState>,
     pub updated_at: Timestamp,
     /// `content` is an excerpt around the query terms (open `file_path` for the rest).
     #[serde(default, skip_serializing_if = "is_false")]
@@ -318,6 +322,18 @@ pub struct CompactMemory {
     /// Lines or pages of `file_path` this result comes from: open only that part (v1.24.0).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub location: Option<crate::model::SourceLocation>,
+}
+
+/// State of a memory's linked file when it no longer plainly matches (contract v1.40.0).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SourceState {
+    /// The file differs from what the memory was saved from: re-check before trusting.
+    Modified,
+    /// The file is gone (deleted or never present in this checkout).
+    Missing,
+    /// The file could not be compared (folder, too large, unreadable).
+    Unchecked,
 }
 
 #[allow(clippy::trivially_copy_pass_by_ref)]

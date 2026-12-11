@@ -86,6 +86,20 @@ Since v1.39.0:
   omits empty `core_rules` and a missing `hint`: a missing field means its default.
 - Regression gate: `crates/cobalt-mcp/tests/replay.rs` against `replay_baseline.json`.
 
+Since v1.40.0:
+- Each result with a linked file may carry `source_state`: `modified` (differs from what the
+  memory was saved from; `file_changed` is also `true`), `missing` (gone in this checkout) or
+  `unchecked` (folder, too large or unreadable). Omitted when the file matches. Computed per
+  result, so two results from one file can differ (an older note vs a fresher chunk).
+- Caller checkout: the explicit absolute `project` path, else the first MCP root that is not too
+  broad, else the bridge working directory. When it is a linked git worktree, files saved under
+  the main checkout are compared with the worktree's copy (bytes on disk, so uncommitted edits
+  count) and `file_path` points to that copy; ingest chunks are compared there too. In the main
+  checkout only memories written by AIs/users are checked (the watcher refreshes ingest chunks).
+- `search_memory`, `list_project_rules` and `resume_handoff` never create a project from an
+  unknown plain `project` name; they fall back to auto-detection. `save_memory` and
+  `create_handoff` still create it.
+
 ### 2.2 `search_reusable_assets`
 
 **Docstring**

@@ -88,7 +88,7 @@ Dónde: Mapa → Detalles de la memoria → Archivo de origen.
 2. Usa Copiar ruta o Re-enlazar archivo si se movió.
 3. Activa Vigilar cambios si quieres. Si ves El archivo cambió desde que se guardó, revisa el original.
 
-Límites: La vigilancia actualiza fragmentos importados. Las notas manuales y de IA se conservan.
+Límites: La vigilancia actualiza fragmentos importados. Las notas manuales y de IA se conservan. Cuando una IA consulta tu memoria, Cobalt le avisa si el archivo de una nota cambió, se borró o no se pudo comprobar. Si la IA trabaja en otra copia del proyecto (un worktree de git), compara con su propia copia y le da la ruta de esa copia.
 
 Palabras clave: fuente, documento original, página.
 
@@ -1291,7 +1291,7 @@ Sí. Responde con los pasos y un botón Llévame ahí. También tienes la secci�
 - **¿Repetir una búsqueda de mi IA en el mapa?** Sí. Usa **Replay en 3D** en **Historial de consultas**.
 - **¿Ver cuánto dinero ahorré?** Sí, como estimación. Configura precios en **Ajustes → Opciones avanzadas → Ahorro**.
 - **¿Ver qué modelo usó mi IA externa en Actividad?** La vista identifica la aplicación, no su modelo.
-- **¿Conectar varias IAs a la misma memoria?** Sí. Activa los clientes compatibles en **Conectores**.
+- **¿Conectar varias IAs a la misma memoria?** Sí. Activa los clientes compatibles en **Conectores**. Si cada una trabaja en su propia copia del proyecto (worktree de git), todas comparten las memorias del proyecto y cada una comprueba los archivos de su copia.
 - **¿Dejar que una IA lea sin cambiar nada?** Sí. Elige **Solo lectura** en su **Acceso**.
 - **¿Usar una IA que solo tengo en el navegador?** Sí. Lleva y trae información manualmente con **Puente Web AI**.
 - **¿Retomar con otra IA donde me quedé?** Sí. Pídele a una IA conectada que guarde un relevo y a la siguiente que lo retome en el mismo proyecto. El relevo es temporal.

@@ -492,6 +492,112 @@ async fn mcp_replay_baseline() {
         .await;
     report.case("refetch_respects_project", hit(&leak, &foreign).is_none());
 
+    // Phase 3: an agent working in a linked git worktree of the project.
+    let main = std::fs::canonicalize(r.project_dir.path()).unwrap();
+    let worktree_dir = tempfile::tempdir().unwrap();
+    let wt = std::fs::canonicalize(worktree_dir.path())
+        .unwrap()
+        .join("agent-wt");
+    let admin = main.join(".git/worktrees/agent-wt");
+    std::fs::create_dir_all(&admin).unwrap();
+    std::fs::create_dir_all(&wt).unwrap();
+    std::fs::write(admin.join("commondir"), "../..\n").unwrap();
+    std::fs::write(wt.join(".git"), format!("gitdir: {}\n", admin.display())).unwrap();
+    let home_path = r.home.path().to_path_buf();
+    let wt_save = |name: &'static str, main_text: &'static str, content: &'static str| {
+        let main = main.clone();
+        let project = project.clone();
+        let home = home_path.clone();
+        async move {
+            std::fs::write(main.join(name), main_text).unwrap();
+            let mut c = Client::open(&home).await;
+            save(
+                &mut c,
+                &project,
+                content,
+                "code",
+                json!({ "original_file_path": main.join(name).to_string_lossy() }),
+            )
+            .await
+        }
+    };
+    let same = wt_save(
+        "limits.toml",
+        "max_upload_mb = 50\n",
+        "limits.toml caps uploads at 50 MB.",
+    )
+    .await;
+    let diverged = wt_save(
+        "router.rs",
+        "fn route() { v1() }\n",
+        "router.rs sends every request to the v1 handler.",
+    )
+    .await;
+    let gone = wt_save(
+        "legacy.rs",
+        "fn legacy() {}\n",
+        "legacy.rs keeps the legacy importer entry point.",
+    )
+    .await;
+    std::fs::write(wt.join("limits.toml"), "max_upload_mb = 50\n").unwrap();
+    std::fs::write(wt.join("router.rs"), "fn route() { v2() }\n").unwrap();
+    let wt_path = wt.to_string_lossy().into_owned();
+    let ask_wt = |query: &'static str| {
+        let home = r.home.path().to_path_buf();
+        let wt_path = wt_path.clone();
+        async move {
+            Client::open(&home)
+                .await
+                .call(
+                    "search_memory",
+                    json!({ "query": query, "project": wt_path }),
+                )
+                .await
+        }
+    };
+    let res = ask_wt("limits.toml caps uploads").await;
+    report.sizes.push(r.size(&res));
+    report.case(
+        "worktree_same_file_no_warning",
+        hit(&res, &same).is_some_and(|h| h["source_state"].is_null() && h["file_changed"] != true),
+    );
+    let res = ask_wt("router.rs request handler").await;
+    report.sizes.push(r.size(&res));
+    report.case(
+        "worktree_diverged_flagged",
+        hit(&res, &diverged).is_some_and(|h| {
+            h["source_state"] == "modified"
+                && h["file_path"]
+                    .as_str()
+                    .is_some_and(|p| p.starts_with(&wt_path))
+        }),
+    );
+    let res = ask_wt("legacy importer entry point").await;
+    report.sizes.push(r.size(&res));
+    report.case(
+        "worktree_missing_flagged",
+        hit(&res, &gone).is_some_and(|h| h["source_state"] == "missing"),
+    );
+    // The same memories seen from the main checkout are still current there.
+    let res = ask("router.rs request handler", None).await;
+    report.case(
+        "main_checkout_unaffected",
+        hit(&res, &diverged).is_some_and(|h| h["source_state"].is_null()),
+    );
+    // Reading with an unknown project name must not create a project.
+    let read = Client::open(r.home.path())
+        .await
+        .call(
+            "list_project_rules",
+            json!({ "project": "no-such-project-typo" }),
+        )
+        .await;
+    report.case(
+        "read_unknown_name_creates_nothing",
+        read["structuredContent"]["project"]["created"] != true
+            && read["structuredContent"]["project"]["name"] != "no-such-project-typo",
+    );
+
     let rules = Client::open(r.home.path())
         .await
         .call("list_project_rules", json!({ "project": project }))

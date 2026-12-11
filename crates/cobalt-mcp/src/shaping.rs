@@ -156,6 +156,7 @@ mod tests {
             is_reusable: false,
             file_path: path.map(str::to_owned),
             file_changed: false,
+            source_state: None,
             updated_at: cobalt_core::ids::now(),
             excerpt: false,
             already_sent: false,
