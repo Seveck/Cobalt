@@ -320,6 +320,10 @@ pub(crate) fn migrate(conn: &mut Connection) -> Result<()> {
         tx.execute_batch(include_str!("saved_graphs.sql"))
             .map_err(sql_error)?;
     }
+    if version < 9 {
+        tx.execute_batch(include_str!("coordination.sql"))
+            .map_err(sql_error)?;
+    }
     if version < SCHEMA_VERSION {
         tx.pragma_update(None, "user_version", SCHEMA_VERSION)
             .map_err(sql_error)?;

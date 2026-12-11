@@ -240,9 +240,9 @@ async fn migration_sets_canonical_schema_and_connection_pragmas() {
         let tables = stmt.query_map([], |row| row.get(0)).unwrap().collect::<rusqlite::Result<Vec<String>>>().unwrap();
         assert_eq!(tables, [
             "app_config", "assistant_actions", "assistant_conversations", "assistant_gemini_history", "assistant_groups",
-            "assistant_messages", "assistant_providers", "branches", "graph_changes", "handoffs", "installed_themes",
+            "assistant_messages", "assistant_providers", "board_entries", "branches", "claims", "graph_changes", "handoffs", "installed_themes",
             "memories", "memories_fts", "memory_edges", "memory_proposals", "projects",
-            "saved_graphs", "snapshots", "source_documents", "telemetry_logs", "usage_hourly",
+            "saved_graphs", "snapshots", "source_documents", "sqlite_sequence", "telemetry_logs", "usage_hourly",
         ]);
         let main = crate::repositories::branch(conn, None)?;
         assert_eq!(main.id, MAIN_BRANCH_ID);
@@ -1147,6 +1147,7 @@ async fn pruning_removes_archived_ingest_vectors_and_keeps_linked_vectors() {
 mod proposals;
 mod similarity;
 
+mod coordination;
 mod custom_graphs;
 mod governance_timing;
 mod memory_sources;

@@ -6,6 +6,7 @@ use cobalt_core::traits::{GraphRepository, SnapshotRepository};
 use rusqlite::params;
 
 use super::SqliteStore;
+use crate::SCHEMA_VERSION;
 
 fn day(day: u8) -> Timestamp {
     timestamp_from_sql(&format!("2026-11-{day:02}T00:00:00.000Z")).unwrap()
@@ -465,6 +466,8 @@ async fn version_seven_migrates_without_a_snapshot() {
         .write(move |conn| {
             conn.execute_batch(
                 "DROP TABLE saved_graphs;
+             DROP TABLE claims;
+             DROP TABLE board_entries;
              DROP INDEX idx_memories_graph_activity;
              DROP INDEX idx_memories_graph_created;
              DROP INDEX idx_memories_graph_updated;
@@ -484,7 +487,7 @@ async fn version_seven_migrates_without_a_snapshot() {
 
     let store = SqliteStore::open_at(path.clone()).await.unwrap();
     store.db.write(|conn| {
-        assert_eq!(conn.pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0)).unwrap(), 8);
+        assert_eq!(conn.pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0)).unwrap(), SCHEMA_VERSION);
         let error = conn.execute(
             "INSERT INTO saved_graphs VALUES ('bad', 'invalid json', 'claude-code', 'now', 'now')", []
         ).unwrap_err();
