@@ -1110,6 +1110,20 @@ Limits: You can skip any step or the whole guide; it doesn't open on its own aga
 
 Keywords: get started, first steps, how to use, don't know what to do, set up, connect my AI, tutorial.
 
+### See what's new in each version
+
+After each update, Cobalt shows you once what is new and what was fixed.
+
+Where: it opens on its own when you open Cobalt after updating. Later: Help (? button) → What's new, or Help → About → What's new.
+
+1. Read the New and Fixed groups for your version.
+2. Below, under Earlier versions, you see the notes of past versions.
+3. Click Got it or press Escape to close it.
+
+Limits: It doesn't open on a new install (the getting-started guide shows instead). The notes ship inside the app and work offline. They are the same as on the Cobalt website and on each GitHub release.
+
+Keywords: what's new, changes, update, release notes, what was fixed.
+
 ### Read the guide
 
 You can read this guide in Cobalt. Search for a topic or use a Take me there button to open its screen.
