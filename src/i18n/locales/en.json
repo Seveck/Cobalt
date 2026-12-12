@@ -1533,7 +1533,9 @@
     },
     "emptyTitle": "Agent coordination is not active yet",
     "emptyDesc": "Turn on \"Coordinate agents\" in Connectors > Optional tools so your AIs can reserve tasks or files and post updates to the shared board.",
-    "emptyAction": "Open Connectors"
+    "emptyAction": "Open Connectors",
+    "emptyActiveTitle": "No AI has reserved anything or written on the board yet",
+    "emptyActiveDesc": "If you just turned coordination on, reconnect your AIs so they can see and use this tool."
   },
   "ingest": {
     "regionLabel": "Import activity",
