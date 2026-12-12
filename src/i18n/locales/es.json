@@ -1499,9 +1499,41 @@
   "sectionTabs": {
     "stats": "Resumen",
     "telemetry": "Registro de llamadas",
+    "agents": "Agentes",
     "settings": "General",
     "tools": "Datos y herramientas",
     "store": "Temas"
+  },
+  "agents": {
+    "title": "Agentes",
+    "subtitle": "Reservas de trabajo activas y tablón compartido entre tus IAs.",
+    "claimsTitle": "Reservas activas",
+    "claimsCount": "{{count}} activas",
+    "claimsEmpty": "No hay reservas activas ahora mismo.",
+    "boardTitle": "Tablón compartido",
+    "boardCount": "{{count}} entradas",
+    "boardEmpty": "Todavía no hay entradas en el tablón.",
+    "globalProject": "Global",
+    "release": "Liberar",
+    "releasing": "Liberando…",
+    "expiresIn": "Expira en {{time}}",
+    "expired": "Expirada",
+    "kind": {
+      "decision": "Decisión",
+      "blocker": "Bloqueo",
+      "next": "Siguiente",
+      "done": "Hecho",
+      "note": "Nota"
+    },
+    "relative": {
+      "justNow": "ahora",
+      "minutesAgo": "hace {{count}} min",
+      "hoursAgo": "hace {{count}} h",
+      "daysAgo": "hace {{count}} d"
+    },
+    "emptyTitle": "La coordinación entre agentes aún no está activa",
+    "emptyDesc": "Activa \"Coordinar agentes\" en Conectores > Herramientas opcionales para que tus IAs puedan reservar tareas o archivos y publicar avisos en el tablón compartido.",
+    "emptyAction": "Abrir Conectores"
   },
   "ingest": {
     "regionLabel": "Actividad de importación",
