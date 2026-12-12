@@ -1,3 +1,4 @@
+import { formatAiClientName } from "@/lib/format";
 import { IpcError } from "@/lib/ipc";
 import type { ClientUsageStats, UsageDay } from "@/types/contracts";
 
@@ -299,12 +300,24 @@ export function buildYearHeatmapGrid(
 export function filterAiClients(
   clients: readonly ClientUsageStats[],
 ): ClientUsageStats[] {
-  return clients
-    .filter((entry) => {
-      const normalized = entry.client_name.trim().toLowerCase();
-      return normalized.length > 0 && normalized !== "git" && entry.requests > 0;
-    })
-    .sort((a, b) => b.requests - a.requests || b.saved_tokens - a.saved_tokens);
+  const grouped = new Map<string, ClientUsageStats>();
+  for (const entry of clients) {
+    const normalized = entry.client_name.trim().toLowerCase();
+    if (normalized.length === 0 || normalized === "git" || entry.requests <= 0) {
+      continue;
+    }
+    const key = formatAiClientName(entry.client_name).toLowerCase();
+    const existing = grouped.get(key);
+    if (existing) {
+      existing.requests += entry.requests;
+      existing.saved_tokens += entry.saved_tokens;
+    } else {
+      grouped.set(key, { ...entry });
+    }
+  }
+  return [...grouped.values()].sort(
+    (a, b) => b.requests - a.requests || b.saved_tokens - a.saved_tokens,
+  );
 }
 
 /** Format an hour bucket (`0..23`) into a readable range like `"16:00 – 17:00"`. */

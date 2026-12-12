@@ -22,7 +22,7 @@ export const AI_CLIENT_LABELS: Record<AiClient, string> = {
   windsurf: "Windsurf",
   cline: "Cline",
   gemini_cli: "Gemini CLI",
-  codex_cli: "Codex CLI",
+  codex_cli: "Codex",
   antigravity: "Antigravity",
 };
 
@@ -32,7 +32,10 @@ const AI_CLIENT_ALIASES: Record<string, string> = {
   codex_mcp_client: "Codex",
   codex_cli_mcp_client: "Codex",
   openai_codex: "Codex",
+  claude_ai: "Claude Desktop",
+  claude_desktop_app: "Claude Desktop",
   claude_code_mcp_client: "Claude Code",
+  cursor_vscode: "Cursor",
   gemini_cli_mcp_client: "Gemini CLI",
   gemini: "Gemini CLI",
   claude: "Claude",
@@ -54,16 +57,76 @@ const AI_CLIENT_ALIASES: Record<string, string> = {
   web_ai: "Web AI",
 };
 
-/** Resolve an AI client identifier (e.g. `claude_code` or `claude-code`) to its display name. */
-export function formatAiClientName(client: string): string {
-  const normalized = client.trim().toLowerCase().replace(/[\s-]+/g, "_");
+function lookupAiClientLabel(normalized: string): string | null {
   if (normalized in AI_CLIENT_LABELS) {
     return AI_CLIENT_LABELS[normalized as AiClient];
   }
   if (normalized in AI_CLIENT_ALIASES) {
     return AI_CLIENT_ALIASES[normalized]!;
   }
+  return null;
+}
+
+/** Resolve an AI client identifier (e.g. `claude_code` or `claude-code`) to its display name. */
+export function formatAiClientName(client: string): string {
+  const normalized = client.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  const direct = lookupAiClientLabel(normalized);
+  if (direct) return direct;
+
+  for (const suffix of ["_mcp_client", "_client"]) {
+    if (normalized.endsWith(suffix) && normalized.length > suffix.length) {
+      const matched = lookupAiClientLabel(normalized.slice(0, -suffix.length));
+      if (matched) return matched;
+    }
+  }
+
   return client;
+}
+
+export interface ParsedAgentIdentity {
+  raw: string;
+  name: string;
+  place: string | null;
+  tag: string | null;
+}
+
+/**
+ * Parse a coordination holder/author identity of the form `"<slug>@<place>#<tag>"`
+ * (e.g. `"codex@cobalt-codex#6132"`). Older entries without `"@"` or `"#"` fall back
+ * cleanly to `formatAiClientName(raw)`.
+ */
+export function parseAgentIdentity(raw: string): ParsedAgentIdentity {
+  const trimmed = raw.trim();
+  let rest = trimmed;
+  let tag: string | null = null;
+
+  const hashIdx = rest.lastIndexOf("#");
+  if (hashIdx > 0 && hashIdx < rest.length - 1) {
+    const candidateTag = rest.slice(hashIdx + 1).trim();
+    if (candidateTag.length > 0 && !/\s/.test(candidateTag)) {
+      tag = candidateTag;
+      rest = rest.slice(0, hashIdx);
+    }
+  }
+
+  let slug = rest;
+  let place: string | null = null;
+  const atIdx = rest.indexOf("@");
+  if (atIdx > 0 && atIdx < rest.length - 1) {
+    const candidateSlug = rest.slice(0, atIdx).trim();
+    const candidatePlace = rest.slice(atIdx + 1).trim();
+    if (candidateSlug.length > 0 && candidatePlace.length > 0) {
+      slug = candidateSlug;
+      place = candidatePlace;
+    }
+  }
+
+  return {
+    raw,
+    name: formatAiClientName(slug || trimmed),
+    place,
+    tag,
+  };
 }
 
 const COMMIT_PREFIX_RE = /^\s*commit\s+[0-9a-f]{5,40}\s+on\s+[^:\r\n]+:\s*/i;

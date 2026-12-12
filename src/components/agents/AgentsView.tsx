@@ -5,6 +5,7 @@ import { useShallow } from "zustand/react/shallow";
 import { Clock, Loader2, Plug, RefreshCw, ShieldAlert, Unlock, Users } from "lucide-react";
 import { EasedRow } from "@/components/shell/EasedRow";
 import { ErrorAlert, Skeleton } from "@/components/ui";
+import { parseAgentIdentity } from "@/lib/format";
 import { staggerStyle } from "@/lib/motion";
 import { GENERAL_FOLDER_COLOR, resolveProjectColor } from "@/lib/projects";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
@@ -370,6 +371,33 @@ function AnimatedRow({
   );
 }
 
+function AgentIdentityLabel({
+  raw,
+  emphasized = false,
+}: {
+  raw: string;
+  emphasized?: boolean;
+}) {
+  const { name, place, tag } = parseAgentIdentity(raw);
+  return (
+    <span
+      title={raw}
+      className="inline-flex min-w-0 flex-wrap items-baseline font-mono text-[11px]"
+    >
+      <span className={emphasized ? "font-medium text-bone" : "text-bone"}>{name}</span>
+      {place && (
+        <span className="text-bone-muted">
+          {" · "}
+          {place}
+        </span>
+      )}
+      {tag && (
+        <span className="ml-1 text-[10px] tabular-nums text-bone-subtle/70">#{tag}</span>
+      )}
+    </span>
+  );
+}
+
 interface ClaimRowProps {
   claim: Claim;
   index: number;
@@ -421,7 +449,7 @@ const ClaimRow = memo(function ClaimRow({
             />
             {projectName}
           </span>
-          <span className="font-mono text-[11px] text-bone">{claim.holder}</span>
+          <AgentIdentityLabel raw={claim.holder} />
         </div>
 
         {claim.note && (
@@ -496,7 +524,7 @@ const BoardEntryRow = memo(function BoardEntryRow({
           >
             {t(`agents.kind.${entry.kind}`)}
           </span>
-          <span className="font-mono text-[11px] font-medium text-bone">{entry.author}</span>
+          <AgentIdentityLabel raw={entry.author} emphasized />
           {entry.task && (
             <span className="rounded-[2px] border border-rule bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] text-bone-muted">
               {entry.task}

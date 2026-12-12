@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { backendCall } from "@/lib/backend";
 import { copyToClipboard } from "@/lib/dialogs";
-import { AI_CLIENT_LABELS, formatAiClientName } from "@/lib/format";
+import { formatAiClientName } from "@/lib/format";
 import { toDisplayError, type DisplayError } from "@/lib/friendlyError";
 import { useSettingsStore, useUiStore } from "@/stores";
 import { ErrorAlert, Toggle } from "@/components/ui";
@@ -273,7 +273,7 @@ function ConnectStep() {
                   className="flex items-center justify-between gap-3 rounded-[2px] border border-rule bg-void px-3 py-2"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm text-bone">{AI_CLIENT_LABELS[c.client]}</p>
+                    <p className="text-sm text-bone">{formatAiClientName(c.client)}</p>
                     <p className="text-[11px] text-bone-subtle">
                       {!c.detected
                         ? t("gettingStarted.connect.notInstalled")
@@ -291,7 +291,7 @@ function ConnectStep() {
                       checked={on}
                       disabled={busy !== null || !c.detected}
                       onChange={(enable) => void toggle(c.client, enable)}
-                      ariaLabel={AI_CLIENT_LABELS[c.client]}
+                      ariaLabel={formatAiClientName(c.client)}
                     />
                   )}
                 </li>

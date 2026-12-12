@@ -121,6 +121,15 @@ function parseArchivedByReason(
   return { agent: fallbackClient, reason: null };
 }
 
+/** Format raw client slugs embedded in `"archived by <client>: <reason>"` history entries. */
+function formatVersionReason(reason: string): string {
+  const match = /^(archived by )([^:]+)(:\s*.*)$/i.exec(reason.trim());
+  if (!match) return reason;
+  const rawClient = match[2]?.trim() ?? "";
+  if (!rawClient) return reason;
+  return `${match[1]}${formatAiClientName(rawClient)}${match[3]}`;
+}
+
 export function NodeInspector({ memoryId, onClose }: NodeInspectorProps) {
   const { t } = useTranslation();
 
@@ -643,10 +652,12 @@ export function NodeInspector({ memoryId, onClose }: NodeInspectorProps) {
                       {archivedMeta?.agent
                         ? archivedMeta.reason
                           ? t("inspector.archivedByAgentReason", {
-                              agent: archivedMeta.agent,
+                              agent: formatAiClientName(archivedMeta.agent),
                               reason: archivedMeta.reason,
                             })
-                          : t("inspector.archivedByAgent", { agent: archivedMeta.agent })
+                          : t("inspector.archivedByAgent", {
+                              agent: formatAiClientName(archivedMeta.agent),
+                            })
                         : archivedMeta?.reason
                           ? t("inspector.archivedWithReason", { reason: archivedMeta.reason })
                           : t("inspector.archivedBanner")}
@@ -1322,7 +1333,7 @@ export function NodeInspector({ memoryId, onClose }: NodeInspectorProps) {
                           </div>
                           {ver.version_reason && (
                             <div className="mt-1 font-mono text-[10px] text-ochre">
-                              {t("inspector.reasonPrefix")}: {ver.version_reason}
+                              {t("inspector.reasonPrefix")}: {formatVersionReason(ver.version_reason)}
                             </div>
                           )}
                           <p className="mt-1 line-clamp-2 text-[11px] text-bone-muted">

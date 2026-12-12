@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
 import { backendOn } from "@/lib/backend";
 import { focusNodes } from "@/lib/focusNodes";
+import { formatAiClientName } from "@/lib/format";
 import { isTauri } from "@/lib/ipc";
 import {
   QUICKNOTE_CONFLICTS_STORAGE_KEY,
@@ -416,7 +417,7 @@ function DesktopApp() {
             kind: "ai_created",
             message: tRef.current("store.aiThemeCreatedToast", {
               name: payload.name,
-              client: payload.source_client,
+              client: formatAiClientName(payload.source_client),
             }),
             themeId: payload.theme_id,
             themeName: payload.name,
