@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { backendCall } from "@/lib/backend";
 import { pickSinglePath } from "@/lib/dialogs";
+import { formatAiClientName } from "@/lib/format";
 import { toDisplayError } from "@/lib/friendlyError";
 import { useCustomGraphStore, useGraphEditorStore, useUiStore } from "@/stores";
 import type { ClusterSizeMetric, LayoutType } from "@/types/contracts";
@@ -313,7 +314,10 @@ export const LayoutsPanel = memo(function LayoutsPanel({
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="line-clamp-2 text-[13px] font-medium leading-tight">{g.spec.title}</span>
                           <span className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-bone-subtle">
-                            {g.spec.description ?? t("customGraph.createdBy", { client: g.created_by })}
+                            {g.spec.description ??
+                              t("customGraph.createdBy", {
+                                client: formatAiClientName(g.created_by),
+                              })}
                           </span>
                         </span>
                       )}

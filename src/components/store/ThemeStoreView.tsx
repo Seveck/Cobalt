@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { backendCall } from "@/lib/backend";
 import { pickSavePath, pickSinglePath, useFileDrop } from "@/lib/dialogs";
-import { formatBytes } from "@/lib/format";
+import { formatAiClientName, formatBytes } from "@/lib/format";
 import { toDisplayError, type DisplayError } from "@/lib/friendlyError";
 import { staggerStyle } from "@/lib/motion";
 import { isBuiltinThemeId, resolvePreviewTokens } from "@/lib/themeEngine";
@@ -594,7 +594,7 @@ export function ThemeStoreView() {
                               {theme.name}
                             </h3>
                             <p className="mt-0.5 truncate font-mono text-[10px] text-bone-subtle">
-                              {theme.author} · v{theme.version} · {formatBytes(theme.size_bytes)}
+                              {formatAiClientName(theme.author)} · v{theme.version} · {formatBytes(theme.size_bytes)}
                             </p>
                           </div>
 
@@ -993,7 +993,7 @@ export function ThemeStoreView() {
                               {entry.name}
                             </h3>
                             <p className="font-mono text-[10px] text-bone-subtle">
-                              {entry.author} · v{entry.version}
+                              {formatAiClientName(entry.author)} · v{entry.version}
                             </p>
                           </div>
                           <span className="rounded-[2px] border border-rule bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] uppercase text-bone-muted">

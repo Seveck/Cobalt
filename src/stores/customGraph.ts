@@ -10,6 +10,7 @@
  */
 import { create } from "zustand";
 import { backendCall } from "@/lib/backend";
+import { formatAiClientName } from "@/lib/format";
 import { unpackResolvedGraph } from "@/lib/graphPack";
 import { useUiStore } from "./ui";
 import type { GraphSpec, ResolvedGraph, SavedGraph } from "@/types/contracts";
@@ -45,13 +46,47 @@ function utcOffsetMinutes(): number {
   return -new Date().getTimezoneOffset();
 }
 
+function formatClientLabels(resolved: ResolvedGraph): ResolvedGraph {
+  const { arrange } = resolved.spec;
+  const rowsAreClients =
+    (arrange.kind === "grid" && arrange.rows === "client") ||
+    (arrange.kind === "timeline" && arrange.lanes === "client") ||
+    (arrange.kind === "compare" && arrange.by === "client");
+  const columnsAreClients = arrange.kind === "grid" && arrange.columns === "client";
+  const groupsAreClients =
+    rowsAreClients ||
+    columnsAreClients ||
+    (arrange.kind === "shape" && arrange.group_by === "client") ||
+    (arrange.kind === "orbits" && arrange.by === "client") ||
+    (arrange.kind === "constellations" && arrange.group_by === "client") ||
+    (arrange.kind === "scene" &&
+      arrange.elements.some((el) => el.each === "client" || el.members?.dimension === "client"));
+
+  if (!rowsAreClients && !columnsAreClients && !groupsAreClients) {
+    return resolved;
+  }
+
+  return {
+    ...resolved,
+    rows: rowsAreClients
+      ? resolved.rows.map((tick) => ({ ...tick, label: formatAiClientName(tick.label) }))
+      : resolved.rows,
+    columns: columnsAreClients
+      ? resolved.columns.map((tick) => ({ ...tick, label: formatAiClientName(tick.label) }))
+      : resolved.columns,
+    groups: groupsAreClients
+      ? resolved.groups.map((group) => ({ ...group, label: formatAiClientName(group.label) }))
+      : resolved.groups,
+  };
+}
+
 /** Resolves through the binary path (v1.34.0): big graphs skip one JSON object per node. */
 async function resolve(spec: GraphSpec): Promise<ResolvedGraph> {
   const packed = await backendCall("resolve_graph_packed", {
     spec,
     utc_offset_minutes: utcOffsetMinutes(),
   });
-  return unpackResolvedGraph(packed);
+  return formatClientLabels(unpackResolvedGraph(packed));
 }
 
 export const useCustomGraphStore = create<CustomGraphState>((set, get) => ({

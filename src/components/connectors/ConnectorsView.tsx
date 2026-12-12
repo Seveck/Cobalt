@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { backendCall } from "@/lib/backend";
 import { copyToClipboard } from "@/lib/dialogs";
-import { AI_CLIENT_LABELS, formatAiClientName } from "@/lib/format";
+import { formatAiClientName } from "@/lib/format";
 import { toDisplayError, type DisplayError } from "@/lib/friendlyError";
 import { staggerStyle } from "@/lib/motion";
 import {
@@ -37,7 +37,6 @@ import { ContextCostSection } from "./ContextCostSection";
 import { McpDoctorSection } from "./McpDoctorSection";
 import { ProModePanel } from "./ProModePanel";
 
-const CLIENT_LABELS = AI_CLIENT_LABELS;
 const CLIENT_PERMISSIONS: readonly ClientPermission[] = ["read_write", "read", "none"] as const;
 
 type CopyFeedback = "idle" | "copied" | "failed";
@@ -239,15 +238,15 @@ export function ConnectorsView() {
       if (result.backup_path) {
         flashNotice(
           t("connectors.toggledWithBackup", {
-            client: CLIENT_LABELS[client],
+            client: formatAiClientName(client),
             backup: result.backup_path,
           }),
         );
       } else {
         flashNotice(
           enable
-            ? t("connectors.connectedNotice", { client: CLIENT_LABELS[client] })
-            : t("connectors.disconnectedNotice", { client: CLIENT_LABELS[client] }),
+            ? t("connectors.connectedNotice", { client: formatAiClientName(client) })
+            : t("connectors.disconnectedNotice", { client: formatAiClientName(client) }),
         );
       }
       setContextCostRefreshSignal((n) => n + 1);
@@ -267,7 +266,7 @@ export function ConnectorsView() {
     () =>
       AI_CLIENTS.map((client) => ({
         value: client,
-        label: CLIENT_LABELS[client],
+        label: formatAiClientName(client),
         detail: client === "codex_cli" ? "TOML" : "JSON",
       })),
     [],
@@ -452,7 +451,7 @@ export function ConnectorsView() {
                 {orderedConnectors.map((connector, idx) => {
                   const busy = togglingClient === connector.client;
                   const permBusy = savingPermClient === connector.client;
-                  const label = CLIENT_LABELS[connector.client];
+                  const label = formatAiClientName(connector.client);
                   const permission = resolveClientPermission(
                     settings.mcp.client_permissions,
                     connector.client,
@@ -620,12 +619,12 @@ export function ConnectorsView() {
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
                               <Bot size={13} className="shrink-0 text-cobalt-ink" aria-hidden />
-                              <span className="text-sm font-medium text-bone">{client.label}</span>
-                              {client.label.toLowerCase() !== client.key.toLowerCase() && (
-                                <span className="rounded-[2px] border border-rule bg-void px-1.5 py-0.5 font-mono text-[10px] text-bone-subtle">
-                                  {client.key}
-                                </span>
-                              )}
+                              <span
+                                className="text-sm font-medium text-bone"
+                                title={client.label !== client.key ? client.key : undefined}
+                              >
+                                {client.label}
+                              </span>
                               {totalOps > 0 && (
                                 <span className="font-mono text-[10px] tabular-nums text-bone-subtle">
                                   {t("stats.facts.requestsCount", { count: totalOps })}

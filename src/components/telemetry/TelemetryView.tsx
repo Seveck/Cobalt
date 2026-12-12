@@ -480,29 +480,32 @@ export function TelemetryView() {
   );
 
   const clientFilterOptions = useMemo<SelectOption<string>[]>(() => {
-    const names = new Set<string>();
+    const opsByRaw = new Map<string, number>();
     for (const c of summary?.by_client ?? []) {
-      if (!isInternalClient(c.client_name)) names.add(c.client_name);
-    }
-    for (const log of historyPage.items) {
-      if (!isInternalClient(log.client_name)) names.add(log.client_name);
-    }
-    if (clientFilter !== "__all__" && !isInternalClient(clientFilter)) {
-      names.add(clientFilter);
+      if (isInternalClient(c.client_name)) continue;
+      const ops = c.reads + c.writes + c.updates + c.reuses + c.handoffs + c.blocked;
+      opsByRaw.set(c.client_name, (opsByRaw.get(c.client_name) ?? 0) + ops);
     }
 
-    const labelCounts = new Map<string, number>();
-    for (const name of names) {
-      const label = formatAiClientName(name);
-      labelCounts.set(label, (labelCounts.get(label) ?? 0) + 1);
-    }
+    const byDisplayKey = new Map<string, { value: string; label: string; score: number }>();
+    const consider = (rawName: string) => {
+      if (isInternalClient(rawName)) return;
+      const label = formatAiClientName(rawName);
+      const displayKey = label.toLowerCase();
+      const score =
+        rawName === clientFilter ? Number.MAX_SAFE_INTEGER : (opsByRaw.get(rawName) ?? 0);
+      const existing = byDisplayKey.get(displayKey);
+      if (!existing || score > existing.score) {
+        byDisplayKey.set(displayKey, { value: rawName, label, score });
+      }
+    };
 
-    const clientOpts: SelectOption<string>[] = [...names]
-      .map((name) => {
-        const label = formatAiClientName(name);
-        const duplicated = (labelCounts.get(label) ?? 0) > 1;
-        return duplicated ? { value: name, label, detail: name } : { value: name, label };
-      })
+    for (const c of summary?.by_client ?? []) consider(c.client_name);
+    for (const log of historyPage.items) consider(log.client_name);
+    if (clientFilter !== "__all__") consider(clientFilter);
+
+    const clientOpts: SelectOption<string>[] = [...byDisplayKey.values()]
+      .map(({ value, label }) => ({ value, label }))
       .sort((a, b) => a.label.localeCompare(b.label) || a.value.localeCompare(b.value));
 
     return [{ value: "__all__", label: t("telemetry.allClients") }, ...clientOpts];
