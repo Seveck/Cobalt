@@ -1,5 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::MAIN_SEPARATOR_STR;
+use std::path::{MAIN_SEPARATOR_STR, Path};
 
 use cobalt_core::enums::{MemoryStatus, WriteAction};
 use cobalt_core::error::{CobaltError, Result};
@@ -611,7 +611,7 @@ impl SqliteStore {
             .await
     }
 
-    /// Archives the active ingest mirrors for a missing or excluded watched file.
+    /// Archives active ingest mirrors for a missing or excluded file under direct or folder watch.
     /// Keeps its source ID and watch registration so the path can be indexed again.
     pub async fn archive_watched_file(
         &self,
@@ -621,10 +621,12 @@ impl SqliteStore {
         self.db
             .write(move |conn| {
                 let tx = conn.transaction().map_err(sql_error)?;
-                let Some(doc) = source_at(&tx, &path)?.filter(|doc| doc.is_watched && !doc.is_dir)
-                else {
+                let Some(doc) = source_at(&tx, &path)?.filter(|doc| !doc.is_dir) else {
                     return Ok(Vec::new());
                 };
+                if !doc.is_watched && !has_watched_parent(&tx, Path::new(&path))? {
+                    return Ok(Vec::new());
+                }
                 check_writable(&tx)?;
                 let ids = {
                     let mut stmt = tx.prepare(
@@ -655,6 +657,24 @@ impl SqliteStore {
             })
             .await
     }
+}
+
+fn has_watched_parent(conn: &Connection, path: &Path) -> Result<bool> {
+    let mut stmt = conn
+        .prepare_cached(
+            "SELECT EXISTS(SELECT 1 FROM source_documents
+             WHERE file_path = ?1 AND is_dir = 1 AND is_watched = 1)",
+        )
+        .map_err(sql_error)?;
+    for parent in path.ancestors().skip(1) {
+        if stmt
+            .query_row([parent.to_str()], |row| row.get(0))
+            .map_err(sql_error)?
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 fn rechunk_memories(conn: &Connection, source_id: Id, branch: Option<Id>) -> Result<Vec<Memory>> {
