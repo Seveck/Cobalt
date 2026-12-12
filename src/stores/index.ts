@@ -34,6 +34,12 @@ export {
 } from "./filters";
 export { useLibraryStore, type LibraryState } from "./library";
 export { useTelemetryStore, type TelemetryState } from "./telemetry";
+export {
+  useAgentsStore,
+  MAX_BOARD_ENTRIES,
+  AGENTS_POLL_INTERVAL_MS,
+  type AgentsState,
+} from "./agents";
 export { useBranchesStore, type BranchesState } from "./branches";
 export {
   useSynapticStore,
