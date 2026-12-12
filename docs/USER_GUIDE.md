@@ -212,7 +212,7 @@ Dónde: Actividad → Agentes.
 3. En Tablero ves sus decisiones, bloqueos, siguientes pasos y trabajo terminado, del más reciente al más antiguo.
 4. Si una IA se cerró y dejó algo reservado, pulsa Liberar para que las demás puedan tomarlo.
 
-La vista se actualiza sola cada pocos segundos mientras está abierta.
+La vista se actualiza sola cada pocos segundos mientras está abierta. También puedes preguntarle al Asistente, por ejemplo «¿qué están haciendo mis IAs?» o «¿hay algún bloqueo en el tablero?». Solo puede leer las reservas y el tablero; no reserva ni escribe.
 
 Límites: Cada IA se identifica por su programa y su copia del proyecto (por ejemplo, claude-code@mi-copia). Las reservas son un acuerdo entre IAs: Cobalt no puede impedir que una IA las ignore. Las notas del tablero se guardan 14 días.
 
