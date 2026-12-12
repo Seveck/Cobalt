@@ -96,6 +96,8 @@ pub mod commands {
     pub const GET_TELEMETRY_SUMMARY: &str = "get_telemetry_summary";
     pub const QUERY_TELEMETRY: &str = "query_telemetry";
     pub const GET_USAGE_STATS: &str = "get_usage_stats";
+    pub const GET_COORDINATION: &str = "get_coordination";
+    pub const FORCE_RELEASE_CLAIM: &str = "force_release_claim";
     pub const LIST_CONNECTORS: &str = "list_connectors";
     pub const TOGGLE_CONNECTOR: &str = "toggle_connector";
     pub const LIST_CAPTURE_INTEGRATIONS: &str = "list_capture_integrations";

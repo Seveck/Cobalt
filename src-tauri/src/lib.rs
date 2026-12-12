@@ -398,6 +398,8 @@ pub fn run() {
             commands_admin::set_watched,
             commands_admin::get_telemetry_summary,
             commands_admin::get_usage_stats,
+            commands_admin::get_coordination,
+            commands_admin::force_release_claim,
             commands_admin::save_custom_theme,
             commands_admin::export_theme,
             commands_memory::list_proposals,

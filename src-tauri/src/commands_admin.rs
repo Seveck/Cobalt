@@ -148,6 +148,29 @@ pub async fn get_usage_stats(
     state.store().usage_stats(args).await
 }
 
+/// Agents view (contract v1.43.0): every active claim plus the board after a cursor.
+#[tauri::command]
+pub async fn get_coordination(
+    state: State<'_, AppState>,
+    args: cobalt_core::coordination::CoordinationSnapshotRequest,
+) -> CmdResult<cobalt_core::coordination::CoordinationSnapshot> {
+    let store = state.store();
+    let claims = store.list_all_claims().await?;
+    let board = store
+        .read_board_all(args.after.max(0), cobalt_core::coordination::MAX_BOARD_PAGE)
+        .await?;
+    Ok(cobalt_core::coordination::CoordinationSnapshot { claims, board })
+}
+
+/// The user frees a claim an AI left behind (contract v1.43.0).
+#[tauri::command]
+pub async fn force_release_claim(
+    state: State<'_, AppState>,
+    args: cobalt_core::coordination::ForceReleaseClaimRequest,
+) -> CmdResult<bool> {
+    state.store().force_release_claim(args.id).await
+}
+
 #[tauri::command]
 pub async fn query_telemetry(
     state: State<'_, AppState>,
