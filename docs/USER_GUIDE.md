@@ -1110,6 +1110,20 @@ Límites: Puedes saltar cualquier paso o la guía entera; no vuelve a abrirse so
 
 Palabras clave: empezar, primeros pasos, cómo se usa, no sé qué hacer, configurar, conectar mi IA, tutorial.
 
+### Ver las novedades de cada versión
+
+Después de cada actualización, Cobalt te muestra una vez qué es nuevo y qué se corrigió.
+
+Dónde: se abre sola al abrir Cobalt tras actualizar. Después: Ayuda (botón ?) → Novedades, o Ayuda → Acerca de → Novedades.
+
+1. Lee los apartados Nuevo y Corregido de tu versión.
+2. Debajo, en Versiones anteriores, ves las notas de versiones pasadas.
+3. Pulsa Entendido o Escape para cerrarla.
+
+Límites: No se abre en una instalación nueva (ahí aparece la guía de inicio). Las notas vienen dentro de la app y se ven sin conexión. Son las mismas de la página de Cobalt y de cada versión en GitHub.
+
+Palabras clave: novedades, qué hay de nuevo, cambios, actualización, notas de la versión, qué se corrigió.
+
 ### Leer la ayuda
 
 Esta misma guía, para leerla tú. Tiene un buscador y botones Llévame ahí que abren cada pantalla.
