@@ -38,6 +38,7 @@ import { TopShellBar } from "@/components/shell/TopShellBar";
 import { WelcomeGreeting } from "@/components/shell/WelcomeGreeting";
 import { UpdateNotice } from "@/components/shell/UpdateNotice";
 import { GettingStartedHost } from "@/components/shell/GettingStartedGuide";
+import { WhatsNewHost } from "@/components/shell/WhatsNewDialog";
 import { ThemeToastHost } from "@/components/store/ThemeToastHost";
 import { BUILTIN_THEME_ID, type ConflictHint, type MemoryChanged, type Uuid } from "@/types/contracts";
 
@@ -577,6 +578,7 @@ function DesktopApp() {
         <ThemeToastHost />
         <DropIngestHost />
         <GettingStartedHost />
+        <WhatsNewHost />
       </div>
     </div>
   );

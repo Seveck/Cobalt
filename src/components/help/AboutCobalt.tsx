@@ -4,7 +4,7 @@
  * a bug or suggest an improvement (GitHub issue forms, opened pre-filled in the browser).
  */
 import { useTranslation } from "react-i18next";
-import { Bug, Lightbulb } from "lucide-react";
+import { Bug, Lightbulb, ScrollText } from "lucide-react";
 import { WelcomeExplainer } from "@/components/onboarding/WelcomeExplainer";
 import { UpdatesRow } from "@/components/settings/UpdatesRow";
 import { openIssueForm } from "@/lib/reportIssue";
@@ -26,7 +26,17 @@ export function AboutCobalt() {
       <div className="divide-y divide-rule px-5 font-mono text-xs">
         <div className="flex flex-wrap items-center justify-between gap-3 py-3.5">
           <span className="text-bone-muted">{t("settings.aboutAppVersion")}</span>
-          <span className="text-bone">{appInfo ? `v${appInfo.version}` : "—"}</span>
+          <div className="flex items-center gap-3">
+            <span className="text-bone">{appInfo ? `v${appInfo.version}` : "—"}</span>
+            <button
+              type="button"
+              onClick={() => useUiStore.getState().setWhatsNewOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-[2px] border border-rule bg-void px-2.5 py-1 font-mono text-[11px] font-semibold text-cobalt-ink transition-colors hover:bg-surface-2 focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none"
+            >
+              <ScrollText size={11} aria-hidden />
+              {t("whatsNew.open")}
+            </button>
+          </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 py-3.5">
           <span className="text-bone-muted">{t("settings.aboutContractVersion")}</span>
