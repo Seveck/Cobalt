@@ -63,32 +63,73 @@ assert.deepEqual(pickLocalizedItems(sampleReleases[0]?.new, "en"), ["New 0.2"]);
 assert.deepEqual(pickLocalizedItems(sampleReleases[1]?.new, "es"), ["English fallback item"]);
 assert.deepEqual(pickLocalizedItems(undefined, "es"), []);
 
-// 1. First install (no stored value): store silently, do NOT open.
+// 1a. Real first install (stored missing + onboardedAtStart false): store silently, do NOT open.
 {
   const storage = makeMemoryStorage();
-  assert.equal(evaluateWhatsNewOnStartup("0.2.0", sampleReleases, storage), false);
-  assert.equal(storage.data.get(LAST_SEEN_VERSION_STORAGE_KEY), "0.2.0");
+  assert.equal(
+    evaluateWhatsNewOnStartup("0.1.1", sampleReleases, { storage, onboardedAtStart: false }),
+    false,
+  );
+  assert.equal(storage.data.get(LAST_SEEN_VERSION_STORAGE_KEY), "0.1.1");
+}
+
+// 1b. Existing user upgrading from 0.1.0 (stored missing + onboardedAtStart true) with changelog entry:
+//     store current version, open ONCE, next run returns false.
+{
+  const storage = makeMemoryStorage();
+  assert.equal(
+    evaluateWhatsNewOnStartup("0.1.1", sampleReleases, { storage, onboardedAtStart: true }),
+    true,
+  );
+  assert.equal(storage.data.get(LAST_SEEN_VERSION_STORAGE_KEY), "0.1.1");
+  assert.equal(
+    evaluateWhatsNewOnStartup("0.1.1", sampleReleases, { storage, onboardedAtStart: true }),
+    false,
+  );
+}
+
+// 1c. Existing user upgrading (stored missing + onboardedAtStart true) WITHOUT changelog entry:
+//     store current version silently, do NOT open.
+{
+  const storage = makeMemoryStorage();
+  assert.equal(
+    evaluateWhatsNewOnStartup("0.1.2", sampleReleases, { storage, onboardedAtStart: true }),
+    false,
+  );
+  assert.equal(storage.data.get(LAST_SEEN_VERSION_STORAGE_KEY), "0.1.2");
 }
 
 // 2. Same version on subsequent launch: do NOT open.
 {
   const storage = makeMemoryStorage({ [LAST_SEEN_VERSION_STORAGE_KEY]: "0.2.0" });
-  assert.equal(evaluateWhatsNewOnStartup("0.2.0", sampleReleases, storage), false);
+  assert.equal(
+    evaluateWhatsNewOnStartup("0.2.0", sampleReleases, { storage, onboardedAtStart: true }),
+    false,
+  );
   assert.equal(storage.data.get(LAST_SEEN_VERSION_STORAGE_KEY), "0.2.0");
 }
 
 // 3. Updated version with changelog entry: open ONCE, store current version, next run returns false.
 {
   const storage = makeMemoryStorage({ [LAST_SEEN_VERSION_STORAGE_KEY]: "0.1.1" });
-  assert.equal(evaluateWhatsNewOnStartup("0.2.0", sampleReleases, storage), true);
+  assert.equal(
+    evaluateWhatsNewOnStartup("0.2.0", sampleReleases, { storage, onboardedAtStart: true }),
+    true,
+  );
   assert.equal(storage.data.get(LAST_SEEN_VERSION_STORAGE_KEY), "0.2.0");
-  assert.equal(evaluateWhatsNewOnStartup("0.2.0", sampleReleases, storage), false);
+  assert.equal(
+    evaluateWhatsNewOnStartup("0.2.0", sampleReleases, { storage, onboardedAtStart: true }),
+    false,
+  );
 }
 
 // 4. Updated version WITHOUT changelog entry: do NOT open, still store current version.
 {
   const storage = makeMemoryStorage({ [LAST_SEEN_VERSION_STORAGE_KEY]: "0.1.1" });
-  assert.equal(evaluateWhatsNewOnStartup("0.2.1", sampleReleases, storage), false);
+  assert.equal(
+    evaluateWhatsNewOnStartup("0.2.1", sampleReleases, { storage, onboardedAtStart: true }),
+    false,
+  );
   assert.equal(storage.data.get(LAST_SEEN_VERSION_STORAGE_KEY), "0.2.1");
 }
 
@@ -100,7 +141,13 @@ assert.deepEqual(pickLocalizedItems(undefined, "es"), []);
       throw new Error("quota exceeded");
     },
   };
-  assert.equal(evaluateWhatsNewOnStartup("0.2.0", sampleReleases, failingStorage), false);
+  assert.equal(
+    evaluateWhatsNewOnStartup("0.2.0", sampleReleases, {
+      storage: failingStorage,
+      onboardedAtStart: true,
+    }),
+    false,
+  );
 }
 
 // 6. View selection: current + earlier versions below, with fallback when version is unlisted.

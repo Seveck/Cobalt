@@ -136,11 +136,23 @@ function getDefaultStorage(): VersionStorage | null {
   }
 }
 
+export interface EvaluateWhatsNewOptions {
+  /**
+   * Whether onboarding was already completed at app start.
+   * Distinguishes existing users upgrading from versions before `cobalt.lastSeenVersion`
+   * existed (e.g. 0.1.0 -> 0.1.1) from genuine first installs.
+   */
+  readonly onboardedAtStart?: boolean;
+  readonly storage?: VersionStorage | null;
+}
+
 /**
  * Checks whether the What's new window should open automatically after an update, and always
  * persists `currentVersion` to `cobalt.lastSeenVersion`.
  *
- * - First install (no stored value): stores `currentVersion` silently, returns `false`.
+ * - Stored missing + `onboardedAtStart: false` (real first install): stores silently, returns `false`.
+ * - Stored missing + `onboardedAtStart: true` (existing user upgrading from before this feature):
+ *   stores `currentVersion`, returns `true` iff the changelog has an entry for `currentVersion`.
  * - Same version as stored: returns `false`.
  * - Stored differs and changelog has an entry for `currentVersion`: stores it and returns `true`.
  * - Stored differs and changelog has no entry: stores it silently and returns `false`.
@@ -148,8 +160,10 @@ function getDefaultStorage(): VersionStorage | null {
 export function evaluateWhatsNewOnStartup(
   currentVersion: string | null | undefined,
   releases: readonly ChangelogRelease[] = CHANGELOG_RELEASES,
-  storage: VersionStorage | null = getDefaultStorage(),
+  options: EvaluateWhatsNewOptions = {},
 ): boolean {
+  const storage = options.storage === undefined ? getDefaultStorage() : options.storage;
+  const onboardedAtStart = options.onboardedAtStart ?? false;
   const version = currentVersion?.trim();
   if (!version || !storage) return false;
 
@@ -166,7 +180,7 @@ export function evaluateWhatsNewOnStartup(
 
   const hasStoredVersion = stored !== null && stored.trim().length > 0;
   const hasEntryForCurrent = findChangelogRelease(version, releases) !== undefined;
-  const shouldOpen = hasStoredVersion && hasEntryForCurrent;
+  const shouldOpen = (hasStoredVersion || onboardedAtStart) && hasEntryForCurrent;
 
   try {
     storage.setItem(LAST_SEEN_VERSION_STORAGE_KEY, version);
