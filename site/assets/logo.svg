@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-hidden="true">
+  <defs>
+    <linearGradient id="cb-top-left" x1="36" y1="22" x2="64" y2="4" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1e4d94"/>
+      <stop offset="1" stop-color="#2c63b5"/>
+    </linearGradient>
+    <linearGradient id="cb-top-right" x1="64" y1="4" x2="96" y2="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#193d75"/>
+      <stop offset="1" stop-color="#0d2247"/>
+    </linearGradient>
+    <linearGradient id="cb-left-upper" x1="22" y1="68" x2="48" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#163a72"/>
+      <stop offset="1" stop-color="#1f4e96"/>
+    </linearGradient>
+    <linearGradient id="cb-left-lower" x1="22" y1="68" x2="54" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0f254a"/>
+      <stop offset="1" stop-color="#09162d"/>
+    </linearGradient>
+    <linearGradient id="cb-slate-mid" x1="38" y1="54" x2="64" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4e5660"/>
+      <stop offset="1" stop-color="#2a3038"/>
+    </linearGradient>
+    <linearGradient id="cb-slate-top" x1="48" y1="22" x2="68" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#48505a"/>
+      <stop offset="1" stop-color="#22272f"/>
+    </linearGradient>
+    <linearGradient id="cb-arm-lower" x1="76" y1="74" x2="106" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#697a8c"/>
+      <stop offset="1" stop-color="#353d47"/>
+    </linearGradient>
+    <linearGradient id="cb-vein" x1="60" y1="124" x2="64" y2="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#79a8ff"/>
+      <stop offset="0.45" stop-color="#a8ccf0"/>
+      <stop offset="1" stop-color="#d2e4f8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer faceted C crystal geometry -->
+  <!-- Top-left cobalt facet -->
+  <polygon points="64,4 38,22 50,27 59,20" fill="url(#cb-top-left)"/>
+  <!-- Top-right deep cobalt facet -->
+  <polygon points="64,4 96,18 90,34 59,20" fill="url(#cb-top-right)"/>
+  <!-- Upper-right dark bevel -->
+  <polygon points="96,18 106,44 88,54 73,42 90,34" fill="#3a414b"/>
+  <polygon points="106,44 88,54 88,40" fill="#2b3038"/>
+  <!-- Upper inner dark cavity facet -->
+  <polygon points="59,20 90,34 73,42 60,46 50,27" fill="#0d1b33"/>
+  <!-- Upper-left slate inner facet -->
+  <polygon points="50,27 60,46 54,60 44,54" fill="url(#cb-slate-top)"/>
+  <!-- Left-upper cobalt facet -->
+  <polygon points="38,22 50,27 44,54 38,72 22,67" fill="url(#cb-left-upper)"/>
+  <!-- Left-lower deep cobalt facet -->
+  <polygon points="22,67 38,72 56,102 64,124 38,106" fill="url(#cb-left-lower)"/>
+  <!-- Middle-lower slate facet -->
+  <polygon points="38,72 54,60 66,86 72,102 64,124 56,102" fill="url(#cb-slate-mid)"/>
+  <!-- Lower inner blue-slate arm -->
+  <polygon points="73,90 88,73 106,84 89,94 72,102" fill="url(#cb-arm-lower)"/>
+  <!-- Lower-right dark facet -->
+  <polygon points="106,84 96,108 69,122 64,124 72,102 89,94" fill="#1e242d"/>
+  <polygon points="96,108 69,122 72,102 89,94" fill="#0e1e3a"/>
+
+  <!-- Subtle crisp facet ridge highlights -->
+  <polyline points="64,4 59,20 50,27 38,22" stroke="#8eb4e6" stroke-width="1.4" stroke-linejoin="round" opacity="0.72"/>
+  <polyline points="96,18 90,34 73,42" stroke="#9eb8d6" stroke-width="1.3" stroke-linejoin="round" opacity="0.65"/>
+  <polyline points="88,73 89,86 106,84" stroke="#c8dcf2" stroke-width="1.3" stroke-linejoin="round" opacity="0.7"/>
+  <line x1="22" y1="67" x2="38" y2="72" stroke="#79a8ff" stroke-width="1.2" opacity="0.6"/>
+
+  <!-- Branching dendritic neural veins inside the crystal -->
+  <path d="M63,123 C58,113 62,104 65,94 C68,84 56,74 54,61 C52,48 63,40 72,32 C79,25 76,17 72,11"
+        stroke="url(#cb-vein)" stroke-width="3.2" stroke-linecap="round" opacity="0.92"/>
+  <path d="M60,122 C54,111 58,101 60,92 C62,82 47,76 40,68 C33,61 32,54 27,52"
+        stroke="url(#cb-vein)" stroke-width="2.4" stroke-linecap="round" opacity="0.88"/>
+  <path d="M58,86 C48,84 44,90 40,98"
+        stroke="url(#cb-vein)" stroke-width="1.8" stroke-linecap="round" opacity="0.82"/>
+  <path d="M52,70 C44,61 42,46 44,30"
+        stroke="url(#cb-vein)" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+  <path d="M44,54 C39,46 37,39 36,33"
+        stroke="url(#cb-vein)" stroke-width="1.4" stroke-linecap="round" opacity="0.75"/>
+  <path d="M55,52 C51,45 55,39 58,34"
+        stroke="url(#cb-vein)" stroke-width="1.5" stroke-linecap="round" opacity="0.75"/>
+  <path d="M67,38 C75,36 86,39 95,34"
+        stroke="url(#cb-vein)" stroke-width="1.8" stroke-linecap="round" opacity="0.82"/>
+  <path d="M74,27 C79,23 82,20 85,17"
+        stroke="url(#cb-vein)" stroke-width="1.5" stroke-linecap="round" opacity="0.8"/>
+  <path d="M65,118 C72,107 79,98 92,90"
+        stroke="url(#cb-vein)" stroke-width="2.2" stroke-linecap="round" opacity="0.88"/>
+  <path d="M75,103 C76,94 79,86 84,81"
+        stroke="url(#cb-vein)" stroke-width="1.6" stroke-linecap="round" opacity="0.82"/>
+  <path d="M80,98 C87,98 92,96 97,92"
+        stroke="url(#cb-vein)" stroke-width="1.4" stroke-linecap="round" opacity="0.78"/>
+</svg>

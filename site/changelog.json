@@ -1,0 +1,57 @@
+{
+  "$comment": "Single source of release notes: the in-app What's new window, the GitHub release body and the website. Newest first. Plain language, no internal names.",
+  "releases": [
+    {
+      "version": "0.1.1",
+      "date": null,
+      "new": {
+        "es": [
+          "Tu IA te dice cuándo Cobalt no tenía nada sobre lo que preguntas y que lo buscó o respondió por su cuenta, para que sepas que no se lo inventa.",
+          "Si dos notas se contradicen y ninguna está mejor respaldada, tu IA te pregunta cuál es la correcta en vez de elegir sola.",
+          "Respuestas más cortas para tu IA: Cobalt ajusta cada respuesta al límite de tokens y no repite lo que ya envió en la misma sesión.",
+          "Varias IAs a la vez sin pisarse: con «Coordinar agentes» (Conectores → Herramientas opcionales) cada IA reserva la tarea o los archivos que toca y comparten un tablón de decisiones, bloqueos y siguientes pasos.",
+          "Nueva pestaña Actividad → Agentes: ves qué tiene reservado cada IA y su tablón, y puedes liberar una reserva que una IA dejó colgada.",
+          "El Asistente puede contarte qué están haciendo tus IAs y si hay bloqueos en su tablón.",
+          "Si trabajas con copias del proyecto (worktrees de git), cada IA comprueba los archivos de su propia copia.",
+          "Guía de inicio tras la configuración (también en Ayuda → Guía de inicio).",
+          "Lista de modelos sugeridos al configurar el Asistente; solo aparecen modelos que de verdad pueden usarlo.",
+          "Ajustes → Espacio en disco: ves qué ocupa Cobalt y puedes quitar modelos que no usas.",
+          "Los puntos de restauración ocupan unas tres veces menos.",
+          "Al soltar archivos puedes crear y guardar una carpeta nueva en un solo paso."
+        ],
+        "en": [
+          "Your AI tells you when Cobalt had nothing on what you asked and that it searched or answered on its own, so you know it is not making things up.",
+          "When two notes contradict each other and neither is better supported, your AI asks you which one is right instead of choosing.",
+          "Shorter answers for your AI: Cobalt fits every answer to the token limit and does not repeat what it already sent in the same session.",
+          "Several AIs at once without getting in each other's way: with \"Coordinate agents\" (Connectors → Optional tools) each AI reserves the task or files it works on and they share a board of decisions, blockers and next steps.",
+          "New Activity → Agents tab: see what each AI has reserved and their board, and release a reservation an AI left behind.",
+          "The Assistant can tell you what your AIs are doing and whether anything is blocked on their board.",
+          "If you work with copies of a project (git worktrees), each AI checks the files in its own copy.",
+          "Getting-started guide after setup (also in Help → Getting started).",
+          "Suggested models when setting up the Assistant; only models that can really run it are listed.",
+          "Settings → Disk space: see what Cobalt takes up and remove models you do not use.",
+          "Restore points take about three times less space.",
+          "When you drop files you can create and save a new folder in one step."
+        ]
+      },
+      "fixed": {
+        "es": [
+          "Al activar el seguimiento de una carpeta, ahora se archivan las memorias de los archivos que borraste mientras no tenía seguimiento.",
+          "Importar carpetas grandes pierde menos contexto y deja fuera archivos generados que solo añadían ruido.",
+          "Una contradicción ya no se resuelve a favor de una suposición frente a un dato verificado.",
+          "Restaurar un punto de restauración ya no revive reservas de IAs que ya se habían liberado.",
+          "Las etiquetas de los gráficos de Actividad se ven nítidas y se pueden usar con el teclado.",
+          "Cada IA aparece siempre por su nombre (por ejemplo, Codex)."
+        ],
+        "en": [
+          "When you turn on watching for a folder, memories of files you deleted while it was not watched are now archived.",
+          "Importing large folders loses less context and leaves out generated files that only added noise.",
+          "A contradiction is no longer settled in favour of a guess over a verified fact.",
+          "Restoring a restore point no longer brings back AI reservations that were already released.",
+          "Tooltips in the Activity charts are sharp and work with the keyboard.",
+          "Every AI is always shown by its name (for example, Codex)."
+        ]
+      }
+    }
+  ]
+}

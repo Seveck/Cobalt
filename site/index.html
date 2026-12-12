@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0b0c0e" />
+    <title>Cobalt</title>
+    <meta name="description" content="" />
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="#top">
+          <img
+            src="./assets/logo.svg"
+            width="28"
+            height="28"
+            alt=""
+            aria-hidden="true"
+            decoding="async"
+          />
+          <span class="brand-name">Cobalt</span>
+        </a>
+
+        <nav class="site-nav">
+          <a href="#what" data-i18n="nav.what"></a>
+          <a href="#how" data-i18n="nav.how"></a>
+          <a href="#why" data-i18n="nav.why"></a>
+          <a href="#download" data-i18n="nav.download"></a>
+          <a href="#install" data-i18n="nav.install"></a>
+          <a href="#faq" data-i18n="nav.faq"></a>
+          <a href="#news" data-i18n="nav.news"></a>
+        </nav>
+
+        <button
+          type="button"
+          class="lang-switch"
+          data-lang-switch
+          data-i18n="footer.language"
+        ></button>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- 1. Hero -->
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-backdrop" aria-hidden="true"></div>
+        <div class="container hero-grid">
+          <div class="hero-content">
+            <div class="hero-badges">
+              <span class="badge badge-cobalt" data-i18n="hero.free"></span>
+              <span class="badge badge-version" id="hero-version" hidden></span>
+            </div>
+
+            <h1 id="hero-title" class="hero-title" data-i18n="hero.title"></h1>
+            <p class="hero-subtitle" data-i18n="hero.subtitle"></p>
+
+            <div class="hero-actions">
+              <a id="hero-cta" class="btn btn-primary btn-hero" href="#download">
+                <svg
+                  class="btn-icon"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 3v12" />
+                  <path d="m7 10 5 5 5-5" />
+                  <path d="M5 20h14" />
+                </svg>
+                <span id="hero-cta-label" data-i18n="hero.ctaGeneric"></span>
+                <span id="hero-cta-size" class="btn-meta" hidden></span>
+              </a>
+
+              <a
+                class="btn btn-ghost"
+                href="#download"
+                data-i18n="hero.otherSystems"
+              ></a>
+            </div>
+
+            <p
+              id="hero-intel-note"
+              class="hero-intel-note"
+              data-i18n="download.intelMac"
+              hidden
+            ></p>
+          </div>
+
+          <div class="hero-visual" aria-hidden="true">
+            <svg
+              class="memory-constellation"
+              viewBox="0 0 420 360"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <!-- Subtle orbital rings -->
+              <ellipse
+                cx="210"
+                cy="180"
+                rx="168"
+                ry="114"
+                stroke="#23262f"
+                stroke-width="1"
+                stroke-dasharray="3 5"
+              />
+              <ellipse
+                cx="210"
+                cy="180"
+                rx="116"
+                ry="76"
+                stroke="#254d99"
+                stroke-opacity="0.55"
+                stroke-width="1"
+              />
+              <!-- Graph edges -->
+              <g stroke-width="1.2" stroke-opacity="0.72">
+                <line x1="210" y1="180" x2="88" y2="112" stroke="#254d99" />
+                <line x1="210" y1="180" x2="334" y2="104" stroke="#254d99" />
+                <line x1="210" y1="180" x2="348" y2="232" stroke="#254d99" />
+                <line x1="210" y1="180" x2="106" y2="258" stroke="#254d99" />
+                <line x1="210" y1="180" x2="218" y2="60" stroke="#79a8ff" stroke-opacity="0.55" />
+                <line x1="210" y1="180" x2="210" y2="300" stroke="#363c4a" />
+                <line x1="88" y1="112" x2="218" y2="60" stroke="#23262f" />
+                <line x1="218" y1="60" x2="334" y2="104" stroke="#23262f" />
+                <line x1="334" y1="104" x2="348" y2="232" stroke="#23262f" />
+                <line x1="348" y1="232" x2="210" y2="300" stroke="#23262f" />
+                <line x1="106" y1="258" x2="210" y2="300" stroke="#23262f" />
+                <line x1="88" y1="112" x2="106" y2="258" stroke="#23262f" />
+                <line x1="146" y1="146" x2="88" y2="112" stroke="#363c4a" />
+                <line x1="278" y1="142" x2="334" y2="104" stroke="#363c4a" />
+                <line x1="274" y1="224" x2="348" y2="232" stroke="#363c4a" />
+                <line x1="148" y1="224" x2="106" y2="258" stroke="#363c4a" />
+              </g>
+              <!-- Satellite memory nodes -->
+              <circle cx="88" cy="112" r="7" fill="#171a21" stroke="#60a5fa" stroke-width="1.5" />
+              <circle cx="88" cy="112" r="2.5" fill="#60a5fa" />
+
+              <circle cx="218" cy="60" r="6" fill="#171a21" stroke="#a78bfa" stroke-width="1.5" />
+              <circle cx="218" cy="60" r="2" fill="#a78bfa" />
+
+              <circle cx="334" cy="104" r="7" fill="#171a21" stroke="#34d399" stroke-width="1.5" />
+              <circle cx="334" cy="104" r="2.5" fill="#34d399" />
+
+              <circle cx="348" cy="232" r="6.5" fill="#171a21" stroke="#79a8ff" stroke-width="1.5" />
+              <circle cx="348" cy="232" r="2.2" fill="#79a8ff" />
+
+              <circle cx="210" cy="300" r="5.5" fill="#171a21" stroke="#d4a359" stroke-width="1.5" />
+              <circle cx="210" cy="300" r="2" fill="#d4a359" />
+
+              <circle cx="106" cy="258" r="6.5" fill="#171a21" stroke="#60a5fa" stroke-width="1.5" />
+              <circle cx="106" cy="258" r="2.2" fill="#60a5fa" />
+
+              <!-- Inner secondary facets -->
+              <rect x="143" y="143" width="6" height="6" fill="#1f232c" stroke="#79a8ff" stroke-width="1" />
+              <rect x="275" y="139" width="6" height="6" fill="#1f232c" stroke="#34b37e" stroke-width="1" />
+              <rect x="271" y="221" width="6" height="6" fill="#1f232c" stroke="#a78bfa" stroke-width="1" />
+              <rect x="145" y="221" width="6" height="6" fill="#1f232c" stroke="#d4a359" stroke-width="1" />
+
+              <!-- Central Cobalt crystal anchor -->
+              <circle cx="210" cy="180" r="42" fill="#0f1c35" stroke="#254d99" stroke-width="1.2" />
+              <image href="./assets/logo.svg" x="178" y="148" width="64" height="64" />
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. What -->
+      <section id="what" class="section reveal" aria-labelledby="what-title">
+        <div class="container container-narrow">
+          <h2 id="what-title" class="section-title" data-i18n="what.title"></h2>
+          <p class="lead-body" data-i18n="what.body"></p>
+        </div>
+      </section>
+
+      <!-- 3. How (3 steps) -->
+      <section id="how" class="section reveal" aria-labelledby="how-title">
+        <div class="container">
+          <h2 id="how-title" class="section-title" data-i18n="how.title"></h2>
+          <ol id="how-steps" class="steps-grid"></ol>
+        </div>
+      </section>
+
+      <!-- 4. Why (6 points + compare) -->
+      <section id="why" class="section reveal" aria-labelledby="why-title">
+        <div class="container">
+          <h2 id="why-title" class="section-title" data-i18n="why.title"></h2>
+          <ul id="why-points" class="points-grid"></ul>
+
+          <div class="compare-block reveal">
+            <h3 class="subsection-title" data-i18n="why.compareTitle"></h3>
+            <ul id="why-compare" class="compare-grid"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. AIs -->
+      <section id="ais" class="section reveal" aria-labelledby="ais-title">
+        <div class="container">
+          <div class="surface-panel ais-panel">
+            <h2 id="ais-title" class="section-title" data-i18n="ais.title"></h2>
+            <p class="lead-body" data-i18n="ais.body"></p>
+            <p class="muted-note" data-i18n="ais.note"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Download -->
+      <section id="download" class="section reveal" aria-labelledby="download-title">
+        <div class="container">
+          <div class="section-head-row">
+            <h2 id="download-title" class="section-title" data-i18n="download.title"></h2>
+            <p
+              id="download-status"
+              class="download-status"
+              role="status"
+              aria-live="polite"
+              data-i18n="download.loading"
+            ></p>
+          </div>
+
+          <div id="download-fallback" class="callout callout-ochre download-fallback" hidden>
+            <p data-i18n="download.fallback"></p>
+            <a
+              id="download-fallback-link"
+              class="btn btn-secondary"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-i18n="download.fallbackLink"
+            ></a>
+          </div>
+
+          <div id="download-grid" class="download-grid" hidden></div>
+        </div>
+      </section>
+
+      <!-- 7. Install guide -->
+      <section id="install" class="section reveal" aria-labelledby="install-title">
+        <div class="container container-narrow">
+          <h2 id="install-title" class="section-title" data-i18n="install.title"></h2>
+          <p class="callout callout-ochre install-intro" data-i18n="install.intro"></p>
+
+          <div class="tabs">
+            <div class="tablist" role="tablist" aria-labelledby="install-title">
+              <button
+                type="button"
+                id="tab-windows"
+                class="tab-btn"
+                role="tab"
+                aria-selected="true"
+                aria-controls="panel-windows"
+                data-tab="windows"
+                data-i18n="download.windows"
+              ></button>
+              <button
+                type="button"
+                id="tab-mac"
+                class="tab-btn"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-mac"
+                tabindex="-1"
+                data-tab="mac"
+                data-i18n="download.mac"
+              ></button>
+              <button
+                type="button"
+                id="tab-linux"
+                class="tab-btn"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-linux"
+                tabindex="-1"
+                data-tab="linux"
+                data-i18n="download.linux"
+              ></button>
+            </div>
+
+            <div
+              id="panel-windows"
+              class="tab-panel"
+              role="tabpanel"
+              aria-labelledby="tab-windows"
+              data-panel="windows"
+            >
+              <ol id="install-list-windows" class="install-steps"></ol>
+            </div>
+            <div
+              id="panel-mac"
+              class="tab-panel"
+              role="tabpanel"
+              aria-labelledby="tab-mac"
+              data-panel="mac"
+              hidden
+            >
+              <ol id="install-list-mac" class="install-steps"></ol>
+            </div>
+            <div
+              id="panel-linux"
+              class="tab-panel"
+              role="tabpanel"
+              aria-labelledby="tab-linux"
+              data-panel="linux"
+              hidden
+            >
+              <ol id="install-list-linux" class="install-steps"></ol>
+            </div>
+          </div>
+
+          <p class="install-after" data-i18n="install.after"></p>
+        </div>
+      </section>
+
+      <!-- 8. Privacy -->
+      <section id="privacy" class="section reveal" aria-labelledby="privacy-title">
+        <div class="container">
+          <h2 id="privacy-title" class="section-title" data-i18n="privacy.title"></h2>
+
+          <div class="privacy-grid">
+            <div class="privacy-card privacy-stays">
+              <div class="privacy-accent-bar" aria-hidden="true"></div>
+              <p class="privacy-stays-text" data-i18n="privacy.stays"></p>
+            </div>
+
+            <div class="privacy-card privacy-leaves">
+              <p class="privacy-leaves-title" data-i18n="privacy.leaves"></p>
+              <ul id="privacy-items" class="bullet-list"></ul>
+            </div>
+          </div>
+
+          <p class="privacy-extra" data-i18n="privacy.extra"></p>
+        </div>
+      </section>
+
+      <!-- 9. Requirements -->
+      <section id="requirements" class="section reveal" aria-labelledby="requirements-title">
+        <div class="container container-narrow">
+          <h2 id="requirements-title" class="section-title" data-i18n="requirements.title"></h2>
+          <ul id="requirements-items" class="requirements-list"></ul>
+        </div>
+      </section>
+
+      <!-- 10. Demo (hidden unless site/assets/demo.webp exists) -->
+      <section id="demo" class="section reveal" aria-labelledby="demo-title" hidden>
+        <div class="container">
+          <h2 id="demo-title" class="section-title" data-i18n="demo.title"></h2>
+          <figure class="demo-frame">
+            <img id="demo-image" alt="" loading="lazy" decoding="async" />
+          </figure>
+        </div>
+      </section>
+
+      <!-- 11. FAQ (accordion) -->
+      <section id="faq" class="section reveal" aria-labelledby="faq-title">
+        <div class="container container-narrow">
+          <h2 id="faq-title" class="section-title" data-i18n="faq.title"></h2>
+          <div id="faq-list" class="faq-list"></div>
+        </div>
+      </section>
+
+      <!-- 12. News (from changelog.json) -->
+      <section id="news" class="section reveal" aria-labelledby="news-title">
+        <div class="container container-narrow">
+          <h2 id="news-title" class="section-title" data-i18n="news.title"></h2>
+          <div id="news-list" class="news-list"></div>
+        </div>
+      </section>
+
+      <!-- 13. Report links -->
+      <section id="report" class="section reveal" aria-labelledby="report-title">
+        <div class="container container-narrow">
+          <div class="surface-panel report-panel">
+            <h2 id="report-title" class="section-title" data-i18n="report.title"></h2>
+            <div class="report-actions">
+              <a
+                id="report-bug"
+                class="btn btn-secondary"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-i18n="report.bug"
+              ></a>
+              <a
+                id="report-idea"
+                class="btn btn-secondary"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-i18n="report.idea"
+              ></a>
+            </div>
+            <p class="muted-note" data-i18n="report.note"></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 14. Footer with language switch -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <a class="brand" href="#top">
+          <img
+            src="./assets/logo.svg"
+            width="22"
+            height="22"
+            alt=""
+            aria-hidden="true"
+            decoding="async"
+          />
+          <span class="brand-name">Cobalt</span>
+        </a>
+
+        <div class="footer-links">
+          <a
+            id="footer-license"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-i18n="footer.license"
+          ></a>
+          <a
+            id="footer-source"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-i18n="footer.source"
+          ></a>
+          <button
+            type="button"
+            class="lang-switch"
+            data-lang-switch
+            data-i18n="footer.language"
+          ></button>
+        </div>
+      </div>
+    </footer>
+
+    <script src="./app.js" defer></script>
+  </body>
+</html>
