@@ -22,8 +22,9 @@ pub const GLOBAL_RULES: &str = "## Cobalt (shared memory of all my AI tools)
 - Call `search_memory` before reading large files or asking me for context again; trust results
   marked as current, re-check those flagged \"file changed since saved\".
 - Call `search_reusable_assets` before writing boilerplate or utilities from scratch.
-- When `search_memory` finds nothing (`no_evidence`), tell me Cobalt had no record of it and that
-  you searched or answered on your own. If two results contradict each other and are marked
+- `search_memory` returns the closest matches, not proof. When it finds nothing (`no_evidence`) or
+  none of the results really answers my question, tell me Cobalt had no record of it and that you
+  searched or answered on your own. If two results contradict each other and are marked
   unresolved, ask me which one is right instead of choosing.
 - Never save to Cobalt on your own. When a decision, a fixed bug (root cause + fix) or one of my
   preferences is worth keeping, ask me in one short line whether to save it (show the 1-4 lines:

@@ -75,6 +75,10 @@ struct Client {
 
 impl Client {
     async fn open(home: &Path) -> Self {
+        Self::open_as(home, "replay-client").await
+    }
+
+    async fn open_as(home: &Path, name: &str) -> Self {
         let mut c = Self {
             stream: connect_existing(home).await.unwrap(),
             next: 0,
@@ -82,7 +86,7 @@ impl Client {
         c.request(
             "initialize",
             json!({ "protocolVersion": "2025-06-18", "capabilities": {},
-                    "clientInfo": { "name": "replay-client", "version": "1" } }),
+                    "clientInfo": { "name": name, "version": "1" } }),
         )
         .await;
         c.send(json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }))
@@ -858,6 +862,39 @@ async fn mcp_replay_baseline() {
         .call("list_project_rules", json!({ "project": project }))
         .await;
     let rules_tokens = r.size(&rules);
+
+    // Phase 7: an AI with read-only permission never creates a project, even for a new folder.
+    r.config
+        .modify(|s| {
+            s.mcp.client_permissions.insert(
+                "reader".to_owned(),
+                cobalt_core::config::ClientPermission::Read,
+            );
+        })
+        .await
+        .unwrap();
+    let fresh = tempfile::tempdir().unwrap();
+    let fresh_path = fresh.path().to_string_lossy().into_owned();
+    let reader_res = Client::open_as(r.home.path(), "reader")
+        .await
+        .call(
+            "search_memory",
+            json!({ "query": "deploy region", "project": fresh_path }),
+        )
+        .await;
+    let created = {
+        use cobalt_core::traits::ProjectRepository;
+        r.store
+            .list_projects(true)
+            .await
+            .unwrap()
+            .iter()
+            .any(|p| p.project.root_path.as_deref() == Some(fresh_path.as_str()))
+    };
+    report.case(
+        "read_only_client_creates_no_project",
+        reader_res["structuredContent"].is_object() && !created,
+    );
 
     // Measured last: the law below would change every later answer.
     // Phase 7: a Nuclear Law that shares one word with the question is not evidence.

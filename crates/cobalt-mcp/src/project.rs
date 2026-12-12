@@ -230,7 +230,7 @@ impl Daemon {
         let tag = ctx.session.simple().to_string();
         format!(
             "{}@{}#{}",
-            ctx.client_name,
+            cobalt_core::config::client_slug(&ctx.client_name),
             self.caller_place(arg, ctx),
             &tag[tag.len() - 4..]
         )
