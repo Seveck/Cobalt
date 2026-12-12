@@ -173,6 +173,26 @@ async fn higher_confidence_tier_outranks_a_newer_conflict() {
 }
 
 #[tokio::test]
+async fn conflict_authority_compares_tier_before_project_scope() {
+    let [mut global, mut project] = conflicting_search_hits().await;
+    global.memory.confidence = 1.0;
+    project.memory.confidence = 0.5;
+    project.memory.project_id = Some(new_id());
+    let mut outranked_project = project.clone();
+    outranked_project.outranked_by = Some(global.memory.id);
+    assert_eq!(
+        crate::conflicts::order_search_hits(vec![project.clone(), global.clone()]),
+        [global.clone(), outranked_project]
+    );
+
+    project.memory.confidence = 0.95;
+    global.memory.updated_at = project.memory.updated_at + chrono::TimeDelta::days(1);
+    let hits = crate::conflicts::order_search_hits(vec![global.clone(), project.clone()]);
+    global.outranked_by = Some(project.memory.id);
+    assert_eq!(hits, [project, global]);
+}
+
+#[tokio::test]
 async fn newer_conflict_wins_within_the_same_confidence_tier() {
     let [mut older, newer] = conflicting_search_hits().await;
     let hits = crate::conflicts::order_search_hits(vec![older.clone(), newer.clone()]);

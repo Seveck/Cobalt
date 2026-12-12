@@ -88,22 +88,70 @@ fn restore_graph_timeline(live: &Connection, staged: &mut Connection) -> Result<
 
 fn backup(from: &Connection, to: &mut Connection) -> Result<()> {
     let backup = Backup::new(from, to).map_err(sql_error)?;
-    let mut retries = 0;
-    loop {
-        match backup.step(256).map_err(sql_error)? {
-            StepResult::Done => return Ok(()),
-            StepResult::More => retries = 0,
+    finish_backup(&backup)
+}
+
+fn finish_backup(backup: &Backup<'_, '_>) -> Result<()> {
+    while matches!(backup_step(backup, 256)?, StepResult::More) {}
+    Ok(())
+}
+
+fn backup_step(backup: &Backup<'_, '_>, pages: i32) -> Result<StepResult> {
+    for retries in 0..=100 {
+        match backup.step(pages).map_err(sql_error)? {
+            result @ (StepResult::Done | StepResult::More) => return Ok(result),
             StepResult::Busy | StepResult::Locked if retries < 100 => {
-                retries += 1;
                 std::thread::sleep(Duration::from_millis(50));
             }
-            _ => {
-                return Err(CobaltError::Storage(
-                    "SQLite backup could not acquire the database".into(),
-                ));
-            }
+            _ => break,
         }
     }
+    Err(CobaltError::Storage(
+        "SQLite backup could not acquire the database".into(),
+    ))
+}
+
+fn restore_database(live: &mut Connection, staged: &Connection) -> Result<()> {
+    let path = live
+        .path()
+        .ok_or_else(|| CobaltError::Internal("missing live database path".into()))?;
+    staged
+        .execute("ATTACH DATABASE ?1 AS live", [path])
+        .map_err(sql_error)?;
+    let backup = Backup::new(staged, live).map_err(sql_error)?;
+    // Lock the destination before reading live coordination data, including against
+    // writers on other connections. This first step copies zero pages.
+    if !matches!(backup_step(&backup, 0)?, StepResult::More) {
+        return Err(CobaltError::Integrity("empty staged snapshot".into()));
+    }
+    let tx = staged.unchecked_transaction().map_err(sql_error)?;
+    tx.execute_batch(
+        "DELETE FROM main.claims;
+         DELETE FROM main.board_entries;
+
+         INSERT INTO main.claims (id, project_id, scope, holder, note, created_at, expires_at, token)
+         SELECT id, project_id, scope, holder, note, created_at, expires_at, token FROM live.claims
+         WHERE project_id IS NULL OR project_id IN (SELECT id FROM main.projects);
+
+         -- Preserve the cursor even when the entries that advanced it are gone.
+         UPDATE main.sqlite_sequence AS snapshot_sequence
+         SET seq = MAX(snapshot_sequence.seq, live_sequence.seq)
+         FROM live.sqlite_sequence AS live_sequence
+         WHERE snapshot_sequence.name = 'board_entries' AND live_sequence.name = snapshot_sequence.name;
+         INSERT INTO main.sqlite_sequence (name, seq)
+         SELECT name, seq FROM live.sqlite_sequence WHERE name = 'board_entries'
+           AND NOT EXISTS (SELECT 1 FROM main.sqlite_sequence WHERE name = 'board_entries');
+
+         INSERT INTO main.board_entries (seq, project_id, kind, author, text, task, refs, created_at)
+         SELECT seq, project_id, kind, author, text, task, refs, created_at FROM live.board_entries
+         WHERE project_id IS NULL OR project_id IN (SELECT id FROM main.projects);",
+    )
+    .map_err(sql_error)?;
+    tx.commit().map_err(sql_error)?;
+    staged
+        .execute("DETACH DATABASE live", [])
+        .map_err(sql_error)?;
+    finish_backup(&backup)
 }
 
 /// Keep the original database (including committed WAL pages) before upgrading.
@@ -489,7 +537,7 @@ impl SnapshotRepository for SqliteStore {
                             .map_err(|_| CobaltError::Internal("retrieval lock poisoned".into()))?;
                         let mut staged_db = staged_db;
                         restore_graph_timeline(conn, &mut staged_db)?;
-                        stage.commit(|| backup(&staged_db, conn))?;
+                        stage.commit(|| restore_database(conn, &staged_db))?;
                         *state = Some(std::sync::Arc::new(retrieval));
                         Ok(())
                     })
@@ -500,7 +548,7 @@ impl SnapshotRepository for SqliteStore {
                     .write_exclusive(move |conn| {
                         let mut staged_db = staged_db;
                         restore_graph_timeline(conn, &mut staged_db)?;
-                        backup(&staged_db, conn)
+                        restore_database(conn, &staged_db)
                     })
                     .await?;
             }
