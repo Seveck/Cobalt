@@ -4,6 +4,7 @@ import { toStoreDisplayError, type DisplayError } from "@/lib/friendlyError";
 import type { BoardEntry, Claim, Uuid } from "@/types/contracts";
 
 export const MAX_BOARD_ENTRIES = 200;
+export const MAX_BOARD_PAGES_PER_REFRESH = 10;
 export const AGENTS_POLL_INTERVAL_MS = 4000;
 
 export interface AgentsState {
@@ -55,17 +56,22 @@ export const useAgentsStore = create<AgentsState>((set, get) => ({
 
     const run = (async () => {
       try {
-        const after = get().cursor;
-        const snapshot = await backendCall("get_coordination", { after });
-        set((state) => ({
-          claims: snapshot.claims,
-          board: mergeBoardEntries(state.board, snapshot.board.entries),
-          cursor: Math.max(state.cursor, snapshot.board.next_cursor),
-          loading: false,
-          hasLoaded: true,
-          unsupported: false,
-          error: null,
-        }));
+        let after = get().cursor;
+        for (let page = 0; page < MAX_BOARD_PAGES_PER_REFRESH; page++) {
+          const snapshot = await backendCall("get_coordination", { after });
+          const nextCursor = Math.max(after, snapshot.board.next_cursor);
+          set((state) => ({
+            claims: snapshot.claims,
+            board: mergeBoardEntries(state.board, snapshot.board.entries),
+            cursor: Math.max(state.cursor, nextCursor),
+            loading: false,
+            hasLoaded: true,
+            unsupported: false,
+            error: null,
+          }));
+          if (!snapshot.board.more || nextCursor <= after) break;
+          after = nextCursor;
+        }
       } catch (err: unknown) {
         const displayError = toStoreDisplayError(err, "get_coordination");
         if (displayError.kind === "unsupported") {
