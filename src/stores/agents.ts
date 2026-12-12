@@ -58,7 +58,7 @@ export const useAgentsStore = create<AgentsState>((set, get) => ({
       try {
         let after = get().cursor;
         for (let page = 0; page < MAX_BOARD_PAGES_PER_REFRESH; page++) {
-          const snapshot = await backendCall("get_coordination", { after });
+          const snapshot = await backendCall("get_coordination", {});
           const nextCursor = Math.max(after, snapshot.board.next_cursor);
           set((state) => ({
             claims: snapshot.claims,
