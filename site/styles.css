@@ -1,40 +1,41 @@
-/* Cobalt website — mineral paper, carved slate, cobalt blue, and silver */
+/* Cobalt website — obsidian slate, mineral cobalt, archival bone, and logo silver */
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
-  /* Core palette drawn directly from the Cobalt crystal & silver tree logo */
-  --ground: #f4f6f9;
-  --ground-tint: #e8eef4;
-  --surface: #ffffff;
-  --slate-deep: #142236;
-  --slate-mid: #1d314d;
-  --slate-dark: #0e1929;
+  /* Stepped architectural surfaces from the Cobalt app (src/index.css) */
+  --ground: #0b0c0e;
+  --ground-tint: #111317;
+  --surface: #171a21;
+  --surface-hover: #1f232c;
 
-  /* Ink scale */
-  --ink: #151f2e;
-  --ink-muted: #435266;
-  --ink-quiet: #56657a;
-
-  /* Mineral cobalt & silver accents */
-  --cobalt: #1b498a;
-  --cobalt-deep: #14386c;
-  --cobalt-tint: #ebf2fa;
-  --cobalt-rule: #9bb8dc;
+  /* Archival bone & slate-silver ink scale (WCAG AA/AAA verified on all surfaces) */
+  --ink: #ece9e1;
+  --ink-muted: #a4a096;
+  --ink-quiet: #9398a3;
   --silver: #c6daee;
+
+  /* Mineral Cobalt pigment + dark-canvas legibility tokens */
+  --cobalt: #0047ab;
+  --cobalt-bright: #1c5ed6;
+  --cobalt-ink: #79a8ff;
+  --cobalt-ink-hover: #a5c4ff;
+  --cobalt-wash: #0f1c35;
+  --cobalt-surface: #14223d;
+  --cobalt-rule: #254d99;
   --on-cobalt: #ffffff;
 
-  /* Hairlines */
-  --rule: #d8e0ea;
-  --rule-strong: #bac6d6;
+  /* Structural hairline rules */
+  --rule: #23262f;
+  --rule-strong: #363c4a;
 
-  /* Warm mineral ochre for gentle system notices */
-  --ochre: #7d591f;
-  --ochre-bg: #f6f1e6;
-  --ochre-rule: #c8a86e;
+  /* Restrained mineral ochre / brass for system notices */
+  --ochre: #d4a359;
+  --ochre-bg: #231c10;
+  --ochre-rule: #8f6c35;
 
-  /* Muted mineral sage for fixed items in release notes */
-  --sage: #245e4a;
+  /* Mineral verdigris for fixed items in release notes */
+  --verdigris: #34b37e;
 
   /* Typography — local humanist sans, monospace strictly for terminal commands */
   --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, "Adwaita Sans", "Cantarell", "Noto Sans", Helvetica, Arial, sans-serif;
@@ -80,13 +81,13 @@ body {
 }
 
 a {
-  color: var(--cobalt);
+  color: var(--cobalt-ink);
   text-decoration: none;
   transition: color var(--dur-fast) var(--ease);
 }
 
 a:hover {
-  color: var(--cobalt-deep);
+  color: var(--cobalt-ink-hover);
 }
 
 button {
@@ -99,7 +100,7 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--cobalt);
+  outline: 2px solid var(--cobalt-ink);
   outline-offset: 3px;
   border-radius: 3px;
 }
@@ -139,9 +140,9 @@ figure {
   position: sticky;
   top: 0;
   z-index: 30;
-  background-color: rgba(244, 246, 249, 0.92);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background-color: rgba(17, 19, 23, 0.9);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--rule);
 }
 
@@ -179,6 +180,9 @@ figure {
   overflow-x: auto;
   scrollbar-width: none;
   padding-block: 0.15rem;
+  padding-right: 1.25rem;
+  -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 88%, transparent 100%);
 }
 
 .site-nav::-webkit-scrollbar {
@@ -198,7 +202,7 @@ figure {
 
 .site-nav a:hover {
   color: var(--ink);
-  border-bottom-color: var(--cobalt);
+  border-bottom-color: var(--cobalt-ink);
 }
 
 .lang-switch {
@@ -216,8 +220,8 @@ figure {
 }
 
 .lang-switch:hover {
-  color: var(--cobalt);
-  border-bottom-color: var(--cobalt);
+  color: var(--silver);
+  border-bottom-color: var(--cobalt-ink);
 }
 
 /* Buttons */
@@ -241,11 +245,13 @@ figure {
 
 .btn-primary {
   background-color: var(--cobalt);
+  border-color: var(--cobalt-rule);
   color: var(--on-cobalt);
 }
 
 .btn-primary:hover {
-  background-color: var(--cobalt-deep);
+  background-color: var(--cobalt-bright);
+  border-color: var(--cobalt-ink);
   color: var(--on-cobalt);
 }
 
@@ -253,9 +259,9 @@ figure {
   font-size: 0.84rem;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
-  opacity: 0.82;
+  opacity: 0.9;
   padding-left: 0.5rem;
-  border-left: 1px solid rgba(255, 255, 255, 0.28);
+  border-left: 1px solid rgba(255, 255, 255, 0.3);
 }
 
 .btn-outline {
@@ -265,8 +271,9 @@ figure {
 }
 
 .btn-outline:hover {
-  border-color: var(--cobalt);
-  color: var(--cobalt);
+  background-color: var(--surface-hover);
+  border-color: var(--cobalt-rule);
+  color: var(--silver);
 }
 
 /* 1. Hero — the one memorable element */
@@ -312,7 +319,7 @@ figure {
 .hero-secondary-link {
   font-size: 0.95rem;
   font-weight: 500;
-  color: var(--ink-muted);
+  color: var(--silver);
   padding-bottom: 2px;
   border-bottom: 1px solid var(--rule-strong);
   transition:
@@ -321,8 +328,8 @@ figure {
 }
 
 .hero-secondary-link:hover {
-  color: var(--cobalt);
-  border-bottom-color: var(--cobalt);
+  color: var(--cobalt-ink);
+  border-bottom-color: var(--cobalt-ink);
 }
 
 .hero-meta {
@@ -342,74 +349,42 @@ figure {
   max-width: 48ch;
 }
 
-/* Faceted Mineral Specimen Plate — echoes the crystal "C" and frames the original logo */
+/* Frameless Cobalt logo standing directly on the page ground */
 
-.hero-specimen {
+.hero-mark {
+  position: relative;
   display: flex;
   justify-content: center;
+  align-items: center;
+  padding-block: 0.5rem;
 }
 
-.specimen-slab {
-  position: relative;
-  width: 100%;
-  max-width: 300px;
-  aspect-ratio: 1 / 1;
-  display: grid;
-  place-items: center;
-  background-color: var(--slate-deep);
-  background-image:
-    radial-gradient(circle at 46% 42%, rgba(198, 218, 238, 0.14) 0%, transparent 62%),
-    linear-gradient(148deg, #213858 0%, #162840 50%, #0f1c2e 100%);
-  clip-path: polygon(
-    0 0,
-    calc(100% - 34px) 0,
-    100% 34px,
-    100% 100%,
-    34px 100%,
-    0 calc(100% - 34px)
-  );
-  overflow: hidden;
-  animation: specimen-settle 620ms var(--ease) both;
-}
-
-.specimen-facet {
+.hero-mark::before {
+  content: "";
   position: absolute;
+  width: min(390px, 88vw);
+  height: min(390px, 88vw);
+  background: radial-gradient(
+    ellipse 64% 62% at 50% 50%,
+    rgba(198, 218, 238, 0.055) 0%,
+    rgba(28, 76, 152, 0.055) 36%,
+    transparent 68%
+  );
   pointer-events: none;
 }
 
-.specimen-facet-top {
-  inset: 0;
-  background: linear-gradient(
-    132deg,
-    rgba(198, 218, 238, 0.11) 0%,
-    rgba(198, 218, 238, 0.025) 45%,
-    transparent 45.2%
-  );
-}
-
-.specimen-facet-side {
-  inset: 0;
-  background: linear-gradient(
-    315deg,
-    rgba(27, 73, 138, 0.28) 0%,
-    rgba(27, 73, 138, 0.06) 36%,
-    transparent 36.2%
-  );
-}
-
-.specimen-logo {
+.hero-logo {
   position: relative;
   z-index: 1;
-  width: 72%;
-  max-width: 274px;
+  width: min(230px, 60vw);
   height: auto;
-  filter: drop-shadow(0 20px 30px rgba(5, 11, 20, 0.48));
+  animation: mark-settle 560ms var(--ease) both;
 }
 
-@keyframes specimen-settle {
+@keyframes mark-settle {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -496,7 +471,7 @@ figure {
   font-weight: 400;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  color: var(--cobalt);
+  color: var(--cobalt-ink);
   margin-bottom: 0.85rem;
 }
 
@@ -586,7 +561,8 @@ figure {
 .notice-bar {
   padding: 0.95rem 1.15rem;
   background-color: var(--ochre-bg);
-  border-left: 3px solid var(--ochre-rule);
+  border: 1px solid rgba(143, 108, 53, 0.32);
+  border-left: 3px solid var(--ochre);
   color: var(--ink);
   font-size: 0.9375rem;
   line-height: 1.6;
@@ -617,8 +593,9 @@ figure {
 .os-panel.is-recommended {
   padding: 1.5rem 1.25rem;
   margin-inline: -1.25rem;
-  background-color: var(--cobalt-tint);
-  border-left: 3px solid var(--cobalt);
+  background-color: var(--cobalt-wash);
+  border-top: 1px solid rgba(37, 77, 153, 0.35);
+  border-left: 3px solid var(--cobalt-bright);
   border-bottom-color: var(--cobalt-rule);
 }
 
@@ -638,7 +615,7 @@ figure {
 .os-rec-label {
   font-size: 0.825rem;
   font-weight: 500;
-  color: var(--cobalt);
+  color: var(--cobalt-ink);
 }
 
 .os-panel-body {
@@ -674,13 +651,13 @@ figure {
 }
 
 .os-panel.is-recommended .installer-link {
-  background-color: var(--surface);
+  background-color: var(--cobalt-surface);
   border-color: var(--cobalt-rule);
 }
 
 .installer-link:hover {
   background-color: var(--cobalt);
-  border-color: var(--cobalt);
+  border-color: var(--cobalt-bright);
   color: var(--on-cobalt);
 }
 
@@ -694,7 +671,7 @@ figure {
 }
 
 .installer-link:hover .installer-size {
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .os-note {
@@ -736,8 +713,8 @@ figure {
 }
 
 .tab-btn[aria-selected="true"] {
-  color: var(--cobalt);
-  border-bottom-color: var(--cobalt);
+  color: var(--cobalt-ink);
+  border-bottom-color: var(--cobalt-ink);
 }
 
 .tab-panel {
@@ -778,18 +755,18 @@ figure {
   content: counter(install-step) ".";
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--cobalt);
+  color: var(--cobalt-ink);
 }
 
 .inline-code {
   display: inline-block;
   margin-top: 0.25rem;
-  padding: 0.14rem 0.45rem;
+  padding: 0.16rem 0.5rem;
   font-family: var(--font-mono);
   font-size: 0.84rem;
-  color: var(--ink);
-  background-color: var(--ground-tint);
-  border: 1px solid var(--rule);
+  color: var(--silver);
+  background-color: var(--surface);
+  border: 1px solid var(--rule-strong);
   border-radius: 4px;
   word-break: break-all;
 }
@@ -801,7 +778,7 @@ figure {
   color: var(--ink-muted);
 }
 
-/* 8. Privacy — deep mineral slate anchor + quiet paper list */
+/* 8. Privacy — mineral cobalt wash anchor + quiet ruled list */
 
 .privacy-layout {
   display: grid;
@@ -812,16 +789,17 @@ figure {
 
 .privacy-stays {
   padding: 2.15rem 2rem;
-  background-color: var(--slate-deep);
-  border-left: 3px solid #6b9ad4;
-  color: #edf3fa;
+  background-color: var(--cobalt-wash);
+  border: 1px solid rgba(37, 77, 153, 0.45);
+  border-left: 3px solid var(--cobalt-bright);
+  color: var(--ink);
 }
 
 .privacy-stays-text {
   font-size: 1.15rem;
   font-weight: 400;
   line-height: 1.58;
-  color: #edf3fa;
+  color: var(--ink);
 }
 
 .privacy-leaves-title {
@@ -853,7 +831,7 @@ figure {
   position: absolute;
   left: 0;
   top: 0;
-  color: var(--cobalt);
+  color: var(--cobalt-ink);
 }
 
 .privacy-extra {
@@ -889,11 +867,11 @@ figure {
 /* 10. Demo */
 
 .demo-frame {
-  border: 1px solid var(--rule);
+  border: 1px solid var(--rule-strong);
   border-radius: 8px;
   overflow: hidden;
-  background-color: var(--slate-deep);
-  box-shadow: 0 20px 44px rgba(20, 34, 54, 0.14);
+  background-color: var(--ground-tint);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
 }
 
 .demo-frame img {
@@ -931,7 +909,7 @@ figure {
 }
 
 .faq-trigger:hover {
-  color: var(--cobalt);
+  color: var(--silver);
 }
 
 .faq-chevron {
@@ -944,7 +922,7 @@ figure {
 
 .faq-trigger[aria-expanded="true"] .faq-chevron {
   transform: rotate(180deg);
-  color: var(--cobalt);
+  color: var(--cobalt-ink);
 }
 
 .faq-panel {
@@ -1029,11 +1007,15 @@ figure {
 }
 
 .release-group-new {
-  color: var(--cobalt);
+  color: var(--cobalt-ink);
 }
 
 .release-group-fixed {
-  color: var(--sage);
+  color: var(--verdigris);
+}
+
+.release-group-fixed + .plain-list li::before {
+  color: var(--verdigris);
 }
 
 /* 13. Report */
@@ -1073,7 +1055,7 @@ figure {
 }
 
 .footer-links a:hover {
-  color: var(--cobalt);
+  color: var(--silver);
 }
 
 /* Responsive breakpoints */
@@ -1117,6 +1099,9 @@ figure {
     justify-content: center;
     gap: 1.5rem;
     padding-block: 0;
+    padding-right: 0;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
   .hero {
@@ -1128,12 +1113,19 @@ figure {
     gap: 3.5rem;
   }
 
-  .hero-specimen {
+  .hero-mark {
     justify-content: flex-end;
+    padding-block: 0;
   }
 
-  .specimen-slab {
-    max-width: 380px;
+  .hero-mark::before {
+    right: -45px;
+    width: 400px;
+    height: 400px;
+  }
+
+  .hero-logo {
+    width: 310px;
   }
 
   .section {
