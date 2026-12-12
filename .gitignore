@@ -29,3 +29,4 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 *.swp
+site/changelog.json
