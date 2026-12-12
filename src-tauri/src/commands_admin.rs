@@ -148,7 +148,7 @@ pub async fn get_usage_stats(
     state.store().usage_stats(args).await
 }
 
-/// Agents view (contract v1.43.0): every active claim plus the board after a cursor.
+/// Agents view (contract v1.44.0): every active claim plus the newest board entries.
 #[tauri::command]
 pub async fn get_coordination(
     state: State<'_, AppState>,
@@ -156,8 +156,11 @@ pub async fn get_coordination(
 ) -> CmdResult<cobalt_core::coordination::CoordinationSnapshot> {
     let store = state.store();
     let claims = store.list_all_claims().await?;
+    let limit = args
+        .limit
+        .unwrap_or(cobalt_core::coordination::MAX_BOARD_PAGE);
     let board = store
-        .read_board_all(args.after.max(0), cobalt_core::coordination::MAX_BOARD_PAGE)
+        .read_board_latest(cobalt_core::coordination::BoardFilter::All, limit)
         .await?;
     Ok(cobalt_core::coordination::CoordinationSnapshot { claims, board })
 }

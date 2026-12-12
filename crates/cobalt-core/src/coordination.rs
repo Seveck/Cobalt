@@ -55,7 +55,11 @@ impl ClaimScope {
                     .split('/')
                     .filter(|p| !p.is_empty() && *p != ".")
                     .collect();
-                if parts.is_empty() || parts.contains(&"..") || path.starts_with('/') {
+                // `C:/...` is absolute on Windows (v1.44.0).
+                let drive = parts
+                    .first()
+                    .is_some_and(|p| p.len() == 2 && p.ends_with(':'));
+                if parts.is_empty() || parts.contains(&"..") || path.starts_with('/') || drive {
                     return Err(CobaltError::InvalidInput(
                         "claim paths are relative to the project root, without '..'".into(),
                     ));
@@ -70,7 +74,12 @@ impl ClaimScope {
     pub fn overlaps(&self, other: &Self) -> bool {
         match (self, other) {
             (Self::Task(a), Self::Task(b)) => a == b,
-            (Self::Path(a), Self::Path(b)) => a == b || under(a, b) || under(b, a),
+            // Case-insensitive: on Windows and default macOS volumes `SRC` and `src` are the same
+            // folder; on Linux this only errs on the safe side (v1.44.0).
+            (Self::Path(a), Self::Path(b)) => {
+                let (a, b) = (a.to_lowercase(), b.to_lowercase());
+                a == b || under(&a, &b) || under(&b, &a)
+            }
             _ => false,
         }
     }
@@ -182,6 +191,15 @@ pub struct NewBoardEntry {
     pub refs: Vec<Id>,
 }
 
+/// Which board entries a latest-page read covers (v1.44.0).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BoardFilter {
+    /// Every project and global.
+    All,
+    /// One project, or global (`None`).
+    Project(Option<Id>),
+}
+
 /// Entries after a cursor, oldest first. Pass `next_cursor` to the next read.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BoardPage {
@@ -243,6 +261,39 @@ pub trait CoordinationRepository: Send + Sync {
         let _ = (after, limit);
         Err(CobaltError::Unsupported("board".into()))
     }
+    /// The newest `limit` entries (clamped to `1..=MAX_BOARD_PAGE`), oldest first, with
+    /// `next_cursor` = the highest `seq` seen so a later `read_board(after = next_cursor)` only
+    /// returns newer entries; `more` is always `false` (v1.44.0). The default pages through
+    /// `read_board` / `read_board_all`; stores should override it with one query.
+    async fn read_board_latest(&self, filter: BoardFilter, limit: u32) -> Result<BoardPage> {
+        let limit = limit.clamp(1, MAX_BOARD_PAGE) as usize;
+        let mut newest = std::collections::VecDeque::with_capacity(limit + 1);
+        let mut after = 0;
+        loop {
+            let page = match filter {
+                BoardFilter::All => self.read_board_all(after, MAX_BOARD_PAGE).await?,
+                BoardFilter::Project(project) => {
+                    self.read_board(project, after, MAX_BOARD_PAGE).await?
+                }
+            };
+            for entry in page.entries {
+                newest.push_back(entry);
+                if newest.len() > limit {
+                    newest.pop_front();
+                }
+            }
+            if page.next_cursor <= after || !page.more {
+                after = after.max(page.next_cursor);
+                break;
+            }
+            after = page.next_cursor;
+        }
+        Ok(BoardPage {
+            entries: newest.into(),
+            next_cursor: after,
+            more: false,
+        })
+    }
     /// The user frees a claim by its `id` (no token: the user outranks every agent). `false`
     /// when it is unknown or already gone.
     async fn force_release_claim(&self, id: Id) -> Result<bool> {
@@ -266,7 +317,17 @@ mod tests {
         assert!(!p("path:src").overlaps(&p("path:src2/a.rs")));
         assert!(p("task:login").overlaps(&p("task:LOGIN")));
         assert!(!p("task:src").overlaps(&p("path:src")));
-        for bad in ["src", "path:", "path:../x", "path:/etc", "file:x", "task:"] {
+        assert!(p("path:SRC/Router.rs").overlaps(&p("path:src")));
+        for bad in [
+            "src",
+            "path:",
+            "path:../x",
+            "path:/etc",
+            "path:C:\\repo\\src",
+            "path:c:/repo",
+            "file:x",
+            "task:",
+        ] {
             assert!(ClaimScope::parse(bad).is_err(), "{bad}");
         }
     }
@@ -275,9 +336,9 @@ mod tests {
 /// `get_coordination` (v1.43.0): what the desktop "Agents" view shows.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CoordinationSnapshotRequest {
-    /// Board cursor: only entries after it (0 = the latest page from the start).
+    /// Newest board entries to return (default and max `MAX_BOARD_PAGE`) (v1.44.0).
     #[serde(default)]
-    pub after: i64,
+    pub limit: Option<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

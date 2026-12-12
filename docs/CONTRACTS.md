@@ -1,4 +1,6 @@
-# Cobalt — Frozen Contracts (v1.43.0)
+# Cobalt — Frozen Contracts (v1.44.0)
+
+> v1.44.0 (phase-7 review fixes): `CoordinationRepository::read_board_latest(BoardFilter, limit)` returns the newest entries (oldest first, `next_cursor` = highest seq seen, `more = false`; default implementation pages through `read_board*`). `BoardFilter = All | Project(Option<Id>)`. IPC `get_coordination { limit? }` now returns the newest board entries (no cursor; the view replaces its list every poll). `ClaimScope` path overlap is case-insensitive and drive-letter paths (`C:/…`) are refused. Claim holders gain a per-connection tag (`client@place#abcd`) so two sessions in folders with the same name never share a claim. Snapshots never restore claims or board entries and never rewind the board sequence. Coordination writes (including the desktop force release) are refused in Read-Only mode. Contradictions are settled by confidence tier, then project scope, then recency.
 
 > v1.43.0 (additive, desktop "Agents" view): `CoordinationRepository` gains `list_all_claims()` (every project and global, no tokens, oldest first), `read_board_all(after, limit)` (every project and global, same paging as `read_board`) and `force_release_claim(id)` (the user frees a claim by id, no token; `false` when gone); all default to `Unsupported`. IPC: `get_coordination { after } -> CoordinationSnapshot { claims, board }` and `force_release_claim { id } -> bool`. TypeScript mirrors `Claim`, `BoardEntry`, `BoardPage`, `BoardKind`; `SCHEMA_VERSION` in `contracts.ts` corrected to 9.
 

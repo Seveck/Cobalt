@@ -12,7 +12,7 @@
  *  - i64/u64 counters are JS numbers (safe below 2^53).
  */
 
-export const CONTRACT_VERSION = "1.43.0";
+export const CONTRACT_VERSION = "1.44.0";
 export const SCHEMA_VERSION = 9;
 
 export type Uuid = string;
@@ -1193,8 +1193,8 @@ export interface BoardPage {
 }
 
 export interface CoordinationSnapshotRequest {
-  /** Board cursor: only entries after it (0 = from the start). */
-  after: number;
+  /** Newest board entries to return (default and max 50) (v1.44.0). */
+  limit?: number;
 }
 
 export interface CoordinationSnapshot {
@@ -2044,7 +2044,7 @@ export interface IpcCommandMap {
   get_telemetry_summary: { args: TelemetryRange; result: TelemetrySummary };
   /** Personal usage dashboard (Estadísticas, v1.10.0). */
   get_usage_stats: { args: UsageStatsRequest; result: UsageStats };
-  /** Agents view: active claims + board entries after a cursor (v1.43.0). */
+  /** Agents view: active claims + the newest board entries, oldest first (v1.44.0). */
   get_coordination: { args: CoordinationSnapshotRequest; result: CoordinationSnapshot };
   /** The user frees a claim held by an AI; false when already gone (v1.43.0). */
   force_release_claim: { args: ForceReleaseClaimRequest; result: boolean };
