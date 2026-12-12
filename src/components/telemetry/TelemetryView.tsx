@@ -9,7 +9,6 @@ import {
   CartesianGrid,
   Cell,
   ResponsiveContainer,
-  Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
@@ -41,6 +40,7 @@ import {
   useUiStore,
 } from "@/stores";
 import { AnimatedNumber, ErrorAlert, Select, Skeleton, type SelectOption } from "@/components/ui";
+import { ChartTooltip, useChartTooltip } from "./ChartTooltip";
 import {
   OPERATION_COLORS,
   TELEMETRY_OPERATIONS,
@@ -260,6 +260,9 @@ export function TelemetryView() {
   const { t } = useTranslation();
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const historyListRef = useRef<HTMLDivElement | null>(null);
+  const timelineTooltip = useChartTooltip();
+  const breakdownTooltip = useChartTooltip();
+  const clientRankingTooltip = useChartTooltip();
 
   const { summary, loading, loadSummary } = useTelemetryStore(
     useShallow((s) => ({
@@ -788,14 +791,18 @@ export function TelemetryView() {
                     <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-bone-subtle">
                       {t("telemetry.savedOverTime")}
                     </h2>
-                    <div className="mt-4 h-60 w-full">
+                    <div ref={timelineTooltip.containerRef} className="mt-4 h-60 w-full">
                       {timelineData.length === 0 ? (
                         <div className="flex h-full items-center justify-center text-xs text-bone-subtle">
                           {t("telemetry.noChartData")}
                         </div>
                       ) : (
                         <ResponsiveContainer width="100%" height="100%">
-                          <AreaChart data={timelineData}>
+                          <AreaChart
+                            data={timelineData}
+                            onMouseMove={timelineTooltip.onMouseMove}
+                            onMouseLeave={timelineTooltip.onMouseLeave}
+                          >
                             <defs>
                               <linearGradient id="cobaltSavedGrad" x1="0" y1="0" x2="0" y2="1">
                                 <stop offset="5%" stopColor="#34B37E" stopOpacity={0.38} />
@@ -817,15 +824,7 @@ export function TelemetryView() {
                               tick={{ fill: "var(--color-bone-muted, #A4A096)", fontSize: 11 }}
                               width={56}
                             />
-                            <Tooltip
-                              contentStyle={{
-                                backgroundColor: "var(--color-surface, #111317)",
-                                borderColor: "var(--color-rule-strong, #363C4A)",
-                                borderRadius: "var(--cobalt-radius, 2px)",
-                                fontSize: 12,
-                                color: "var(--color-bone, #ECE9E1)",
-                              }}
-                            />
+                            <ChartTooltip controller={timelineTooltip} />
                             <Area
                               type="monotone"
                               dataKey="saved"
@@ -852,14 +851,18 @@ export function TelemetryView() {
                     <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-bone-subtle">
                       {t("telemetry.readsVsReuseTitle")}
                     </h2>
-                    <div className="mt-4 h-60 w-full">
+                    <div ref={breakdownTooltip.containerRef} className="mt-4 h-60 w-full">
                       {!hasReadsOrReuse ? (
                         <div className="flex h-full items-center justify-center text-xs text-bone-subtle">
                           {t("telemetry.noChartData")}
                         </div>
                       ) : (
                         <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={breakdownData}>
+                          <BarChart
+                            data={breakdownData}
+                            onMouseMove={breakdownTooltip.onMouseMove}
+                            onMouseLeave={breakdownTooltip.onMouseLeave}
+                          >
                             <CartesianGrid stroke="var(--color-rule, #23262F)" strokeDasharray="3 3" />
                             <XAxis
                               dataKey="name"
@@ -871,16 +874,11 @@ export function TelemetryView() {
                               tick={{ fill: "var(--color-bone-muted, #A4A096)", fontSize: 11 }}
                               width={54}
                             />
-                            <Tooltip
-                              contentStyle={{
-                                backgroundColor: "var(--color-surface, #111317)",
-                                borderColor: "var(--color-rule-strong, #363C4A)",
-                                borderRadius: "var(--cobalt-radius, 2px)",
-                                fontSize: 12,
-                                color: "var(--color-bone, #ECE9E1)",
-                              }}
+                            <ChartTooltip
+                              controller={breakdownTooltip}
+                              cursor={{ fill: "rgba(255, 255, 255, 0.04)" }}
                             />
-                            <Bar dataKey="tokens" radius={[2, 2, 0, 0]}>
+                            <Bar dataKey="tokens" name={t("telemetry.chartSaved")} radius={[2, 2, 0, 0]}>
                               {breakdownData.map((entry) => (
                                 <Cell key={entry.name} fill={entry.color} />
                               ))}
@@ -909,9 +907,14 @@ export function TelemetryView() {
                 ) : (
                   <div className="mt-4 flex flex-1 flex-col gap-4">
                     <div className="relative min-h-44 w-full flex-1">
-                      <div className="absolute inset-0">
+                      <div ref={clientRankingTooltip.containerRef} className="absolute inset-0">
                         <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={clientRankingData} layout="vertical">
+                          <BarChart
+                            data={clientRankingData}
+                            layout="vertical"
+                            onMouseMove={clientRankingTooltip.onMouseMove}
+                            onMouseLeave={clientRankingTooltip.onMouseLeave}
+                          >
                             <CartesianGrid stroke="var(--color-rule, #23262F)" strokeDasharray="3 3" />
                             <XAxis
                               type="number"
@@ -925,14 +928,9 @@ export function TelemetryView() {
                               tick={{ fill: "var(--color-bone, #ECE9E1)", fontSize: 11 }}
                               width={108}
                             />
-                            <Tooltip
-                              contentStyle={{
-                                backgroundColor: "var(--color-surface, #111317)",
-                                borderColor: "var(--color-rule-strong, #363C4A)",
-                                borderRadius: "var(--cobalt-radius, 2px)",
-                                fontSize: 12,
-                                color: "var(--color-bone, #ECE9E1)",
-                              }}
+                            <ChartTooltip
+                              controller={clientRankingTooltip}
+                              cursor={{ fill: "rgba(255, 255, 255, 0.04)" }}
                             />
                             <Bar
                               dataKey="saved"
