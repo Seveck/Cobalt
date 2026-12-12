@@ -116,8 +116,11 @@ Since v1.41.0:
 
 Since v1.44.0 (final review):
 - `no_evidence` ignores Nuclear Laws: a law that shares a word with the query is not evidence.
-- When every non-law result is a weak semantic match (similarity < 0.5, no exact text match), the
-  `hint` asks the AI to check they answer the question and, if not, to say Cobalt had no record.
+- When every delivered non-law match is weak (similarity < 0.5; results added as `related_to` a
+  hit are not matches; text-only matches count as strong), the `hint` asks the AI to check they
+  answer the question and, if not, to say Cobalt had no record. Similarity alone cannot tell
+  related from unrelated text, so the global AI instructions also say results are the closest
+  matches, not proof.
 - `conflict_unresolved` mirrors the store order (confidence tier, then project scope, then
   recency): it is set only when recency alone decided.
 - Contradiction pairs are taken before any cut. If not even one trimmed result fits `max_tokens`,

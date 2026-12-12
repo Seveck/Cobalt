@@ -755,13 +755,6 @@ impl Daemon {
         }
         // A Nuclear Law that shares a word with the query is not evidence (v1.44.0).
         let no_evidence = results.iter().all(|r| r.is_core_pin);
-        // Semantic matches below this similarity are often unrelated (multilingual-e5-small).
-        const WEAK_SIMILARITY: f64 = 0.5;
-        let weak_evidence = !no_evidence
-            && results
-                .iter()
-                .filter(|r| !r.is_core_pin)
-                .all(|r| r.similarity.is_some_and(|s| s < WEAK_SIMILARITY));
         let pairs: Vec<(Id, Id)> = results
             .iter()
             .filter_map(|r| r.outranked_by.map(|w| (r.id, w)))
@@ -789,14 +782,8 @@ impl Daemon {
                  and that your answer comes from your own search or knowledge, not from their \
                  memory.",
             );
-        } else if weak_evidence {
-            add_hint(
-                &mut output.hint,
-                "only weak matches: check that they really answer the question. If they do not, \
-                 tell the user Cobalt had no record of it and answer from your own search.",
-            );
         }
-        self.fit_search_output(&mut output, budget, ctx, &pairs);
+        self.fit_search_output(&mut output, budget, ctx, &pairs, !no_evidence);
         // Telemetry: only what was actually handed over.
         let kept: std::collections::HashSet<Id> = output.results.iter().map(|r| r.id).collect();
         let items: Vec<ReturnedItem> = items
@@ -842,6 +829,7 @@ impl Daemon {
         budget: usize,
         ctx: &ClientContext,
         pairs: &[(Id, Id)],
+        check_weak: bool,
     ) {
         // Room for the savings numbers filled in after the answer is measured.
         const SAVINGS_RESERVE: usize = 16;
@@ -881,6 +869,24 @@ impl Daemon {
                 }
             })
         };
+        // Judged on what is delivered (v1.44.0): semantic matches below this similarity are often
+        // unrelated (multilingual-e5-small). Results added as `related_to` a hit are not matches;
+        // text-only matches (no similarity) are strong.
+        const WEAK_SIMILARITY: f64 = 0.5;
+        let weak_note = |o: &SearchMemoryOutput| -> Option<&'static str> {
+            let mut matches = o
+                .results
+                .iter()
+                .filter(|r| !r.is_core_pin && r.related_to.is_none())
+                .peekable();
+            (check_weak
+                && matches.peek().is_some()
+                && matches.all(|r| r.similarity.is_some_and(|s| s < WEAK_SIMILARITY)))
+            .then_some(
+                "only weak matches: check that they really answer the question. If they do not, \
+                 tell the user Cobalt had no record of it and answer from your own search.",
+            )
+        };
         // Prefer the note with IDs; fall back to the short one only if the IDs do not fit.
         let mut fitted = false;
         for with_ids in [true, false] {
@@ -896,6 +902,9 @@ impl Daemon {
                     |t, n| tokens.truncate(t, n),
                 );
                 output.hint.clone_from(&base_hint);
+                if let Some(note) = weak_note(output) {
+                    add_hint(&mut output.hint, note);
+                }
                 if let Some(note) = cut_note(output, with_ids) {
                     add_hint(&mut output.hint, &note);
                 }
@@ -1005,7 +1014,7 @@ impl Daemon {
             hint,
             no_evidence: false,
         };
-        self.fit_search_output(&mut output, budget, ctx, &[]);
+        self.fit_search_output(&mut output, budget, ctx, &[], false);
         let kept: std::collections::HashSet<Id> = output.results.iter().map(|r| r.id).collect();
         let items: Vec<ReturnedItem> = items
             .into_iter()

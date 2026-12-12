@@ -269,6 +269,17 @@ pub fn canonical_client_key(name: &str) -> String {
     alias.to_owned()
 }
 
+/// Short, stable name of an AI for people and for claim holders (v1.44.0): whatever it reports
+/// (`codex-mcp-client`, `Codex`), Codex is `codex`; Claude Code is `claude-code`, Gemini CLI is
+/// `gemini`. Unknown clients keep their canonical key with `-`.
+pub fn client_slug(name: &str) -> String {
+    match canonical_client_key(name).as_str() {
+        "codex_cli" => "codex".to_owned(),
+        "gemini_cli" => "gemini".to_owned(),
+        key => key.replace('_', "-"),
+    }
+}
+
 /// The permission of the AI that reported `client` (contract v1.35.0): every entry for the
 /// same AI (see [`canonical_client_key`]) counts and the most restrictive wins, so blocking
 /// "Codex" in Connectors also blocks it when it connects as `codex-mcp-client`. Default:
@@ -519,6 +530,16 @@ impl AppSettings {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn client_slugs_are_short_names() {
+        assert_eq!(super::client_slug("codex-mcp-client"), "codex");
+        assert_eq!(super::client_slug("Codex"), "codex");
+        assert_eq!(super::client_slug("claude-code"), "claude-code");
+        assert_eq!(super::client_slug("gemini-cli-mcp-client"), "gemini");
+        assert_eq!(super::client_slug("Some Tool"), "some-tool");
+    }
+
     #[test]
     fn every_name_of_an_ai_maps_to_its_connector_key() {
         for (name, key) in [
