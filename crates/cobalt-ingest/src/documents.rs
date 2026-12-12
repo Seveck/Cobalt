@@ -60,6 +60,13 @@ pub(crate) fn path_string(path: &Path) -> Result<String> {
     Ok(path.to_owned())
 }
 
+pub(crate) fn is_missing_path(error: &std::io::Error) -> bool {
+    matches!(
+        error.kind(),
+        std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
+    )
+}
+
 pub(crate) fn issue(path: &Path, error: CobaltError) -> IngestIssue {
     IngestIssue {
         path: scrub(&path.to_string_lossy()).text,
@@ -323,13 +330,7 @@ fn collect(
             let absolute = std::path::absolute(&path)?;
             let watch_path = direct && run.from_watcher;
             let metadata = match absolute.symlink_metadata() {
-                Err(error)
-                    if watch_path
-                        && matches!(
-                            error.kind(),
-                            std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
-                        ) =>
-                {
+                Err(error) if watch_path && is_missing_path(&error) => {
                     if result.ignores.ignored(&absolute, false, root, global)? {
                         result.ignored_files.insert(absolute.clone());
                         result.skipped.insert(absolute);
@@ -1202,7 +1203,7 @@ impl Context {
             return Err(CobaltError::ReadOnly);
         }
         let pruned = self
-            .prune_ignored(&mut paths, root.as_deref(), &run, &mut report)
+            .reconcile_scan_sources(&mut paths, root.as_deref(), &run, &mut report)
             .await?;
         for path in &pruned {
             paths.files.remove(path);
@@ -1261,9 +1262,7 @@ impl Context {
                 Ok(Some(id)) if req.watch => pending_watches.push((id, path)),
                 Err(CobaltError::Cancelled) if run.cancellation.check().is_err() => break,
                 Err(error) if run.from_watcher => {
-                    if matches!(&error, CobaltError::Io(error) if matches!(
-                        error.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
-                    )) {
+                    if matches!(&error, CobaltError::Io(error) if is_missing_path(error)) {
                         self.archive_watched_path(&path, "file deleted", &run.callbacks)
                             .await?;
                     } else {
@@ -1292,7 +1291,7 @@ impl Context {
         Ok(IngestOutcome { report, pruned })
     }
 
-    async fn prune_ignored(
+    async fn reconcile_scan_sources(
         &self,
         paths: &mut Paths,
         project_root: Option<&Path>,
@@ -1318,6 +1317,19 @@ impl Context {
                     self.global_ignore.as_deref(),
                 )? {
                     ignored.insert(doc.id, doc);
+                } else if run.from_watcher
+                    && !doc.is_dir
+                    && !paths.files.contains_key(path)
+                    && !run
+                        .nested_roots
+                        .iter()
+                        .any(|nested| path.starts_with(nested))
+                    && matches!(path.symlink_metadata(), Err(error) if is_missing_path(&error))
+                {
+                    // A file deleted while the folder was unwatched can be absent from
+                    // both the directory walk and the individual watch registrations.
+                    self.archive_watched_path(path, "file deleted", &run.callbacks)
+                        .await?;
                 }
             }
         }

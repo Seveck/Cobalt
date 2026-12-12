@@ -17,7 +17,7 @@ use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
 use crate::Context;
-use crate::documents::{INGEST_CLIENT, IgnoreMatchers, document_priority, issue};
+use crate::documents::{INGEST_CLIENT, IgnoreMatchers, document_priority, is_missing_path, issue};
 use crate::jobs::{Cancellation, Progress};
 
 const DEBOUNCE: Duration = Duration::from_millis(300);
@@ -550,14 +550,7 @@ async fn reconcile_path(
     reconciled_files: &mut HashMap<PathBuf, Option<Id>>,
 ) -> Result<(Vec<PathBuf>, u64, u64)> {
     let missing = match path.symlink_metadata() {
-        Err(error)
-            if matches!(
-                error.kind(),
-                std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
-            ) =>
-        {
-            true
-        }
+        Err(error) if is_missing_path(&error) => true,
         Err(error) => return Err(error.into()),
         Ok(metadata) if target.was_directory == Some(true) && !metadata.is_dir() => {
             return Ok((Vec::new(), 0, 0));
@@ -624,12 +617,6 @@ async fn retire(
         _ = cancellation.cancelled() => return Err(CobaltError::Cancelled),
         guard = context.writes.lock() => guard,
     };
-    if reason == "file deleted" && path.exists() {
-        // An editor may have recreated this path while the write lock was queued.
-        return Err(CobaltError::Conflict(
-            "watched path reappeared during indexing".into(),
-        ));
-    }
     context.archive_watched_path(path, reason, callbacks).await
 }
 
@@ -648,6 +635,18 @@ impl Context {
         reason: &'static str,
         callbacks: &Callbacks,
     ) -> Result<()> {
+        if reason == "file deleted" {
+            match path.symlink_metadata() {
+                Err(error) if is_missing_path(&error) => {}
+                Err(error) => return Err(error.into()),
+                Ok(_) => {
+                    // An editor may have recreated the file while reconciliation was running.
+                    return Err(CobaltError::Conflict(
+                        "watched path reappeared during indexing".into(),
+                    ));
+                }
+            }
+        }
         let archived = self
             .watcher_store()?
             .archive_watched_file(super::documents::path_string(path)?, reason)
