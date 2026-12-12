@@ -12,8 +12,8 @@
  *  - i64/u64 counters are JS numbers (safe below 2^53).
  */
 
-export const CONTRACT_VERSION = "1.42.0";
-export const SCHEMA_VERSION = 8;
+export const CONTRACT_VERSION = "1.43.0";
+export const SCHEMA_VERSION = 9;
 
 export type Uuid = string;
 export type IsoDateTime = string;
@@ -1158,6 +1158,54 @@ export const OPTIONAL_MCP_TOOLS = [
   "coordinate",
 ] as const;
 
+/** Coordination between AI agents (v1.42.0 / v1.43.0), see docs/CONTRACTS.md. */
+export type BoardKind = "decision" | "blocker" | "next" | "done" | "note";
+
+/** An active reservation. `scope` is "task:<name>" or "path:<relative path>". */
+export interface Claim {
+  id: Uuid;
+  project_id: Uuid | null;
+  scope: string;
+  /** AI client plus where it works, e.g. "claude-code@agent-wt". */
+  holder: string;
+  note?: string;
+  created_at: IsoDateTime;
+  expires_at: IsoDateTime;
+}
+
+export interface BoardEntry {
+  /** Monotonic cursor. */
+  seq: number;
+  project_id: Uuid | null;
+  kind: BoardKind;
+  author: string;
+  /** Written by an AI: show as plain text, never as markup. */
+  text: string;
+  task?: string;
+  refs?: Uuid[];
+  created_at: IsoDateTime;
+}
+
+export interface BoardPage {
+  entries: BoardEntry[];
+  next_cursor: number;
+  more: boolean;
+}
+
+export interface CoordinationSnapshotRequest {
+  /** Board cursor: only entries after it (0 = from the start). */
+  after: number;
+}
+
+export interface CoordinationSnapshot {
+  claims: Claim[];
+  board: BoardPage;
+}
+
+export interface ForceReleaseClaimRequest {
+  id: Uuid;
+}
+
 /** What one AI client may do with the user's memory (v1.15.0). */
 export type ClientPermission = "none" | "read" | "read_write";
 
@@ -1996,6 +2044,10 @@ export interface IpcCommandMap {
   get_telemetry_summary: { args: TelemetryRange; result: TelemetrySummary };
   /** Personal usage dashboard (Estadísticas, v1.10.0). */
   get_usage_stats: { args: UsageStatsRequest; result: UsageStats };
+  /** Agents view: active claims + board entries after a cursor (v1.43.0). */
+  get_coordination: { args: CoordinationSnapshotRequest; result: CoordinationSnapshot };
+  /** The user frees a claim held by an AI; false when already gone (v1.43.0). */
+  force_release_claim: { args: ForceReleaseClaimRequest; result: boolean };
   query_telemetry: { args: TelemetryQuery; result: Page<TelemetryLog> };
   list_connectors: { args: void; result: ConnectorStatus[] };
   toggle_connector: { args: ConnectorToggleRequest; result: ConnectorToggleResult };

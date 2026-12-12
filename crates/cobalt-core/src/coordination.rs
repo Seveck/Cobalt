@@ -231,6 +231,24 @@ pub trait CoordinationRepository: Send + Sync {
         let _ = (project_id, after, limit);
         Err(CobaltError::Unsupported("board".into()))
     }
+
+    /// Desktop "Agents" view (v1.43.0): active claims of every project and global, without
+    /// tokens, oldest first.
+    async fn list_all_claims(&self) -> Result<Vec<Claim>> {
+        Err(CobaltError::Unsupported("claims".into()))
+    }
+    /// Desktop "Agents" view (v1.43.0): board entries of every project and global with
+    /// `seq > after`, oldest first, at most `limit` (clamped to `1..=MAX_BOARD_PAGE`).
+    async fn read_board_all(&self, after: i64, limit: u32) -> Result<BoardPage> {
+        let _ = (after, limit);
+        Err(CobaltError::Unsupported("board".into()))
+    }
+    /// The user frees a claim by its `id` (no token: the user outranks every agent). `false`
+    /// when it is unknown or already gone.
+    async fn force_release_claim(&self, id: Id) -> Result<bool> {
+        let _ = id;
+        Err(CobaltError::Unsupported("claims".into()))
+    }
 }
 
 #[cfg(test)]
@@ -252,4 +270,25 @@ mod tests {
             assert!(ClaimScope::parse(bad).is_err(), "{bad}");
         }
     }
+}
+
+/// `get_coordination` (v1.43.0): what the desktop "Agents" view shows.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CoordinationSnapshotRequest {
+    /// Board cursor: only entries after it (0 = the latest page from the start).
+    #[serde(default)]
+    pub after: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CoordinationSnapshot {
+    /// Every active claim, without tokens, oldest first.
+    pub claims: Vec<Claim>,
+    pub board: BoardPage,
+}
+
+/// `force_release_claim` (v1.43.0).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ForceReleaseClaimRequest {
+    pub id: Id,
 }
