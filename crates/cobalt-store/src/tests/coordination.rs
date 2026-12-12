@@ -61,6 +61,24 @@ async fn project(store: &SqliteStore, name: &str) -> Project {
         .unwrap()
 }
 
+async fn expire_claim(store: &SqliteStore, claim_id: Id) {
+    store
+        .db
+        .write(move |conn| {
+            conn.execute(
+                "UPDATE claims SET expires_at = ?1 WHERE id = ?2",
+                params![
+                    timestamp_to_sql(&(now() - TimeDelta::seconds(1))),
+                    claim_id.to_string(),
+                ],
+            )
+            .map_err(sql_error)?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+}
+
 #[tokio::test]
 async fn concurrent_overlapping_claims_grant_exactly_one() {
     let (dir, first_store) = store().await;
@@ -115,21 +133,7 @@ async fn expired_claim_can_be_replaced_and_its_token_stays_invalid() {
             .unwrap(),
     );
     let old_token = old.token.unwrap();
-    store
-        .db
-        .write(move |conn| {
-            conn.execute(
-                "UPDATE claims SET expires_at = ?1 WHERE id = ?2",
-                params![
-                    timestamp_to_sql(&(now() - TimeDelta::seconds(1))),
-                    old.id.to_string()
-                ],
-            )
-            .map_err(sql_error)?;
-            Ok(())
-        })
-        .await
-        .unwrap();
+    expire_claim(&store, old.id).await;
 
     assert!(store.list_claims(None).await.unwrap().is_empty());
     assert!(matches!(
@@ -284,6 +288,83 @@ async fn claims_and_board_isolate_projects_and_global_scope() {
 }
 
 #[tokio::test]
+async fn all_claims_lists_active_projects_and_global_oldest_first_without_tokens() {
+    let (_dir, store) = store().await;
+    let first_project = Some(project(&store, "First").await.id);
+    let second_project = Some(project(&store, "Second").await.id);
+    let scopes = [
+        (first_project, "first"),
+        (None, "global"),
+        (second_project, "second"),
+    ];
+    let mut expected = Vec::new();
+    for (project_id, holder) in scopes {
+        let claim = granted(
+            store
+                .claim(reservation("path:src", holder, project_id))
+                .await
+                .unwrap(),
+        );
+        expected.push(Claim {
+            token: None,
+            ..claim
+        });
+    }
+    let expired = granted(
+        store
+            .claim(reservation("task:expired", "first", first_project))
+            .await
+            .unwrap(),
+    );
+    expire_claim(&store, expired.id).await;
+
+    let listed = store.list_all_claims().await.unwrap();
+    assert_eq!(listed, expected);
+    assert!(
+        serde_json::to_value(&listed)
+            .unwrap()
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|claim| claim.get("token").is_none())
+    );
+}
+
+#[tokio::test]
+async fn force_release_claim_frees_scope_and_rejects_missing_or_expired_ids() {
+    let (_dir, store) = store().await;
+    let project_id = Some(project(&store, "Shared project").await.id);
+    let first = granted(
+        store
+            .claim(reservation("path:src", "codex", project_id))
+            .await
+            .unwrap(),
+    );
+    let replacement = reservation("path:src/lib.rs", "claude", project_id);
+    assert!(
+        !store
+            .force_release_claim(first.token.unwrap())
+            .await
+            .unwrap()
+    );
+    assert!(matches!(
+        store.claim(replacement.clone()).await.unwrap(),
+        ClaimOutcome::Conflict { .. }
+    ));
+
+    assert!(store.force_release_claim(first.id).await.unwrap());
+    let replacement = granted(store.claim(replacement).await.unwrap());
+    assert!(!store.force_release_claim(first.id).await.unwrap());
+    assert!(matches!(
+        store.renew_claim(first.token.unwrap(), 60).await,
+        Err(CobaltError::NotFound(_))
+    ));
+
+    expire_claim(&store, replacement.id).await;
+    assert!(!store.force_release_claim(replacement.id).await.unwrap());
+}
+
+#[tokio::test]
 async fn board_pages_by_cursor_and_clamps_limits() {
     let (_dir, store) = store().await;
     let refs = vec![new_id(), new_id()];
@@ -347,6 +428,48 @@ async fn board_pages_by_cursor_and_clamps_limits() {
             entries: vec![],
             next_cursor: last.next_cursor,
             more: false
+        }
+    );
+}
+
+#[tokio::test]
+async fn board_all_mixes_projects_and_global_and_pages_by_cursor() {
+    let (_dir, store) = store().await;
+    let first_project = Some(project(&store, "First").await.id);
+    let second_project = Some(project(&store, "Second").await.id);
+    let scopes = [first_project, None, second_project];
+    let mut expected = Vec::new();
+    let page_limit = MAX_BOARD_PAGE as usize;
+    for index in 0..page_limit + 2 {
+        let note = board_note(&format!("Note {index}"), scopes[index % scopes.len()]);
+        expected.push(store.post_board(note).await.unwrap());
+    }
+
+    let first = store.read_board_all(0, 0).await.unwrap();
+    assert_eq!(first.entries, expected[..1]);
+    assert_eq!(first.next_cursor, expected[0].seq);
+    assert!(first.more);
+
+    let middle = store
+        .read_board_all(first.next_cursor, u32::MAX)
+        .await
+        .unwrap();
+    assert_eq!(middle.entries, expected[1..=page_limit]);
+    assert_eq!(middle.next_cursor, expected[page_limit].seq);
+    assert!(middle.more);
+
+    let last = store.read_board_all(middle.next_cursor, 1).await.unwrap();
+    assert_eq!(last.entries, expected[page_limit + 1..]);
+    assert_eq!(last.next_cursor, expected[page_limit + 1].seq);
+    assert!(!last.more);
+
+    let after = last.next_cursor + 1;
+    assert_eq!(
+        store.read_board_all(after, 1).await.unwrap(),
+        BoardPage {
+            entries: vec![],
+            next_cursor: after,
+            more: false,
         }
     );
 }
