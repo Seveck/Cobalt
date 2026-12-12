@@ -1,0 +1,269 @@
+{
+  "$comment": "All website text (es + en). Facts only: every claim here is checked against the code. Never name other products.",
+  "repo": "Seveck/Cobalt",
+  "links": {
+    "releases": "https://github.com/Seveck/Cobalt/releases",
+    "repo": "https://github.com/Seveck/Cobalt",
+    "bug": "https://github.com/Seveck/Cobalt/issues/new?template=bug_report.yml",
+    "idea": "https://github.com/Seveck/Cobalt/issues/new?template=feature_request.yml",
+    "license": "https://github.com/Seveck/Cobalt/blob/main/LICENSE"
+  },
+  "es": {
+    "meta": {
+      "title": "Cobalt — la memoria privada que comparten todas tus IAs",
+      "description": "Cobalt guarda en tu equipo lo que tus IAs aprenden contigo y se lo da a todas: Claude, Codex, Gemini y más. Privado, sin cuentas, y mide cuántos tokens te ahorra."
+    },
+    "nav": { "what": "Qué es", "how": "Cómo funciona", "why": "Por qué Cobalt", "download": "Descargar", "install": "Instalar", "faq": "Preguntas", "news": "Novedades" },
+    "hero": {
+      "title": "Una memoria para todas tus IAs. En tu equipo.",
+      "subtitle": "Cobalt recuerda tus decisiones, errores resueltos, reglas y documentos, y se los da a cada IA que usas cuando los necesita. Sin cuentas, sin servidores, y sin que tengas que repetir lo mismo en cada conversación.",
+      "cta": "Descargar para {{os}}",
+      "ctaGeneric": "Descargar Cobalt",
+      "otherSystems": "Otros sistemas",
+      "version": "Versión {{version}}",
+      "free": "Gratis para uso personal"
+    },
+    "what": {
+      "title": "Qué es Cobalt",
+      "body": "Cada vez que empiezas una conversación nueva con una IA, empieza de cero: no recuerda cómo es tu proyecto, qué decidiste ayer ni cómo arreglaste aquel error. Cobalt es una aplicación de escritorio que guarda ese conocimiento en tu equipo y se lo entrega a tus IAs solo cuando hace falta. Y lo ves todo en un mapa 3D de tu memoria."
+    },
+    "how": {
+      "title": "Cómo funciona",
+      "steps": [
+        { "title": "Instálala", "body": "Descarga Cobalt para tu sistema. La primera vez prepara el buscador en tu equipo (unos 130 MB)." },
+        { "title": "Conecta tus IAs", "body": "En Conectores activas las IAs que usas. Cobalt las configura por ti; no tienes que editar archivos." },
+        { "title": "Trabaja como siempre", "body": "Tus IAs consultan Cobalt antes de preguntarte otra vez y te piden permiso antes de guardar algo. Tú decides qué se queda." }
+      ]
+    },
+    "why": {
+      "title": "Qué la hace diferente",
+      "points": [
+        { "title": "Privada de verdad", "body": "Tus memorias se guardan en tu equipo. Cobalt no tiene cuentas ni servidores propios y no lleva ningún sistema de rastreo." },
+        { "title": "Una memoria para todas", "body": "Lo que aprende una IA lo saben las demás. Cambias de Claude a Codex o a Gemini y siguen sabiendo lo mismo." },
+        { "title": "Te dice cuándo no sabe", "body": "Si Cobalt no tiene nada sobre lo que preguntas, tu IA te lo dice en vez de inventar. Si dos notas se contradicen, te pregunta cuál es la buena." },
+        { "title": "Avisa de lo desactualizado", "body": "Si el archivo del que salió una memoria cambió desde entonces, tu IA lo sabe y lo vuelve a mirar." },
+        { "title": "Ahorra tokens y lo mide", "body": "Entrega solo lo relevante, ajustado al límite que pide cada IA, y te muestra cuánto te ahorra." },
+        { "title": "Varias IAs a la vez", "body": "Si pones a dos IAs a trabajar en paralelo, se reservan tareas y archivos y comparten un tablón para no pisarse." }
+      ],
+      "compareTitle": "Frente a otras formas de dar memoria a una IA",
+      "compare": [
+        { "title": "Memorias en la nube", "body": "Guardan tus datos en servidores ajenos y cada servicio tiene su propia memoria. Cobalt guarda todo en tu equipo y lo comparte entre todas tus IAs." },
+        { "title": "Archivos de notas por proyecto", "body": "Hay que escribirlos y mantenerlos a mano, y se cargan enteros en cada sesión. Cobalt busca solo lo relevante para cada pregunta." },
+        { "title": "La memoria propia de cada IA", "body": "Se queda dentro de esa herramienta. Con Cobalt, lo que sabe una lo saben todas." }
+      ]
+    },
+    "ais": {
+      "title": "Funciona con tus IAs",
+      "body": "Se conecta en un clic con Claude Code, Claude Desktop, Codex, Gemini CLI, Cursor, Windsurf, Cline y Antigravity, y con cualquier otra herramienta compatible con MCP.",
+      "note": "Los nombres son marcas de sus respectivos dueños."
+    },
+    "download": {
+      "title": "Descargar",
+      "recommended": "Recomendado para tu equipo",
+      "windows": "Windows",
+      "windowsFile": "Instalador (.exe)",
+      "mac": "macOS",
+      "macFile": "Mac con chip Apple (.dmg)",
+      "linux": "Linux",
+      "linuxDeb": "Ubuntu, Debian (.deb)",
+      "linuxRpm": "Fedora, openSUSE (.rpm)",
+      "linuxAppImage": "Cualquier distribución (.AppImage)",
+      "size": "{{size}} MB",
+      "loading": "Buscando la última versión…",
+      "fallback": "No se pudo consultar la última versión. Descárgala desde la página de versiones.",
+      "fallbackLink": "Ver todas las versiones",
+      "intelMac": "Los Mac con procesador Intel aún no tienen instalador."
+    },
+    "install": {
+      "title": "Cómo instalarla",
+      "intro": "Cobalt todavía no tiene firma de un fabricante, así que tu sistema puede avisarte la primera vez. Es normal: así se abre.",
+      "windows": [
+        "Abre el archivo que descargaste (termina en -setup.exe).",
+        "Si aparece «Windows protegió su PC», pulsa «Más información» y después «Ejecutar de todas formas».",
+        "Sigue el instalador y abre Cobalt desde el menú Inicio."
+      ],
+      "mac": [
+        "Abre el archivo .dmg y arrastra Cobalt a la carpeta Aplicaciones.",
+        "Abre Cobalt desde Aplicaciones.",
+        "Si macOS dice que no puede comprobar el desarrollador, ve a Ajustes del Sistema → Privacidad y seguridad y pulsa «Abrir igualmente»."
+      ],
+      "linux": [
+        "Archivo .deb (Ubuntu, Debian): ábrelo con tu instalador de programas, o en una terminal: sudo apt install ./Cobalt_*.deb",
+        "Archivo .rpm (Fedora, openSUSE): ábrelo con tu instalador de programas, o en una terminal: sudo dnf install ./Cobalt-*.rpm",
+        "Archivo .AppImage: dale permiso de ejecución (clic derecho → Propiedades → Permitir ejecutar) y ábrelo."
+      ],
+      "after": "Al abrirla por primera vez, Cobalt te guía para elegir el perfil de tu equipo y conectar tus IAs. Después se actualiza sola: te avisa cuando hay una versión nueva."
+    },
+    "privacy": {
+      "title": "Tu privacidad",
+      "stays": "Se queda en tu equipo: tus memorias, documentos, el mapa y la búsqueda.",
+      "leaves": "Solo sale de tu equipo:",
+      "items": [
+        "Lo que tus IAs le piden a Cobalt, que llega a esas IAs como cualquier otro contexto que les das.",
+        "Si usas el Asistente con un proveedor en la nube, tu pregunta y los fragmentos relevantes van a ese proveedor. Con un modelo local (Ollama) no sale nada.",
+        "La comprobación de actualizaciones, que consulta GitHub.",
+        "La descarga del modelo de búsqueda, una sola vez, desde Hugging Face."
+      ],
+      "extra": "Puedes marcar memorias como privadas en la bóveda cifrada, excluir archivos y activar Solo lectura para que ninguna IA cambie nada."
+    },
+    "requirements": {
+      "title": "Requisitos",
+      "items": [
+        "Windows 10 u 11 de 64 bits.",
+        "macOS 11 o posterior en un Mac con chip Apple.",
+        "Linux de 64 bits reciente (por ejemplo Ubuntu 22.04, Debian 12 o Fedora).",
+        "Unos 300 MB libres más el tamaño de tus documentos.",
+        "Se desarrolla y prueba en un equipo de 8 GB de RAM y 4 núcleos; en equipos modestos, el perfil Eco consume menos."
+      ]
+    },
+    "demo": { "title": "Cobalt en acción", "alt": "Cobalt mostrando el mapa 3D de la memoria" },
+    "faq": {
+      "title": "Preguntas frecuentes",
+      "items": [
+        { "q": "¿Es gratis?", "a": "Sí, para uso personal y no comercial (licencia PolyForm Noncommercial). El código es público en GitHub." },
+        { "q": "¿Necesito internet?", "a": "Solo la primera vez para descargar el modelo de búsqueda, para recibir actualizaciones y si usas el Asistente con un proveedor en la nube. Tu memoria funciona sin conexión." },
+        { "q": "¿Mis IAs guardan cosas sin preguntarme?", "a": "No. Están configuradas para pedirte permiso antes de guardar algo, y lo que guardan aparece en Propuestas o en tu mapa para que lo revises." },
+        { "q": "¿Dónde se guardan mis datos?", "a": "En una carpeta de tu usuario en tu equipo. Puedes exportarlos, hacer copias y volver a un punto de restauración desde la app." },
+        { "q": "¿Funciona con mi IA?", "a": "Con cualquier IA compatible con MCP. Las más usadas se conectan en un clic desde Conectores." },
+        { "q": "¿Cómo se actualiza?", "a": "Cobalt te avisa cuando hay una versión nueva y, al actualizar, te muestra qué cambió." }
+      ]
+    },
+    "news": { "title": "Novedades", "new": "Nuevo", "fixed": "Corregido", "inProgress": "Próxima versión" },
+    "report": {
+      "title": "¿Algo no funciona o tienes una idea?",
+      "bug": "Reportar un fallo",
+      "idea": "Proponer una idea",
+      "note": "Necesitas una cuenta gratuita de GitHub. Desde la app también puedes copiar el error y reportarlo en un clic."
+    },
+    "footer": { "license": "Licencia PolyForm Noncommercial 1.0.0", "source": "Código en GitHub", "language": "English" }
+  },
+  "en": {
+    "meta": {
+      "title": "Cobalt — the private memory all your AIs share",
+      "description": "Cobalt keeps on your computer what your AIs learn with you and gives it to all of them: Claude, Codex, Gemini and more. Private, no accounts, and it measures how many tokens it saves you."
+    },
+    "nav": { "what": "What it is", "how": "How it works", "why": "Why Cobalt", "download": "Download", "install": "Install", "faq": "FAQ", "news": "What's new" },
+    "hero": {
+      "title": "One memory for all your AIs. On your computer.",
+      "subtitle": "Cobalt remembers your decisions, fixed bugs, rules and documents, and gives them to every AI you use when it needs them. No accounts, no servers, and no repeating yourself in every conversation.",
+      "cta": "Download for {{os}}",
+      "ctaGeneric": "Download Cobalt",
+      "otherSystems": "Other systems",
+      "version": "Version {{version}}",
+      "free": "Free for personal use"
+    },
+    "what": {
+      "title": "What Cobalt is",
+      "body": "Every new conversation with an AI starts from zero: it does not remember what your project looks like, what you decided yesterday or how you fixed that bug. Cobalt is a desktop app that keeps that knowledge on your computer and hands it to your AIs only when it is needed. And you see it all on a 3D map of your memory."
+    },
+    "how": {
+      "title": "How it works",
+      "steps": [
+        { "title": "Install it", "body": "Download Cobalt for your system. The first time, it sets up search on your computer (about 130 MB)." },
+        { "title": "Connect your AIs", "body": "In Connectors, turn on the AIs you use. Cobalt configures them for you; no files to edit." },
+        { "title": "Work as usual", "body": "Your AIs check Cobalt before asking you again and ask your permission before saving anything. You decide what stays." }
+      ]
+    },
+    "why": {
+      "title": "What makes it different",
+      "points": [
+        { "title": "Truly private", "body": "Your memories stay on your computer. Cobalt has no accounts, no servers of its own and no tracking." },
+        { "title": "One memory for all", "body": "What one AI learns, the others know. Switch from Claude to Codex or Gemini and they still know the same things." },
+        { "title": "Tells you when it does not know", "body": "If Cobalt has nothing on what you ask, your AI tells you instead of making it up. If two notes contradict each other, it asks you which one is right." },
+        { "title": "Flags what is out of date", "body": "If the file a memory came from has changed since, your AI knows and looks at it again." },
+        { "title": "Saves tokens and shows it", "body": "It delivers only what is relevant, fitted to the limit each AI asks for, and shows you how much it saves." },
+        { "title": "Several AIs at once", "body": "When two AIs work in parallel, they reserve tasks and files and share a board so they do not get in each other's way." }
+      ],
+      "compareTitle": "Compared with other ways to give an AI memory",
+      "compare": [
+        { "title": "Cloud memories", "body": "They keep your data on someone else's servers and each service has its own memory. Cobalt keeps everything on your computer and shares it across all your AIs." },
+        { "title": "Per-project notes files", "body": "You have to write and maintain them by hand, and they are loaded whole in every session. Cobalt finds only what is relevant to each question." },
+        { "title": "Each AI's own memory", "body": "It stays inside that tool. With Cobalt, what one knows, all know." }
+      ]
+    },
+    "ais": {
+      "title": "Works with your AIs",
+      "body": "Connects in one click with Claude Code, Claude Desktop, Codex, Gemini CLI, Cursor, Windsurf, Cline and Antigravity, and with any other MCP-compatible tool.",
+      "note": "Names are trademarks of their respective owners."
+    },
+    "download": {
+      "title": "Download",
+      "recommended": "Recommended for your computer",
+      "windows": "Windows",
+      "windowsFile": "Installer (.exe)",
+      "mac": "macOS",
+      "macFile": "Mac with Apple chip (.dmg)",
+      "linux": "Linux",
+      "linuxDeb": "Ubuntu, Debian (.deb)",
+      "linuxRpm": "Fedora, openSUSE (.rpm)",
+      "linuxAppImage": "Any distribution (.AppImage)",
+      "size": "{{size}} MB",
+      "loading": "Looking up the latest version…",
+      "fallback": "Could not look up the latest version. Download it from the releases page.",
+      "fallbackLink": "See all versions",
+      "intelMac": "Macs with an Intel processor do not have an installer yet."
+    },
+    "install": {
+      "title": "How to install it",
+      "intro": "Cobalt is not signed by a vendor yet, so your system may warn you the first time. That is expected; here is how to open it.",
+      "windows": [
+        "Open the file you downloaded (it ends in -setup.exe).",
+        "If you see \"Windows protected your PC\", click \"More info\" and then \"Run anyway\".",
+        "Follow the installer and open Cobalt from the Start menu."
+      ],
+      "mac": [
+        "Open the .dmg file and drag Cobalt to the Applications folder.",
+        "Open Cobalt from Applications.",
+        "If macOS says it cannot verify the developer, go to System Settings → Privacy & Security and click \"Open Anyway\"."
+      ],
+      "linux": [
+        ".deb file (Ubuntu, Debian): open it with your software installer, or in a terminal: sudo apt install ./Cobalt_*.deb",
+        ".rpm file (Fedora, openSUSE): open it with your software installer, or in a terminal: sudo dnf install ./Cobalt-*.rpm",
+        ".AppImage file: allow it to run (right click → Properties → Allow executing) and open it."
+      ],
+      "after": "The first time you open it, Cobalt guides you to pick a profile for your computer and connect your AIs. After that it keeps itself up to date: it tells you when a new version is out."
+    },
+    "privacy": {
+      "title": "Your privacy",
+      "stays": "Stays on your computer: your memories, documents, the map and search.",
+      "leaves": "Only this leaves your computer:",
+      "items": [
+        "What your AIs ask Cobalt for, which reaches those AIs like any other context you give them.",
+        "If you use the Assistant with a cloud provider, your question and the relevant excerpts go to that provider. With a local model (Ollama) nothing leaves.",
+        "The update check, which asks GitHub.",
+        "The search model download, once, from Hugging Face."
+      ],
+      "extra": "You can keep memories private in the encrypted vault, exclude files, and turn on Read-only so no AI can change anything."
+    },
+    "requirements": {
+      "title": "Requirements",
+      "items": [
+        "Windows 10 or 11, 64-bit.",
+        "macOS 11 or later on a Mac with an Apple chip.",
+        "A recent 64-bit Linux (for example Ubuntu 22.04, Debian 12 or Fedora).",
+        "About 300 MB free plus the size of your documents.",
+        "Developed and tested on a computer with 8 GB of RAM and 4 cores; on modest computers the Eco profile uses less."
+      ]
+    },
+    "demo": { "title": "Cobalt in action", "alt": "Cobalt showing the 3D map of the memory" },
+    "faq": {
+      "title": "Frequently asked questions",
+      "items": [
+        { "q": "Is it free?", "a": "Yes, for personal and non-commercial use (PolyForm Noncommercial license). The source code is public on GitHub." },
+        { "q": "Do I need internet?", "a": "Only the first time to download the search model, to get updates, and if you use the Assistant with a cloud provider. Your memory works offline." },
+        { "q": "Do my AIs save things without asking?", "a": "No. They are set up to ask your permission before saving anything, and what they save shows up in Proposals or on your map for you to review." },
+        { "q": "Where is my data stored?", "a": "In a folder in your user account on your computer. You can export it, make backups and go back to a restore point from the app." },
+        { "q": "Does it work with my AI?", "a": "With any MCP-compatible AI. The most common ones connect in one click from Connectors." },
+        { "q": "How does it update?", "a": "Cobalt tells you when a new version is out and, after updating, shows you what changed." }
+      ]
+    },
+    "news": { "title": "What's new", "new": "New", "fixed": "Fixed", "inProgress": "Next version" },
+    "report": {
+      "title": "Something not working, or have an idea?",
+      "bug": "Report a bug",
+      "idea": "Suggest an idea",
+      "note": "You need a free GitHub account. From the app you can also copy an error and report it in one click."
+    },
+    "footer": { "license": "PolyForm Noncommercial License 1.0.0", "source": "Source on GitHub", "language": "Español" }
+  }
+}
