@@ -37,17 +37,29 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
   );
 }
 
-/** Mounted in the main shell (after setup): checks once per version and hosts the dialog. */
+/**
+ * Mounted across the whole app lifecycle so it can record once, when settings first load, whether
+ * onboarding was already completed at app start; then checks once per version and hosts the dialog.
+ */
 export function WhatsNewHost() {
   const open = useUiStore((s) => s.whatsNewOpen);
   const setOpen = useUiStore((s) => s.setWhatsNewOpen);
   const appInfo = useUiStore((s) => s.appInfo);
   const onboardingCompleted = useSettingsStore((s) => s.settings.onboarding_completed);
   const loaded = useSettingsStore((s) => s.loaded);
+  const onboardedAtStartRef = useRef<boolean | null>(null);
 
   useEffect(() => {
-    if (!loaded || !onboardingCompleted || !appInfo?.version) return;
-    if (evaluateWhatsNewOnStartup(appInfo.version, CHANGELOG_RELEASES)) {
+    if (!loaded) return;
+    if (onboardedAtStartRef.current === null) {
+      onboardedAtStartRef.current = onboardingCompleted;
+    }
+    if (!onboardingCompleted || !appInfo?.version) return;
+    if (
+      evaluateWhatsNewOnStartup(appInfo.version, CHANGELOG_RELEASES, {
+        onboardedAtStart: onboardedAtStartRef.current,
+      })
+    ) {
       setOpen(true);
     }
   }, [appInfo?.version, loaded, onboardingCompleted, setOpen]);

@@ -502,84 +502,80 @@ function DesktopApp() {
     syncReadOnly,
   ]);
 
-  if (!settingsLoaded) {
-    return (
-      <div className="cobalt-view-fade flex h-full w-full flex-col items-center justify-center gap-6 bg-void text-xs text-bone-muted">
-        <CobaltMark size={96} />
-        <div className="w-44 space-y-2 text-center">
-          <Skeleton className="h-1.5 w-full" />
-          <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-bone-muted">
-            {t("shell.loading")}
+  return (
+    <>
+      {!settingsLoaded ? (
+        <div className="cobalt-view-fade flex h-full w-full flex-col items-center justify-center gap-6 bg-void text-xs text-bone-muted">
+          <CobaltMark size={96} />
+          <div className="w-44 space-y-2 text-center">
+            <Skeleton className="h-1.5 w-full" />
+            <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-bone-muted">
+              {t("shell.loading")}
+            </div>
           </div>
         </div>
-      </div>
-    );
-  }
-
-  if (!onboardingCompleted || showOnboardingOverride) {
-    return (
-      <div className="cobalt-view-enter h-full w-full">
-        <Suspense fallback={<RouteLoadingFallback />}>
-          <OnboardingScreen />
-        </Suspense>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex h-full w-full overflow-hidden bg-void text-bone">
-      <Sidebar />
-      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-void">
-        <TopShellBar />
-        {/* Folded behind the header status pill; an import the user started stays visible. */}
-        <EasedRow layer="z-30">
-          {(statusDetailsOpen || hasForegroundIngest) && <IngestShellIndicator />}
-        </EasedRow>
-        <EasedRow layer="z-25">{statusDetailsOpen && <CliActivityShellBar />}</EasedRow>
-        <SectionTabs />
-        <div className="flex min-h-0 flex-1 overflow-hidden">
-          <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-void">
-            <div
-              key={activeNav}
-              className={`h-full w-full ${activeNav === "brain" ? "cobalt-view-fade" : "cobalt-view-enter"}`}
-            >
-              <Suspense fallback={<RouteLoadingFallback />}>
-                {activeNav === "brain" && <BrainCanvas />}
-                {activeNav === "library" && <LibraryView />}
-                {activeNav === "telemetry" && <TelemetryView />}
-                {activeNav === "agents" && <AgentsView />}
-                {activeNav === "stats" && <StatsView />}
-                {activeNav === "connectors" && <ConnectorsView />}
-                {activeNav === "tools" && <ToolsView />}
-                {activeNav === "store" && <ThemeStoreView />}
-                {activeNav === "settings" && <SettingsView />}
-                {activeNav === "help" && <HelpView />}
-              </Suspense>
-            </div>
-            <WelcomeGreeting />
-            <UpdateNotice />
-          </main>
-          {assistantOpen && (
-            <Suspense fallback={null}>
-              <AssistantPanel />
-            </Suspense>
-          )}
-          {proposalsOpen && (
-            <Suspense fallback={null}>
-              <ProposalsPanel />
-            </Suspense>
-          )}
-          {themeEditorOpen && (
-            <Suspense fallback={null}>
-              <ThemeEditorPanel />
-            </Suspense>
-          )}
+      ) : !onboardingCompleted || showOnboardingOverride ? (
+        <div className="cobalt-view-enter h-full w-full">
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <OnboardingScreen />
+          </Suspense>
         </div>
-        <ThemeToastHost />
-        <DropIngestHost />
-        <GettingStartedHost />
-        <WhatsNewHost />
-      </div>
-    </div>
+      ) : (
+        <div className="flex h-full w-full overflow-hidden bg-void text-bone">
+          <Sidebar />
+          <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-void">
+            <TopShellBar />
+            {/* Folded behind the header status pill; an import the user started stays visible. */}
+            <EasedRow layer="z-30">
+              {(statusDetailsOpen || hasForegroundIngest) && <IngestShellIndicator />}
+            </EasedRow>
+            <EasedRow layer="z-25">{statusDetailsOpen && <CliActivityShellBar />}</EasedRow>
+            <SectionTabs />
+            <div className="flex min-h-0 flex-1 overflow-hidden">
+              <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-void">
+                <div
+                  key={activeNav}
+                  className={`h-full w-full ${activeNav === "brain" ? "cobalt-view-fade" : "cobalt-view-enter"}`}
+                >
+                  <Suspense fallback={<RouteLoadingFallback />}>
+                    {activeNav === "brain" && <BrainCanvas />}
+                    {activeNav === "library" && <LibraryView />}
+                    {activeNav === "telemetry" && <TelemetryView />}
+                    {activeNav === "agents" && <AgentsView />}
+                    {activeNav === "stats" && <StatsView />}
+                    {activeNav === "connectors" && <ConnectorsView />}
+                    {activeNav === "tools" && <ToolsView />}
+                    {activeNav === "store" && <ThemeStoreView />}
+                    {activeNav === "settings" && <SettingsView />}
+                    {activeNav === "help" && <HelpView />}
+                  </Suspense>
+                </div>
+                <WelcomeGreeting />
+                <UpdateNotice />
+              </main>
+              {assistantOpen && (
+                <Suspense fallback={null}>
+                  <AssistantPanel />
+                </Suspense>
+              )}
+              {proposalsOpen && (
+                <Suspense fallback={null}>
+                  <ProposalsPanel />
+                </Suspense>
+              )}
+              {themeEditorOpen && (
+                <Suspense fallback={null}>
+                  <ThemeEditorPanel />
+                </Suspense>
+              )}
+            </div>
+            <ThemeToastHost />
+            <DropIngestHost />
+            <GettingStartedHost />
+          </div>
+        </div>
+      )}
+      <WhatsNewHost />
+    </>
   );
 }
