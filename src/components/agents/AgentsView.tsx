@@ -12,6 +12,7 @@ import {
   AGENTS_POLL_INTERVAL_MS,
   useAgentsStore,
   useMemoryStore,
+  useSettingsStore,
   useUiStore,
 } from "@/stores";
 import type { BoardEntry, BoardKind, Claim, Project, Uuid } from "@/types/contracts";
@@ -455,6 +456,7 @@ export function AgentsView() {
     })),
   );
   const openConnectorsSection = useUiStore((s) => s.openConnectorsSection);
+  const optionalTools = useSettingsStore((s) => s.settings.mcp.optional_tools);
   const projectStats = useMemoryStore((s) => s.graph?.projects);
 
   const projectsById = useMemo(() => {
@@ -505,6 +507,7 @@ export function AgentsView() {
     return () => window.clearInterval(tickId);
   }, []);
 
+  const coordinateEnabled = !unsupported && optionalTools.includes("coordinate");
   const showEmptyState =
     unsupported ||
     (hasLoaded && !loading && !error && animatedClaims.length === 0 && animatedBoard.length === 0);
@@ -554,22 +557,31 @@ export function AgentsView() {
             <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[2px] border border-cobalt-rule bg-cobalt-wash text-cobalt-ink">
               <Users size={20} aria-hidden />
             </div>
-            <h2 className="mt-4 text-xl font-semibold tracking-tight text-bone">
-              {t("agents.emptyTitle")}
-            </h2>
-            <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-bone-muted">
-              {t("agents.emptyDesc")}
-            </p>
-            <div className="mt-5 flex items-center justify-center">
-              <button
-                type="button"
-                onClick={() => openConnectorsSection("ai_tools")}
-                className="inline-flex items-center gap-1.5 rounded-[2px] border border-cobalt-rule bg-cobalt px-4 py-2 font-mono text-xs font-semibold text-bone transition-colors hover:bg-cobalt-bright"
+            <EasedRow layer="z-10">
+              <div
+                key={coordinateEnabled ? "empty-active" : "empty-disabled"}
+                className={reducedMotion ? "" : "cobalt-view-fade"}
               >
-                <Plug size={13} aria-hidden />
-                <span>{t("agents.emptyAction")}</span>
-              </button>
-            </div>
+                <h2 className="mt-4 text-xl font-semibold tracking-tight text-bone">
+                  {coordinateEnabled ? t("agents.emptyActiveTitle") : t("agents.emptyTitle")}
+                </h2>
+                <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-bone-muted">
+                  {coordinateEnabled ? t("agents.emptyActiveDesc") : t("agents.emptyDesc")}
+                </p>
+                {!coordinateEnabled && (
+                  <div className="mt-5 flex items-center justify-center">
+                    <button
+                      type="button"
+                      onClick={() => openConnectorsSection("ai_tools")}
+                      className="inline-flex items-center gap-1.5 rounded-[2px] border border-cobalt-rule bg-cobalt px-4 py-2 font-mono text-xs font-semibold text-bone transition-colors hover:bg-cobalt-bright"
+                    >
+                      <Plug size={13} aria-hidden />
+                      <span>{t("agents.emptyAction")}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </EasedRow>
           </section>
         ) : (
           <div className="cobalt-view-fade space-y-6">

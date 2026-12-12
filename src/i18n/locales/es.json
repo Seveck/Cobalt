@@ -1533,7 +1533,9 @@
     },
     "emptyTitle": "La coordinación entre agentes aún no está activa",
     "emptyDesc": "Activa \"Coordinar agentes\" en Conectores > Herramientas opcionales para que tus IAs puedan reservar tareas o archivos y publicar avisos en el tablón compartido.",
-    "emptyAction": "Abrir Conectores"
+    "emptyAction": "Abrir Conectores",
+    "emptyActiveTitle": "Ninguna IA ha reservado nada ni escrito en el tablero todavía",
+    "emptyActiveDesc": "Si acabas de activar la coordinación, vuelve a conectar tus IAs para que tengan acceso a esta herramienta."
   },
   "ingest": {
     "regionLabel": "Actividad de importación",
