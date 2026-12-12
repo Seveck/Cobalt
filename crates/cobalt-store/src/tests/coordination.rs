@@ -1,13 +1,13 @@
 use chrono::TimeDelta;
 use cobalt_core::coordination::{
-    BOARD_RETENTION_DAYS, BoardKind, BoardPage, Claim, ClaimOutcome, ClaimScope,
+    BOARD_RETENTION_DAYS, BoardFilter, BoardKind, BoardPage, Claim, ClaimOutcome, ClaimScope,
     CoordinationRepository, DEFAULT_CLAIM_TTL_SECS, MAX_BOARD_PAGE, MAX_BOARD_TEXT_CHARS,
     MAX_CLAIM_TTL_SECS, NewBoardEntry, NewClaim,
 };
 use cobalt_core::error::CobaltError;
 use cobalt_core::ids::{Id, new_id, now, timestamp_to_sql};
-use cobalt_core::model::{NewProject, Project};
-use cobalt_core::traits::ProjectRepository;
+use cobalt_core::model::{DeleteProjectContents, DeleteProjectRequest, NewProject, Project};
+use cobalt_core::traits::{ConfigRepository, ProjectRepository, SnapshotRepository};
 use rusqlite::{Connection, params};
 
 use crate::db::sql_error;
@@ -365,6 +365,57 @@ async fn force_release_claim_frees_scope_and_rejects_missing_or_expired_ids() {
 }
 
 #[tokio::test]
+async fn coordination_writes_are_refused_in_read_only_mode() {
+    let (_dir, store) = store().await;
+    let claim = granted(
+        store
+            .claim(reservation("task:existing", "codex", None))
+            .await
+            .unwrap(),
+    );
+    let token = claim.token.unwrap();
+    let original = store
+        .post_board(board_note("Existing entry", None))
+        .await
+        .unwrap();
+    let mut settings = store.load_settings().await.unwrap();
+    settings.read_only = true;
+    store.save_settings(&settings).await.unwrap();
+
+    assert!(matches!(
+        store.claim(reservation("task:new", "claude", None)).await,
+        Err(CobaltError::ReadOnly)
+    ));
+    assert!(matches!(
+        store.renew_claim(token, MAX_CLAIM_TTL_SECS).await,
+        Err(CobaltError::ReadOnly)
+    ));
+    assert!(matches!(
+        store.release_claim(token).await,
+        Err(CobaltError::ReadOnly)
+    ));
+    assert!(matches!(
+        store.post_board(board_note("Refused entry", None)).await,
+        Err(CobaltError::ReadOnly)
+    ));
+    assert!(matches!(
+        store.force_release_claim(claim.id).await,
+        Err(CobaltError::ReadOnly)
+    ));
+    assert_eq!(
+        store.list_all_claims().await.unwrap(),
+        [Claim {
+            token: None,
+            ..claim
+        }]
+    );
+    assert_eq!(
+        store.read_board_all(0, 10).await.unwrap().entries,
+        [original]
+    );
+}
+
+#[tokio::test]
 async fn board_pages_by_cursor_and_clamps_limits() {
     let (_dir, store) = store().await;
     let refs = vec![new_id(), new_id()];
@@ -472,6 +523,278 @@ async fn board_all_mixes_projects_and_global_and_pages_by_cursor() {
             more: false,
         }
     );
+
+    let latest = store
+        .read_board_latest(BoardFilter::All, u32::MAX)
+        .await
+        .unwrap();
+    assert_eq!(latest.entries, expected[2..]);
+    assert_eq!(latest.next_cursor, last.next_cursor);
+    assert!(!latest.more);
+}
+
+#[tokio::test]
+async fn latest_board_page_filters_before_selecting_the_newest_entries() {
+    let (_dir, store) = store().await;
+    let first = Some(project(&store, "First").await.id);
+    let second = Some(project(&store, "Second").await.id);
+    let mut entries = Vec::new();
+    for (index, scope) in [first, None, first, second, None, first, second]
+        .into_iter()
+        .enumerate()
+    {
+        entries.push(
+            store
+                .post_board(board_note(&format!("Note {index}"), scope))
+                .await
+                .unwrap(),
+        );
+    }
+
+    for (filter, limit, indices) in [
+        (BoardFilter::All, 2, vec![5, 6]),
+        (BoardFilter::Project(first), 2, vec![2, 5]),
+        (BoardFilter::Project(None), 2, vec![1, 4]),
+        (BoardFilter::Project(second), 0, vec![6]),
+        (BoardFilter::Project(Some(new_id())), 2, vec![]),
+    ] {
+        let expected: Vec<_> = indices
+            .into_iter()
+            .map(|index| entries[index].clone())
+            .collect();
+        assert_eq!(
+            store.read_board_latest(filter, limit).await.unwrap(),
+            BoardPage {
+                next_cursor: expected.last().map_or(0, |entry| entry.seq),
+                entries: expected,
+                more: false,
+            }
+        );
+    }
+}
+
+#[tokio::test]
+async fn snapshot_restore_keeps_live_claims_entries_and_board_sequence() {
+    let (_dir, store) = store().await;
+    let saved_project = project(&store, "Present in snapshot").await;
+    let released = granted(
+        store
+            .claim(reservation("task:restore", "codex", None))
+            .await
+            .unwrap(),
+    );
+    let old_entry = store
+        .post_board(board_note("Before snapshot", None))
+        .await
+        .unwrap();
+    let snapshot = store.create_snapshot("Before reclaim").await.unwrap();
+
+    let released_token = released.token.unwrap();
+    assert!(store.release_claim(released_token).await.unwrap());
+    let replacement = granted(
+        store
+            .claim(reservation("task:restore", "claude", None))
+            .await
+            .unwrap(),
+    );
+    let new_claim = granted(
+        store
+            .claim(reservation("task:restore", "codex", Some(saved_project.id)))
+            .await
+            .unwrap(),
+    );
+    let new_entry = store
+        .post_board(board_note("Live entry", Some(saved_project.id)))
+        .await
+        .unwrap();
+    let removed_tail = store
+        .post_board(board_note("Removed tail", None))
+        .await
+        .unwrap();
+    store
+        .db
+        .write(move |conn| {
+            conn.execute(
+                "DELETE FROM board_entries WHERE seq IN (?1, ?2)",
+                params![old_entry.seq, removed_tail.seq],
+            )
+            .map_err(sql_error)?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+
+    store.restore_snapshot(snapshot.id).await.unwrap();
+
+    assert_eq!(
+        store.list_claims(None).await.unwrap(),
+        [Claim {
+            token: None,
+            ..replacement.clone()
+        }]
+    );
+    assert_eq!(
+        store.list_claims(Some(saved_project.id)).await.unwrap(),
+        [Claim {
+            token: None,
+            ..new_claim
+        }]
+    );
+    assert!(matches!(
+        store
+            .renew_claim(released_token, DEFAULT_CLAIM_TTL_SECS)
+            .await,
+        Err(CobaltError::NotFound(_))
+    ));
+    let renewed = store
+        .renew_claim(replacement.token.unwrap(), DEFAULT_CLAIM_TTL_SECS)
+        .await
+        .unwrap();
+    assert_eq!(renewed.id, replacement.id);
+    assert_eq!(
+        store.get_project(saved_project.id).await.unwrap(),
+        Some(saved_project)
+    );
+    assert_eq!(
+        store.read_board_all(0, 10).await.unwrap().entries,
+        [new_entry]
+    );
+
+    let posted = store
+        .post_board(board_note("After restore", None))
+        .await
+        .unwrap();
+    assert!(posted.seq > removed_tail.seq);
+    assert_eq!(
+        store.read_board_all(removed_tail.seq, 10).await.unwrap(),
+        BoardPage {
+            next_cursor: posted.seq,
+            entries: vec![posted],
+            more: false,
+        }
+    );
+}
+
+#[tokio::test]
+async fn snapshot_restore_drops_coordination_for_recreated_project() {
+    let (dir, store) = store().await;
+    let input = NewProject {
+        name: "Project X".into(),
+        root_path: Some(dir.path().join("project-x").to_string_lossy().into_owned()),
+        color_hex: None,
+    };
+    let original = store.create_project(input.clone()).await.unwrap();
+    let snapshot = store
+        .create_snapshot("Before project deletion")
+        .await
+        .unwrap();
+    store
+        .delete_project(DeleteProjectRequest {
+            id: original.id,
+            contents: DeleteProjectContents::Delete,
+            move_to: None,
+        })
+        .await
+        .unwrap();
+    let recreated = store.create_project(input).await.unwrap();
+    assert_ne!(recreated.id, original.id);
+
+    let global_claim = granted(
+        store
+            .claim(reservation("task:restore", "claude", None))
+            .await
+            .unwrap(),
+    );
+    let global_entry = store
+        .post_board(board_note("Global entry", None))
+        .await
+        .unwrap();
+    granted(
+        store
+            .claim(reservation("task:restore", "codex", Some(recreated.id)))
+            .await
+            .unwrap(),
+    );
+    for text in ["First project entry", "Second project entry"] {
+        store
+            .post_board(board_note(text, Some(recreated.id)))
+            .await
+            .unwrap();
+    }
+    let live_cursor = store.read_board_all(0, 10).await.unwrap().next_cursor;
+
+    store.restore_snapshot(snapshot.id).await.unwrap();
+
+    assert_eq!(store.get_project(recreated.id).await.unwrap(), None);
+    for id in [original.id, recreated.id] {
+        assert!(store.list_claims(Some(id)).await.unwrap().is_empty());
+    }
+    assert_eq!(
+        store.find_project_by_name(&original.name).await.unwrap(),
+        Some(original)
+    );
+    assert_eq!(
+        store.list_claims(None).await.unwrap(),
+        [Claim {
+            token: None,
+            ..global_claim
+        }]
+    );
+    assert_eq!(
+        store.read_board_all(0, 10).await.unwrap().entries,
+        [global_entry]
+    );
+
+    let posted = store
+        .post_board(board_note("After restore", None))
+        .await
+        .unwrap();
+    assert!(posted.seq > live_cursor);
+    assert_eq!(
+        store.read_board_all(live_cursor, 10).await.unwrap().entries,
+        [posted]
+    );
+}
+
+#[tokio::test]
+async fn snapshot_restore_keeps_higher_snapshot_board_sequence() {
+    let (_dir, store) = store().await;
+    let before = store
+        .post_board(board_note("Before snapshot", None))
+        .await
+        .unwrap();
+    let snapshot = store
+        .create_snapshot("Higher board sequence")
+        .await
+        .unwrap();
+    // Simulate a live database with a lower sequence than the snapshot.
+    store
+        .db
+        .write(|conn| {
+            conn.execute_batch(
+                "DELETE FROM board_entries;
+                 UPDATE sqlite_sequence SET seq = 0 WHERE name = 'board_entries';",
+            )
+            .map_err(sql_error)
+        })
+        .await
+        .unwrap();
+
+    store.restore_snapshot(snapshot.id).await.unwrap();
+
+    assert!(
+        store
+            .read_board_all(0, 10)
+            .await
+            .unwrap()
+            .entries
+            .is_empty()
+    );
+    let posted = store
+        .post_board(board_note("After restore", None))
+        .await
+        .unwrap();
+    assert!(posted.seq > before.seq);
 }
 
 #[tokio::test]
