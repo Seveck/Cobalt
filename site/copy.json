@@ -10,13 +10,13 @@
   },
   "es": {
     "meta": {
-      "title": "Cobalt — la memoria privada que comparten todas tus IAs",
-      "description": "Cobalt guarda en tu equipo lo que tus IAs aprenden contigo y se lo da a todas: Claude, Codex, Gemini y más. Privado, sin cuentas, y mide cuántos tokens te ahorra."
+      "title": "Cobalt: memoria privada que comparten todas tus IAs",
+      "description": "Cobalt guarda en tu equipo lo que tus IAs aprenden contigo y lo comparte con todas: Claude, Codex, Gemini y más. Privado, sin cuentas, y mide cuántos tokens te ahorra."
     },
     "nav": { "what": "Qué es", "how": "Cómo funciona", "why": "Por qué Cobalt", "download": "Descargar", "install": "Instalar", "faq": "Preguntas", "news": "Novedades" },
     "hero": {
-      "title": "Una memoria para todas tus IAs. En tu equipo.",
-      "subtitle": "Cobalt recuerda tus decisiones, errores resueltos, reglas y documentos, y se los da a cada IA que usas cuando los necesita. Sin cuentas, sin servidores, y sin que tengas que repetir lo mismo en cada conversación.",
+      "title": "Una memoria en tu equipo para todas tus IAs",
+      "subtitle": "Cobalt guarda tus decisiones, errores resueltos, reglas y documentos, y se los entrega a cada IA cuando los necesita. Funciona sin cuentas ni servidores, y evita que repitas el mismo contexto en cada conversación.",
       "cta": "Descargar para {{os}}",
       "ctaGeneric": "Descargar Cobalt",
       "otherSystems": "Otros sistemas",
@@ -25,21 +25,21 @@
     },
     "what": {
       "title": "Qué es Cobalt",
-      "body": "Cada vez que empiezas una conversación nueva con una IA, empieza de cero: no recuerda cómo es tu proyecto, qué decidiste ayer ni cómo arreglaste aquel error. Cobalt es una aplicación de escritorio que guarda ese conocimiento en tu equipo y se lo entrega a tus IAs solo cuando hace falta. Y lo ves todo en un mapa 3D de tu memoria."
+      "body": "Cuando empiezas una conversación nueva con una IA, parte de cero: no recuerda cómo es tu proyecto, qué decidiste ayer ni cómo arreglaste aquel error. Cobalt es una aplicación de escritorio que guarda ese conocimiento en tu equipo, lo muestra en un mapa 3D de tu memoria y se lo entrega a tus IAs solo cuando hace falta."
     },
     "how": {
       "title": "Cómo funciona",
       "steps": [
-        { "title": "Instálala", "body": "Descarga Cobalt para tu sistema. La primera vez prepara el buscador en tu equipo (unos 130 MB)." },
+        { "title": "Instala Cobalt", "body": "Descarga el instalador para tu sistema. La primera vez prepara el buscador en tu equipo (unos 130 MB)." },
         { "title": "Conecta tus IAs", "body": "En Conectores activas las IAs que usas. Cobalt las configura por ti; no tienes que editar archivos." },
-        { "title": "Trabaja como siempre", "body": "Tus IAs consultan Cobalt antes de preguntarte otra vez y te piden permiso antes de guardar algo. Tú decides qué se queda." }
+        { "title": "Trabaja como siempre", "body": "Tus IAs consultan Cobalt antes de preguntarte otra vez y te piden permiso antes de guardar nada, así que decides qué se queda." }
       ]
     },
     "why": {
-      "title": "Qué la hace diferente",
+      "title": "Por qué Cobalt",
       "points": [
-        { "title": "Privada de verdad", "body": "Tus memorias se guardan en tu equipo. Cobalt no tiene cuentas ni servidores propios y no lleva ningún sistema de rastreo." },
-        { "title": "Una memoria para todas", "body": "Lo que aprende una IA lo saben las demás. Cambias de Claude a Codex o a Gemini y siguen sabiendo lo mismo." },
+        { "title": "Sin cuentas ni servidores", "body": "Tus memorias se guardan en tu equipo. Cobalt no tiene cuentas ni servidores propios y no lleva ningún sistema de rastreo." },
+        { "title": "Compartida entre tus IAs", "body": "Lo que aprende una IA queda disponible para las demás. Si cambias de Claude a Codex o a Gemini, siguen sabiendo lo mismo." },
         { "title": "Te dice cuándo no sabe", "body": "Si Cobalt no tiene nada sobre lo que preguntas, tu IA te lo dice en vez de inventar. Si dos notas se contradicen, te pregunta cuál es la buena." },
         { "title": "Avisa de lo desactualizado", "body": "Si el archivo del que salió una memoria cambió desde entonces, tu IA lo sabe y lo vuelve a mirar." },
         { "title": "Ahorra tokens y lo mide", "body": "Entrega solo lo relevante, ajustado al límite que pide cada IA, y te muestra cuánto te ahorra." },
@@ -47,9 +47,9 @@
       ],
       "compareTitle": "Frente a otras formas de dar memoria a una IA",
       "compare": [
-        { "title": "Memorias en la nube", "body": "Guardan tus datos en servidores ajenos y cada servicio tiene su propia memoria. Cobalt guarda todo en tu equipo y lo comparte entre todas tus IAs." },
+        { "title": "Memorias en la nube", "body": "Guardan tus datos en servidores ajenos y cada servicio mantiene su propia memoria. Cobalt guarda todo en tu equipo y lo comparte entre todas tus IAs." },
         { "title": "Archivos de notas por proyecto", "body": "Hay que escribirlos y mantenerlos a mano, y se cargan enteros en cada sesión. Cobalt busca solo lo relevante para cada pregunta." },
-        { "title": "La memoria propia de cada IA", "body": "Se queda dentro de esa herramienta. Con Cobalt, lo que sabe una lo saben todas." }
+        { "title": "La memoria propia de cada IA", "body": "Solo sirve dentro de esa herramienta; con Cobalt, todas tus IAs acceden a la misma memoria." }
       ]
     },
     "ais": {
@@ -76,7 +76,7 @@
     },
     "install": {
       "title": "Cómo instalarla",
-      "intro": "Cobalt todavía no tiene firma de un fabricante, así que tu sistema puede avisarte la primera vez. Es normal: así se abre.",
+      "intro": "Cobalt todavía no tiene firma de un fabricante, así que tu sistema puede avisarte la primera vez. Es normal; así se abre.",
       "windows": [
         "Abre el archivo que descargaste (termina en -setup.exe).",
         "Si aparece «Windows protegió su PC», pulsa «Más información» y después «Ejecutar de todas formas».",
@@ -139,13 +139,13 @@
   },
   "en": {
     "meta": {
-      "title": "Cobalt — the private memory all your AIs share",
-      "description": "Cobalt keeps on your computer what your AIs learn with you and gives it to all of them: Claude, Codex, Gemini and more. Private, no accounts, and it measures how many tokens it saves you."
+      "title": "Cobalt: private memory shared by all your AIs",
+      "description": "Cobalt keeps on your computer what your AIs learn with you and shares it across all of them: Claude, Codex, Gemini and more. Private, no accounts, and it measures how many tokens it saves you."
     },
     "nav": { "what": "What it is", "how": "How it works", "why": "Why Cobalt", "download": "Download", "install": "Install", "faq": "FAQ", "news": "What's new" },
     "hero": {
-      "title": "One memory for all your AIs. On your computer.",
-      "subtitle": "Cobalt remembers your decisions, fixed bugs, rules and documents, and gives them to every AI you use when it needs them. No accounts, no servers, and no repeating yourself in every conversation.",
+      "title": "One memory on your computer, shared by all your AIs",
+      "subtitle": "Cobalt keeps your decisions, fixed bugs, rules and documents, and gives them to each AI when they are needed. It runs without accounts or servers, so you stop repeating yourself in every conversation.",
       "cta": "Download for {{os}}",
       "ctaGeneric": "Download Cobalt",
       "otherSystems": "Other systems",
@@ -154,21 +154,21 @@
     },
     "what": {
       "title": "What Cobalt is",
-      "body": "Every new conversation with an AI starts from zero: it does not remember what your project looks like, what you decided yesterday or how you fixed that bug. Cobalt is a desktop app that keeps that knowledge on your computer and hands it to your AIs only when it is needed. And you see it all on a 3D map of your memory."
+      "body": "Every new conversation with an AI starts from zero: it does not remember what your project looks like, what you decided yesterday or how you fixed that bug. Cobalt is a desktop app that keeps that knowledge on your computer, lays it out on a 3D map of your memory and hands it to your AIs only when it is needed."
     },
     "how": {
       "title": "How it works",
       "steps": [
-        { "title": "Install it", "body": "Download Cobalt for your system. The first time, it sets up search on your computer (about 130 MB)." },
+        { "title": "Install Cobalt", "body": "Download Cobalt for your system. The first time, it sets up search on your computer (about 130 MB)." },
         { "title": "Connect your AIs", "body": "In Connectors, turn on the AIs you use. Cobalt configures them for you; no files to edit." },
-        { "title": "Work as usual", "body": "Your AIs check Cobalt before asking you again and ask your permission before saving anything. You decide what stays." }
+        { "title": "Work as usual", "body": "Your AIs check Cobalt before asking you again and ask your permission before saving anything, so you decide what stays." }
       ]
     },
     "why": {
-      "title": "What makes it different",
+      "title": "Why Cobalt",
       "points": [
-        { "title": "Truly private", "body": "Your memories stay on your computer. Cobalt has no accounts, no servers of its own and no tracking." },
-        { "title": "One memory for all", "body": "What one AI learns, the others know. Switch from Claude to Codex or Gemini and they still know the same things." },
+        { "title": "No accounts or servers", "body": "Your memories stay on your computer. Cobalt has no accounts, no servers of its own and no tracking." },
+        { "title": "Shared across your AIs", "body": "What one AI learns is available to the others. Switch from Claude to Codex or Gemini and they still know the same things." },
         { "title": "Tells you when it does not know", "body": "If Cobalt has nothing on what you ask, your AI tells you instead of making it up. If two notes contradict each other, it asks you which one is right." },
         { "title": "Flags what is out of date", "body": "If the file a memory came from has changed since, your AI knows and looks at it again." },
         { "title": "Saves tokens and shows it", "body": "It delivers only what is relevant, fitted to the limit each AI asks for, and shows you how much it saves." },
@@ -178,7 +178,7 @@
       "compare": [
         { "title": "Cloud memories", "body": "They keep your data on someone else's servers and each service has its own memory. Cobalt keeps everything on your computer and shares it across all your AIs." },
         { "title": "Per-project notes files", "body": "You have to write and maintain them by hand, and they are loaded whole in every session. Cobalt finds only what is relevant to each question." },
-        { "title": "Each AI's own memory", "body": "It stays inside that tool. With Cobalt, what one knows, all know." }
+        { "title": "Each AI's own memory", "body": "It stays inside that tool; with Cobalt, all your AIs read from the same memory." }
       ]
     },
     "ais": {
