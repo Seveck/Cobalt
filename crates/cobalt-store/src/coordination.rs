@@ -7,7 +7,9 @@ use cobalt_core::coordination::{
 };
 use cobalt_core::error::{CobaltError, Result};
 use cobalt_core::ids::{Id, Timestamp, new_id, now, timestamp_to_sql};
-use rusqlite::{Connection, OptionalExtension, Row, Transaction, TransactionBehavior, params};
+use rusqlite::{
+    Connection, OptionalExtension, Params, Row, Transaction, TransactionBehavior, params,
+};
 
 use crate::SqliteStore;
 use crate::db::sql_error;
@@ -162,30 +164,63 @@ impl CoordinationRepository for SqliteStore {
         let limit = limit.clamp(1, MAX_BOARD_PAGE);
         self.db
             .read(move |conn| {
-                let mut statement = conn
-                    .prepare(
-                        "SELECT * FROM board_entries WHERE project_id IS ?1 AND seq > ?2
-                         ORDER BY seq LIMIT ?3",
-                    )
-                    .map_err(sql_error)?;
-                let mut entries = statement
-                    .query_map(
-                        params![project_id.map(|id| id.to_string()), after, limit + 1],
-                        board_entry,
-                    )
-                    .map_err(sql_error)?
-                    .collect::<rusqlite::Result<Vec<_>>>()
-                    .map_err(sql_error)?;
-                let more = entries.len() > limit as usize;
-                entries.truncate(limit as usize);
-                let next_cursor = entries.last().map_or(after, |entry| entry.seq);
-                Ok(BoardPage {
-                    entries,
-                    next_cursor,
-                    more,
-                })
+                read_board_page(
+                    conn,
+                    "SELECT * FROM board_entries WHERE project_id IS ?1 AND seq > ?2
+                     ORDER BY seq LIMIT ?3",
+                    params![project_id.map(|id| id.to_string()), after, limit + 1],
+                    after,
+                    limit,
+                )
             })
             .await
+    }
+
+    async fn list_all_claims(&self) -> Result<Vec<Claim>> {
+        self.db
+            .read(|conn| {
+                let current = timestamp_to_sql(&now());
+                let mut statement = conn
+                    .prepare(
+                        "SELECT id, project_id, scope, holder, note, created_at, expires_at
+                         FROM claims WHERE expires_at > ?1 ORDER BY created_at, id",
+                    )
+                    .map_err(sql_error)?;
+                statement
+                    .query_map([current], claim_row)
+                    .map_err(sql_error)?
+                    .collect::<rusqlite::Result<_>>()
+                    .map_err(sql_error)
+            })
+            .await
+    }
+
+    async fn read_board_all(&self, after: i64, limit: u32) -> Result<BoardPage> {
+        let limit = limit.clamp(1, MAX_BOARD_PAGE);
+        self.db
+            .read(move |conn| {
+                read_board_page(
+                    conn,
+                    "SELECT * FROM board_entries WHERE seq > ?1 ORDER BY seq LIMIT ?2",
+                    params![after, limit + 1],
+                    after,
+                    limit,
+                )
+            })
+            .await
+    }
+
+    async fn force_release_claim(&self, id: Id) -> Result<bool> {
+        self.write_coordination(move |tx, current| {
+            let removed = tx
+                .execute(
+                    "DELETE FROM claims WHERE id = ?1 AND expires_at > ?2",
+                    params![id.to_string(), timestamp_to_sql(&current)],
+                )
+                .map_err(sql_error)?;
+            Ok(removed == 1)
+        })
+        .await
     }
 }
 
@@ -238,6 +273,29 @@ fn claim_with_token(row: &Row<'_>) -> rusqlite::Result<Claim> {
     let mut claim = claim_row(row)?;
     claim.token = Some(id(row, "token")?);
     Ok(claim)
+}
+
+fn read_board_page(
+    conn: &Connection,
+    sql: &str,
+    params: impl Params,
+    after: i64,
+    limit: u32,
+) -> Result<BoardPage> {
+    let mut statement = conn.prepare(sql).map_err(sql_error)?;
+    let mut entries = statement
+        .query_map(params, board_entry)
+        .map_err(sql_error)?
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .map_err(sql_error)?;
+    let more = entries.len() > limit as usize;
+    entries.truncate(limit as usize);
+    let next_cursor = entries.last().map_or(after, |entry| entry.seq);
+    Ok(BoardPage {
+        entries,
+        next_cursor,
+        more,
+    })
 }
 
 fn board_entry(row: &Row<'_>) -> rusqlite::Result<BoardEntry> {
