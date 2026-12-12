@@ -75,6 +75,16 @@ jobs:
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Release notes from src/data/changelog.json
+        id: notes
+        shell: bash
+        run: |
+          {
+            echo 'body<<COBALT_NOTES_EOF'
+            node scripts/release-notes.mjs
+            echo 'COBALT_NOTES_EOF'
+          } >> "$GITHUB_OUTPUT"
+
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -84,11 +94,7 @@ jobs:
           tauriScript: pnpm tauri
           tagName: v__VERSION__
           releaseName: Cobalt v__VERSION__
-          releaseBody: |
-            Descarga el instalador para tu sistema / Download the installer for your system:
-            - Windows: `-setup.exe`
-            - macOS (Apple Silicon): `.dmg`
-            - Linux: `.AppImage`, `.deb` o/or `.rpm`
+          releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: true
           prerelease: false
           includeUpdaterJson: true
