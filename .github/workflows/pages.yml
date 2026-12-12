@@ -1,6 +1,6 @@
 # Publishes the website (site/) to GitHub Pages: https://seveck.github.io/Cobalt/
 # The page looks up the latest published release itself, so downloads stay current without a
-# redeploy; this runs when the site or the release notes change, and when a release is published.
+# redeploy; this runs when the site or the release notes (always changed on main) change.
 name: Website
 
 on:
@@ -10,8 +10,6 @@ on:
       - "site/**"
       - "src/data/changelog.json"
       - ".github/workflows/pages.yml"
-  release:
-    types: [published]
   workflow_dispatch:
 
 permissions:
