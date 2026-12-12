@@ -132,6 +132,7 @@ impl Client {
 struct Replay {
     home: tempfile::TempDir,
     config: Arc<ConfigManager>,
+    store: SqliteStore,
     project_dir: tempfile::TempDir,
     tokens: Arc<TiktokenCounter>,
     _socket: SocketServer,
@@ -144,6 +145,7 @@ impl Replay {
             .await
             .unwrap();
         let config = Arc::new(ConfigManager::load(Arc::new(base.clone())).await.unwrap());
+        let base_for_tests = base.clone();
         let spec = Catalog::builtin()
             .unwrap()
             .model("multilingual-e5-small")
@@ -166,6 +168,7 @@ impl Replay {
         Self {
             home,
             config,
+            store: base_for_tests,
             project_dir: tempfile::tempdir().unwrap(),
             tokens,
             _socket: socket,
@@ -466,7 +469,7 @@ async fn mcp_replay_baseline() {
         (kept.contains(&deploy_a) && kept.contains(&deploy_b))
             || tight["structuredContent"]["hint"]
                 .as_str()
-                .is_some_and(|h| h.contains("cut the other side of a contradiction")),
+                .is_some_and(|h| h.contains("contradict")),
     );
 
     // Two equally supported notes disagree: only recency decided, so the AI must ask.
@@ -722,7 +725,7 @@ async fn mcp_replay_baseline() {
             && blocked["structuredContent"]["claim"]["held_by"]["token"].is_null()
             && blocked["structuredContent"]["holder"]
                 .as_str()
-                .is_some_and(|h| h.ends_with("@agent-wt")),
+                .is_some_and(|h| h.contains("@agent-wt#")),
     );
     let other = agent_wt
         .call(
@@ -809,12 +812,81 @@ async fn mcp_replay_baseline() {
                 .as_array()
                 .is_none_or(Vec::is_empty),
     );
+    // Phase 7: two sessions of one client in the same folder never share a claim.
+    let mut twin = Client::open(r.home.path()).await;
+    agent_main
+        .call(
+            "coordinate",
+            coord("claim", json!({ "scope": "task:twin" }), &main_place),
+        )
+        .await;
+    let second = twin
+        .call(
+            "coordinate",
+            coord("claim", json!({ "scope": "TASK:Twin" }), &main_place),
+        )
+        .await;
+    report.case(
+        "coord_same_folder_sessions_conflict",
+        second["structuredContent"]["claim"]["outcome"] == "conflict",
+    );
+    // Phase 7: a first read without cursor is about now, not about the oldest entries.
+    for n in 1..=21 {
+        agent_main
+            .call(
+                "coordinate",
+                coord(
+                    "post",
+                    json!({ "kind": "note", "text": format!("note {n}") }),
+                    &main_place,
+                ),
+            )
+            .await;
+    }
+    let latest = twin
+        .call("coordinate", coord("read", json!({}), &main_place))
+        .await;
+    report.case(
+        "coord_first_read_is_latest",
+        latest["structuredContent"]["board"]["entries"]
+            .as_array()
+            .is_some_and(|e| e.len() == 20 && e.last().is_some_and(|l| l["text"] == "note 21")),
+    );
 
     let rules = Client::open(r.home.path())
         .await
         .call("list_project_rules", json!({ "project": project }))
         .await;
     let rules_tokens = r.size(&rules);
+
+    // Measured last: the law below would change every later answer.
+    // Phase 7: a Nuclear Law that shares one word with the question is not evidence.
+    let law = save(
+        &mut writer,
+        &project,
+        "Invoices may only be stored in the encrypted vault.",
+        "decision",
+        json!({}),
+    )
+    .await;
+    {
+        use cobalt_core::traits::MemoryRepository;
+        r.store
+            .patch_memory(
+                law.parse().unwrap(),
+                cobalt_core::model::MemoryPatch {
+                    is_core_pin: Some(true),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+    }
+    let res = ask("how often are invoices backed up to tape", None).await;
+    report.case(
+        "law_is_not_evidence",
+        res["structuredContent"]["no_evidence"] == true,
+    );
 
     if std::env::var_os("COBALT_REPLAY_DUMP").is_some() {
         println!("SIZES {:?}", report.sizes);

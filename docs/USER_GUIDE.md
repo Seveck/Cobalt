@@ -201,25 +201,6 @@ Palabras clave: actividad en vivo, pulsos, luces.
 
 ## Biblioteca
 
-### Ver qué hacen tus IAs en paralelo
-
-Si varias IAs trabajan a la vez en el mismo proyecto, aquí ves qué tiene reservado cada una y lo que se dicen en su tablero compartido.
-
-Dónde: Actividad → Agentes.
-
-1. Activa Coordinar agentes en Conectores → Herramientas opcionales y vuelve a conectar tus IAs.
-2. En Reservas ves qué tarea o archivos tiene cada IA, en qué proyecto y cuánto le queda a la reserva antes de caducar.
-3. En Tablero ves sus decisiones, bloqueos, siguientes pasos y trabajo terminado, del más reciente al más antiguo.
-4. Si una IA se cerró y dejó algo reservado, pulsa Liberar para que las demás puedan tomarlo.
-
-La vista se actualiza sola cada pocos segundos mientras está abierta. También puedes preguntarle al Asistente, por ejemplo «¿qué están haciendo mis IAs?» o «¿hay algún bloqueo en el tablero?». Solo puede leer las reservas y el tablero; no reserva ni escribe.
-
-Límites: Cada IA se identifica por su programa y su copia del proyecto (por ejemplo, claude-code@mi-copia). Las reservas son un acuerdo entre IAs: Cobalt no puede impedir que una IA las ignore. Las notas del tablero se guardan 14 días.
-
-Palabras clave: agentes, IAs en paralelo, reservas, tablero, liberar reserva.
-
-[Llévame ahí](cobalt://open/agents)
-
 ### Añadir material reutilizable
 
 La Biblioteca reutilizable reúne notas, plantillas y archivos que te sirven en más de un proyecto.
@@ -336,6 +317,27 @@ Palabras clave: racha de uso, día favorito, aplicación más usada.
 
 [Llévame ahí](cobalt://open/stats)
 
+## Actividad: agentes
+
+### Ver qué hacen tus IAs en paralelo
+
+Si varias IAs trabajan a la vez en el mismo proyecto, aquí ves qué tiene reservado cada una y lo que se dicen en su tablón compartido.
+
+Dónde: Actividad → Agentes.
+
+1. Activa Coordinar agentes en Conectores → Herramientas opcionales y vuelve a conectar tus IAs.
+2. En Reservas activas ves qué tarea o archivos tiene cada IA, en qué proyecto y cuánto le queda a la reserva antes de caducar.
+3. En Tablón compartido ves sus decisiones, bloqueos, siguientes pasos y trabajo terminado, del más reciente al más antiguo.
+4. Si una IA se cerró y dejó algo reservado, pulsa Liberar para que las demás puedan tomarlo.
+
+La vista se actualiza sola cada pocos segundos mientras está abierta. También puedes preguntarle al Asistente, por ejemplo «¿qué están haciendo mis IAs?» o «¿hay algún bloqueo en el tablón?». Solo puede leer las reservas y el tablón; no reserva ni escribe.
+
+Límites: Cada IA se identifica por su programa y su copia del proyecto (por ejemplo, claude-code@mi-copia#3f2a; la marca final distingue dos sesiones abiertas a la vez). Las reservas son un acuerdo entre IAs: Cobalt no puede impedir que una IA las ignore. Las notas del tablón se guardan 14 días y la vista muestra las 50 más recientes. Con Solo lectura activo no puedes liberar reservas.
+
+Palabras clave: agentes, IAs en paralelo, reservas, tablón, liberar reserva.
+
+[Llévame ahí](cobalt://open/agents)
+
 ## Conectores
 
 ### Conectar o desconectar una IA
@@ -400,7 +402,7 @@ Dónde: Conectores → Herramientas para tus IAs.
 
 Límites: Archivar por IA requiere tu permiso. Identifica archivos y destinos si le pides un traslado.
 
-Coordinar agentes sirve si pones a trabajar dos o más IAs a la vez en el mismo proyecto, por ejemplo cada una en su propia copia (worktree de git). Antes de tocar algo, cada IA reserva la tarea o los archivos; si otra ya los tiene reservados, elige otro trabajo o te avisa. Las reservas caducan solas (30 minutos por defecto, como máximo 4 horas). Además comparten un tablero con decisiones, bloqueos, siguientes pasos y trabajo terminado, y cada IA lee solo lo nuevo desde su última consulta. Es un acuerdo entre IAs: Cobalt decide quién tiene cada reserva, pero no puede impedir que una IA la ignore.
+Coordinar agentes sirve si pones a trabajar dos o más IAs a la vez en el mismo proyecto, por ejemplo cada una en su propia copia (worktree de git). Antes de tocar algo, cada IA reserva la tarea o los archivos; si otra ya los tiene reservados, elige otro trabajo o te avisa. Las reservas caducan solas (30 minutos por defecto, como máximo 4 horas). Además comparten un tablón con decisiones, bloqueos, siguientes pasos y trabajo terminado, y cada IA lee solo lo nuevo desde su última consulta. Es un acuerdo entre IAs: Cobalt decide quién tiene cada reserva, pero no puede impedir que una IA la ignore.
 
 Palabras clave: activar herramienta, crear gráfico con IA, generar tema, coordinar agentes, IAs en paralelo, reservar archivos.
 

@@ -47,7 +47,7 @@ impl ClaimScope {
         if value.is_empty() || value.chars().count() > 200 {
             return Err(invalid());
         }
-        match kind.trim() {
+        match kind.trim().to_ascii_lowercase().as_str() {
             "task" => Ok(Self::Task(value.to_lowercase())),
             "path" => {
                 let path = value.replace('\\', "/");
@@ -318,6 +318,7 @@ mod tests {
         assert!(p("task:login").overlaps(&p("task:LOGIN")));
         assert!(!p("task:src").overlaps(&p("path:src")));
         assert!(p("path:SRC/Router.rs").overlaps(&p("path:src")));
+        assert_eq!(p("TASK:Login").to_string(), "task:login");
         for bad in [
             "src",
             "path:",

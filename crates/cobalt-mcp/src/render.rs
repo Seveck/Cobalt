@@ -117,7 +117,7 @@ pub fn coordinate(o: &cobalt_core::mcp::CoordinateOutput) -> String {
         for e in &page.entries {
             let _ = writeln!(
                 s,
-                "#{} {:?} {}{}: {}",
+                "#{} {:?} {}{}: {}{}",
                 e.seq,
                 e.kind,
                 e.author,
@@ -125,7 +125,19 @@ pub fn coordinate(o: &cobalt_core::mcp::CoordinateOutput) -> String {
                     .as_deref()
                     .map(|t| format!(" [{}]", one_line(t)))
                     .unwrap_or_default(),
-                one_line(&e.text)
+                one_line(&e.text),
+                if e.refs.is_empty() {
+                    String::new()
+                } else {
+                    format!(
+                        " (refs: {})",
+                        e.refs
+                            .iter()
+                            .map(ToString::to_string)
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    )
+                }
             );
         }
         let _ = writeln!(
