@@ -17,8 +17,11 @@ import {
 } from "@/stores";
 import type { BoardEntry, BoardKind, Claim, Project, Uuid } from "@/types/contracts";
 
-const ROW_EASE_MS = 240;
-const ROW_EASE_CURVE = "cubic-bezier(0.16, 1, 0.3, 1)";
+const ROW_EXIT_FADE_MS = 220;
+const ROW_EXIT_COLLAPSE_MS = 280;
+const ROW_EXIT_TOTAL_MS = ROW_EXIT_FADE_MS + ROW_EXIT_COLLAPSE_MS;
+const ROW_ENTER_MS = 260;
+const ROW_EASE_CURVE = "cubic-bezier(0.4, 0, 0.2, 1)";
 
 const BOARD_KIND_STYLES: Record<BoardKind, string> = {
   decision: "border-cobalt-rule bg-cobalt-wash text-cobalt-ink",
@@ -88,6 +91,7 @@ function useFlipReorder(containerRef: React.RefObject<HTMLDivElement | null>, ke
     if (!container) return;
     const elements = container.querySelectorAll<HTMLElement>("[data-flip-id]");
     const nextTops = new Map<string, number>();
+    const rafIds: number[] = [];
 
     elements.forEach((el) => {
       const id = el.dataset.flipId;
@@ -103,13 +107,19 @@ function useFlipReorder(containerRef: React.RefObject<HTMLDivElement | null>, ke
 
       el.style.transition = "none";
       el.style.transform = `translateY(${deltaY}px)`;
-      requestAnimationFrame(() => {
-        el.style.transition = `transform ${ROW_EASE_MS}ms ${ROW_EASE_CURVE}`;
-        el.style.transform = "";
-      });
+      void el.offsetHeight;
+      rafIds.push(
+        requestAnimationFrame(() => {
+          el.style.transition = `transform ${ROW_EXIT_COLLAPSE_MS}ms ${ROW_EASE_CURVE}`;
+          el.style.transform = "";
+        }),
+      );
     });
 
     prevTopsRef.current = nextTops;
+    return () => {
+      for (const id of rafIds) cancelAnimationFrame(id);
+    };
   }, [containerRef, keysSig, reducedMotion]);
 }
 
@@ -168,7 +178,7 @@ function reconcileAnimatedItems<T>(
   return { merged: result, newlyExiting, revived };
 }
 
-/** Keeps removed list items rendered for `ROW_EASE_MS` so rows can fade and collapse out. */
+/** Keeps removed list items rendered for the two-stage fade + collapse exit. */
 function useAnimatedList<T>(
   items: T[],
   getKey: (item: T) => string,
@@ -215,7 +225,7 @@ function useAnimatedList<T>(
         const timerId = window.setTimeout(() => {
           timersRef.current.delete(key);
           setRendered((current) => current.filter((entry) => !(entry.key === key && entry.exiting)));
-        }, ROW_EASE_MS);
+        }, ROW_EXIT_TOTAL_MS + 24);
         timersRef.current.set(key, timerId);
       }
 
@@ -256,21 +266,42 @@ function AnimatedRow({
     if (!exiting || reducedMotion) {
       el.style.transition = "";
       el.style.height = "";
+      el.style.paddingTop = "";
+      el.style.paddingBottom = "";
+      el.style.borderTopWidth = "";
       el.style.opacity = "";
+      el.style.transform = "";
       el.style.overflow = "";
       return;
     }
 
     const height = el.getBoundingClientRect().height;
+    const computed = window.getComputedStyle(el);
     el.style.transition = "none";
     el.style.height = `${height}px`;
+    el.style.paddingTop = computed.paddingTop;
+    el.style.paddingBottom = computed.paddingBottom;
+    el.style.borderTopWidth = computed.borderTopWidth;
     el.style.opacity = "1";
+    el.style.transform = "translateX(0px)";
     el.style.overflow = "hidden";
+    void el.offsetHeight;
 
     const rafId = requestAnimationFrame(() => {
-      el.style.transition = `height ${ROW_EASE_MS}ms ${ROW_EASE_CURVE}, opacity ${ROW_EASE_MS}ms ${ROW_EASE_CURVE}`;
-      el.style.height = "0px";
+      el.style.transition = [
+        `opacity ${ROW_EXIT_FADE_MS}ms ${ROW_EASE_CURVE}`,
+        `transform ${ROW_EXIT_FADE_MS}ms ${ROW_EASE_CURVE}`,
+        `height ${ROW_EXIT_COLLAPSE_MS}ms ${ROW_EASE_CURVE} ${ROW_EXIT_FADE_MS}ms`,
+        `padding-top ${ROW_EXIT_COLLAPSE_MS}ms ${ROW_EASE_CURVE} ${ROW_EXIT_FADE_MS}ms`,
+        `padding-bottom ${ROW_EXIT_COLLAPSE_MS}ms ${ROW_EASE_CURVE} ${ROW_EXIT_FADE_MS}ms`,
+        `border-top-width ${ROW_EXIT_COLLAPSE_MS}ms ${ROW_EASE_CURVE} ${ROW_EXIT_FADE_MS}ms`,
+      ].join(", ");
       el.style.opacity = "0";
+      el.style.transform = "translateX(8px)";
+      el.style.height = "0px";
+      el.style.paddingTop = "0px";
+      el.style.paddingBottom = "0px";
+      el.style.borderTopWidth = "0px";
     });
 
     return () => cancelAnimationFrame(rafId);
@@ -282,7 +313,7 @@ function AnimatedRow({
       data-flip-id={flipId}
       data-exiting={exiting ? "true" : undefined}
       aria-hidden={exiting || undefined}
-      className={exiting ? "pointer-events-none" : undefined}
+      className={`border-t border-rule py-3 ${exiting ? "pointer-events-none" : ""}`}
     >
       {children}
     </div>
@@ -316,8 +347,16 @@ const ClaimRow = memo(function ClaimRow({
 
   return (
     <div
-      className={`${reducedMotion ? "" : "cobalt-stagger-item "}flex flex-wrap items-start justify-between gap-3 py-3 transition-colors duration-200 ease-out`}
-      style={reducedMotion ? undefined : staggerStyle(index, 20)}
+      className={`${reducedMotion ? "" : "cobalt-stagger-item "}flex flex-wrap items-start justify-between gap-3 transition-colors duration-200 ease-out`}
+      style={
+        reducedMotion
+          ? undefined
+          : {
+              ...staggerStyle(index, 20),
+              animationDuration: `${ROW_ENTER_MS}ms`,
+              animationTimingFunction: ROW_EASE_CURVE,
+            }
+      }
     >
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
@@ -389,8 +428,16 @@ const BoardEntryRow = memo(function BoardEntryRow({
 
   return (
     <article
-      className={`${reducedMotion ? "" : "cobalt-stagger-item "}py-3 transition-colors duration-200 ease-out`}
-      style={reducedMotion ? undefined : staggerStyle(index, 18)}
+      className={`${reducedMotion ? "" : "cobalt-stagger-item "}transition-colors duration-200 ease-out`}
+      style={
+        reducedMotion
+          ? undefined
+          : {
+              ...staggerStyle(index, 18),
+              animationDuration: `${ROW_ENTER_MS}ms`,
+              animationTimingFunction: ROW_EASE_CURVE,
+            }
+      }
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -596,39 +643,39 @@ export function AgentsView() {
                 </span>
               </div>
 
-              <EasedRow layer="z-10">
-                {animatedClaims.length === 0 ? (
-                  <div className="mt-4 flex items-center gap-2 border-t border-rule pt-4 text-xs text-bone-subtle">
-                    <ShieldAlert size={13} aria-hidden />
-                    <span>{t("agents.claimsEmpty")}</span>
-                  </div>
-                ) : (
-                  <div ref={claimsListRef} className="mt-4 divide-y divide-rule border-t border-rule">
-                    {animatedClaims.map(({ item: claim, key, exiting }, idx) => {
-                      const badge = resolveProjectBadge(claim.project_id, projectsById, t);
-                      return (
-                        <AnimatedRow
-                          key={key}
-                          flipId={key}
-                          exiting={exiting}
+              {animatedClaims.length === 0 ? (
+                <div
+                  className={`${reducedMotion ? "" : "cobalt-view-fade "}mt-4 flex items-center gap-2 border-t border-rule pt-4 text-xs text-bone-subtle`}
+                >
+                  <ShieldAlert size={13} aria-hidden />
+                  <span>{t("agents.claimsEmpty")}</span>
+                </div>
+              ) : (
+                <div ref={claimsListRef} className="mt-4">
+                  {animatedClaims.map(({ item: claim, key, exiting }, idx) => {
+                    const badge = resolveProjectBadge(claim.project_id, projectsById, t);
+                    return (
+                      <AnimatedRow
+                        key={key}
+                        flipId={key}
+                        exiting={exiting}
+                        reducedMotion={reducedMotion}
+                      >
+                        <ClaimRow
+                          claim={claim}
+                          index={idx}
+                          nowMs={nowMs}
+                          projectName={badge.name}
+                          projectColor={badge.color}
+                          releasing={Boolean(releasingIds[claim.id]) || exiting}
                           reducedMotion={reducedMotion}
-                        >
-                          <ClaimRow
-                            claim={claim}
-                            index={idx}
-                            nowMs={nowMs}
-                            projectName={badge.name}
-                            projectColor={badge.color}
-                            releasing={Boolean(releasingIds[claim.id])}
-                            reducedMotion={reducedMotion}
-                            onRelease={(id) => void releaseClaim(id)}
-                          />
-                        </AnimatedRow>
-                      );
-                    })}
-                  </div>
-                )}
-              </EasedRow>
+                          onRelease={(id) => void releaseClaim(id)}
+                        />
+                      </AnimatedRow>
+                    );
+                  })}
+                </div>
+              )}
             </section>
 
             {/* Shared board */}
@@ -642,36 +689,36 @@ export function AgentsView() {
                 </span>
               </div>
 
-              <EasedRow layer="z-10">
-                {animatedBoard.length === 0 ? (
-                  <div className="mt-4 border-t border-rule pt-4 text-xs text-bone-subtle">
-                    {t("agents.boardEmpty")}
-                  </div>
-                ) : (
-                  <div ref={boardListRef} className="mt-4 divide-y divide-rule border-t border-rule">
-                    {animatedBoard.map(({ item: entry, key, exiting }, idx) => {
-                      const badge = resolveProjectBadge(entry.project_id, projectsById, t);
-                      return (
-                        <AnimatedRow
-                          key={key}
-                          flipId={key}
-                          exiting={exiting}
+              {animatedBoard.length === 0 ? (
+                <div
+                  className={`${reducedMotion ? "" : "cobalt-view-fade "}mt-4 border-t border-rule pt-4 text-xs text-bone-subtle`}
+                >
+                  {t("agents.boardEmpty")}
+                </div>
+              ) : (
+                <div ref={boardListRef} className="mt-4">
+                  {animatedBoard.map(({ item: entry, key, exiting }, idx) => {
+                    const badge = resolveProjectBadge(entry.project_id, projectsById, t);
+                    return (
+                      <AnimatedRow
+                        key={key}
+                        flipId={key}
+                        exiting={exiting}
+                        reducedMotion={reducedMotion}
+                      >
+                        <BoardEntryRow
+                          entry={entry}
+                          index={idx}
+                          nowMs={nowMs}
+                          projectName={badge.name}
+                          projectColor={badge.color}
                           reducedMotion={reducedMotion}
-                        >
-                          <BoardEntryRow
-                            entry={entry}
-                            index={idx}
-                            nowMs={nowMs}
-                            projectName={badge.name}
-                            projectColor={badge.color}
-                            reducedMotion={reducedMotion}
-                          />
-                        </AnimatedRow>
-                      );
-                    })}
-                  </div>
-                )}
-              </EasedRow>
+                        />
+                      </AnimatedRow>
+                    );
+                  })}
+                </div>
+              )}
             </section>
           </div>
         )}
