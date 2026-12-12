@@ -201,6 +201,25 @@ Keywords: live activity, pulses, lights.
 
 ## Library
 
+### See what your AIs do in parallel
+
+When several AIs work on the same project at once, this shows what each one has reserved and what they tell each other on their shared board.
+
+Where: Activity → Agents.
+
+1. Turn on Coordinate agents in Connectors → Optional tools and reconnect your AIs.
+2. Under Reservations, see which task or files each AI holds, in which project, and how long until the reservation expires.
+3. Under Board, see their decisions, blockers, next steps and finished work, newest first.
+4. If an AI closed and left something reserved, click Release so the others can take it.
+
+The view refreshes itself every few seconds while it is open.
+
+Limits: Each AI is identified by its program and its copy of the project (for example, claude-code@my-copy). Reservations are an agreement between AIs: Cobalt cannot stop an AI that ignores them. Board notes are kept for 14 days.
+
+Keywords: agents, AIs in parallel, reservations, board, release reservation.
+
+[Take me there](cobalt://open/agents)
+
 ### Add reusable material
 
 The Reusable Library holds notes, templates, and files you can use in more than one project.

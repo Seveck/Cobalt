@@ -201,6 +201,25 @@ Palabras clave: actividad en vivo, pulsos, luces.
 
 ## Biblioteca
 
+### Ver qué hacen tus IAs en paralelo
+
+Si varias IAs trabajan a la vez en el mismo proyecto, aquí ves qué tiene reservado cada una y lo que se dicen en su tablero compartido.
+
+Dónde: Actividad → Agentes.
+
+1. Activa Coordinar agentes en Conectores → Herramientas opcionales y vuelve a conectar tus IAs.
+2. En Reservas ves qué tarea o archivos tiene cada IA, en qué proyecto y cuánto le queda a la reserva antes de caducar.
+3. En Tablero ves sus decisiones, bloqueos, siguientes pasos y trabajo terminado, del más reciente al más antiguo.
+4. Si una IA se cerró y dejó algo reservado, pulsa Liberar para que las demás puedan tomarlo.
+
+La vista se actualiza sola cada pocos segundos mientras está abierta.
+
+Límites: Cada IA se identifica por su programa y su copia del proyecto (por ejemplo, claude-code@mi-copia). Las reservas son un acuerdo entre IAs: Cobalt no puede impedir que una IA las ignore. Las notas del tablero se guardan 14 días.
+
+Palabras clave: agentes, IAs en paralelo, reservas, tablero, liberar reserva.
+
+[Llévame ahí](cobalt://open/agents)
+
 ### Añadir material reutilizable
 
 La Biblioteca reutilizable reúne notas, plantillas y archivos que te sirven en más de un proyecto.
