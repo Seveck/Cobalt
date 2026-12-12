@@ -85,38 +85,88 @@ function resolveProjectBadge(
 function useFlipReorder(containerRef: React.RefObject<HTMLDivElement | null>, keysSig: string) {
   const reducedMotion = usePrefersReducedMotion();
   const prevTopsRef = useRef<Map<string, number>>(new Map());
+  const prevOrderRef = useRef<Array<{ id: string; exiting: boolean }>>([]);
 
   useLayoutEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
-    const elements = container.querySelectorAll<HTMLElement>("[data-flip-id]");
-    const nextTops = new Map<string, number>();
-    const rafIds: number[] = [];
+    if (!container) {
+      prevTopsRef.current = new Map();
+      prevOrderRef.current = [];
+      return;
+    }
 
-    elements.forEach((el) => {
+    const elements = Array.from(container.querySelectorAll<HTMLElement>("[data-flip-id]"));
+    const currentIds = new Set<string>();
+    const currentOrder: Array<{ id: string; exiting: boolean }> = [];
+    for (const el of elements) {
       const id = el.dataset.flipId;
-      if (!id || el.dataset.exiting === "true") return;
-      const top = el.getBoundingClientRect().top;
+      if (!id) continue;
+      const exiting = el.dataset.exiting === "true";
+      currentIds.add(id);
+      currentOrder.push({ id, exiting });
+    }
+
+    // Any row sitting below an exiting or just-removed row already moved with
+    // the exiting row's collapse transition; refresh its stored position without
+    // re-animating it so it never double-jumps after a collapse finishes.
+    const skipFlipIds = new Set<string>();
+    let sawExitingOrRemoved = false;
+    for (const prev of prevOrderRef.current) {
+      if (prev.exiting || !currentIds.has(prev.id)) {
+        sawExitingOrRemoved = true;
+        continue;
+      }
+      if (sawExitingOrRemoved) {
+        skipFlipIds.add(prev.id);
+      }
+    }
+
+    for (const el of elements) {
+      if (el.dataset.exiting === "true") continue;
+      if (el.style.transform || el.style.transition) {
+        el.style.transition = "";
+        el.style.transform = "";
+      }
+    }
+
+    const containerTop = container.getBoundingClientRect().top;
+    const nextTops = new Map<string, number>();
+    const moves: Array<{ el: HTMLElement; deltaY: number }> = [];
+
+    for (const el of elements) {
+      const id = el.dataset.flipId;
+      if (!id || el.dataset.exiting === "true") continue;
+      const top = el.getBoundingClientRect().top - containerTop;
       nextTops.set(id, top);
 
-      if (reducedMotion) return;
+      if (reducedMotion || skipFlipIds.has(id)) continue;
       const prevTop = prevTopsRef.current.get(id);
-      if (prevTop === undefined) return;
+      if (prevTop === undefined) continue;
       const deltaY = prevTop - top;
-      if (Math.abs(deltaY) < 1) return;
+      if (Math.abs(deltaY) < 1) continue;
 
-      el.style.transition = "none";
-      el.style.transform = `translateY(${deltaY}px)`;
-      void el.offsetHeight;
+      moves.push({ el, deltaY });
+    }
+
+    const rafIds: number[] = [];
+    if (moves.length > 0) {
+      for (const { el, deltaY } of moves) {
+        el.style.transition = "none";
+        el.style.transform = `translateY(${deltaY}px)`;
+      }
+      void container.offsetHeight;
       rafIds.push(
         requestAnimationFrame(() => {
-          el.style.transition = `transform ${ROW_EXIT_COLLAPSE_MS}ms ${ROW_EASE_CURVE}`;
-          el.style.transform = "";
+          for (const { el } of moves) {
+            el.style.transition = `transform ${ROW_EXIT_COLLAPSE_MS}ms ${ROW_EASE_CURVE}`;
+            el.style.transform = "";
+          }
         }),
       );
-    });
+    }
 
     prevTopsRef.current = nextTops;
+    prevOrderRef.current = currentOrder;
     return () => {
       for (const id of rafIds) cancelAnimationFrame(id);
     };

@@ -798,11 +798,7 @@ export function TelemetryView() {
                         </div>
                       ) : (
                         <ResponsiveContainer width="100%" height="100%">
-                          <AreaChart
-                            data={timelineData}
-                            onMouseMove={timelineTooltip.onMouseMove}
-                            onMouseLeave={timelineTooltip.onMouseLeave}
-                          >
+                          <AreaChart data={timelineData}>
                             <defs>
                               <linearGradient id="cobaltSavedGrad" x1="0" y1="0" x2="0" y2="1">
                                 <stop offset="5%" stopColor="#34B37E" stopOpacity={0.38} />
@@ -858,11 +854,7 @@ export function TelemetryView() {
                         </div>
                       ) : (
                         <ResponsiveContainer width="100%" height="100%">
-                          <BarChart
-                            data={breakdownData}
-                            onMouseMove={breakdownTooltip.onMouseMove}
-                            onMouseLeave={breakdownTooltip.onMouseLeave}
-                          >
+                          <BarChart data={breakdownData}>
                             <CartesianGrid stroke="var(--color-rule, #23262F)" strokeDasharray="3 3" />
                             <XAxis
                               dataKey="name"
@@ -909,12 +901,7 @@ export function TelemetryView() {
                     <div className="relative min-h-44 w-full flex-1">
                       <div ref={clientRankingTooltip.containerRef} className="absolute inset-0">
                         <ResponsiveContainer width="100%" height="100%">
-                          <BarChart
-                            data={clientRankingData}
-                            layout="vertical"
-                            onMouseMove={clientRankingTooltip.onMouseMove}
-                            onMouseLeave={clientRankingTooltip.onMouseLeave}
-                          >
+                          <BarChart data={clientRankingData} layout="vertical">
                             <CartesianGrid stroke="var(--color-rule, #23262F)" strokeDasharray="3 3" />
                             <XAxis
                               type="number"
