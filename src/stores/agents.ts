@@ -3,14 +3,12 @@ import { backendCall } from "@/lib/backend";
 import { toStoreDisplayError, type DisplayError } from "@/lib/friendlyError";
 import type { BoardEntry, Claim, Uuid } from "@/types/contracts";
 
-export const MAX_BOARD_ENTRIES = 200;
-export const MAX_BOARD_PAGES_PER_REFRESH = 10;
+export const MAX_BOARD_ENTRIES = 50;
 export const AGENTS_POLL_INTERVAL_MS = 4000;
 
 export interface AgentsState {
   claims: Claim[];
   board: BoardEntry[];
-  cursor: number;
   loading: boolean;
   hasLoaded: boolean;
   unsupported: boolean;
@@ -20,27 +18,12 @@ export interface AgentsState {
   releaseClaim: (id: Uuid) => Promise<void>;
 }
 
-let inFlightFetch: Promise<void> | null = null;
-
-function mergeBoardEntries(existing: BoardEntry[], incoming: BoardEntry[]): BoardEntry[] {
-  if (incoming.length === 0) return existing;
-  const seen = new Set(existing.map((entry) => entry.seq));
-  const merged = [...existing];
-  for (const entry of incoming) {
-    if (!seen.has(entry.seq)) {
-      seen.add(entry.seq);
-      merged.push(entry);
-    }
-  }
-  return merged.length > MAX_BOARD_ENTRIES
-    ? merged.slice(merged.length - MAX_BOARD_ENTRIES)
-    : merged;
-}
+let requestGeneration = 0;
+let inFlightFetch: { generation: number; promise: Promise<void> } | null = null;
 
 export const useAgentsStore = create<AgentsState>((set, get) => ({
   claims: [],
   board: [],
-  cursor: 0,
   loading: false,
   hasLoaded: false,
   unsupported: false,
@@ -48,31 +31,31 @@ export const useAgentsStore = create<AgentsState>((set, get) => ({
   error: null,
 
   fetchCoordination: async (options) => {
-    if (inFlightFetch) return inFlightFetch;
+    if (inFlightFetch && inFlightFetch.generation === requestGeneration) {
+      return inFlightFetch.promise;
+    }
     const silent = Boolean(options?.silent);
+    const generation = ++requestGeneration;
     if (!silent) {
       set({ loading: true, error: null });
     }
 
     const run = (async () => {
       try {
-        let after = get().cursor;
-        for (let page = 0; page < MAX_BOARD_PAGES_PER_REFRESH; page++) {
-          const snapshot = await backendCall("get_coordination", {});
-          const nextCursor = Math.max(after, snapshot.board.next_cursor);
-          set((state) => ({
-            claims: snapshot.claims,
-            board: mergeBoardEntries(state.board, snapshot.board.entries),
-            cursor: Math.max(state.cursor, nextCursor),
-            loading: false,
-            hasLoaded: true,
-            unsupported: false,
-            error: null,
-          }));
-          if (!snapshot.board.more || nextCursor <= after) break;
-          after = nextCursor;
-        }
+        const snapshot = await backendCall("get_coordination", {
+          limit: MAX_BOARD_ENTRIES,
+        });
+        if (generation !== requestGeneration) return;
+        set({
+          claims: snapshot.claims,
+          board: snapshot.board.entries,
+          loading: false,
+          hasLoaded: true,
+          unsupported: false,
+          error: null,
+        });
       } catch (err: unknown) {
+        if (generation !== requestGeneration) return;
         const displayError = toStoreDisplayError(err, "get_coordination");
         if (displayError.kind === "unsupported") {
           set({
@@ -91,11 +74,13 @@ export const useAgentsStore = create<AgentsState>((set, get) => ({
           });
         }
       } finally {
-        inFlightFetch = null;
+        if (inFlightFetch?.generation === generation) {
+          inFlightFetch = null;
+        }
       }
     })();
 
-    inFlightFetch = run;
+    inFlightFetch = { generation, promise: run };
     return run;
   },
 
@@ -106,6 +91,11 @@ export const useAgentsStore = create<AgentsState>((set, get) => ({
     }));
     try {
       await backendCall("force_release_claim", { id });
+      requestGeneration += 1;
+      inFlightFetch = null;
+      set((state) => ({
+        claims: state.claims.filter((claim) => claim.id !== id),
+      }));
       await get().fetchCoordination({ silent: true });
     } catch (err: unknown) {
       const displayError = toStoreDisplayError(err, "force_release_claim");
