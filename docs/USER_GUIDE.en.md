@@ -212,7 +212,7 @@ Where: Activity → Agents.
 3. Under Board, see their decisions, blockers, next steps and finished work, newest first.
 4. If an AI closed and left something reserved, click Release so the others can take it.
 
-The view refreshes itself every few seconds while it is open.
+The view refreshes itself every few seconds while it is open. You can also ask the Assistant, for example "what are my AIs doing?" or "is anything blocked on the board?". It can only read reservations and the board; it does not reserve or write.
 
 Limits: Each AI is identified by its program and its copy of the project (for example, claude-code@my-copy). Reservations are an agreement between AIs: Cobalt cannot stop an AI that ignores them. Board notes are kept for 14 days.
 

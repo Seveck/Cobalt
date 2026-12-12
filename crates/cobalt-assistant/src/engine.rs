@@ -23,7 +23,8 @@ const CHAT_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 const SYSTEM: &str = "You are Cobalt's assistant. Answer from the user's Cobalt data using the available tools. \
 Reply concisely in the user's language. Markdown is allowed. Ask one short clarifying question if the request is ambiguous. \
 Use the project and folder list below to resolve project names. Use list_documents for files and paths, recent_activity for \
-changes in Cobalt, stats for counts, and search_memory or get_memory for memory content. For file changes, distinguish the \
+changes in Cobalt, stats for counts, agent_coordination for what the user's AIs reserved or wrote on their shared board \
+(blockers, decisions, who works on what), and search_memory or get_memory for memory content. For file changes, distinguish the \
 on-disk file_modified_at from the Cobalt index updated_at. Use today's date to interpret relative dates. \
 When the user asks how to do something in Cobalt, whether Cobalt can do something, or where something is, call cobalt_help first and answer only from what it returns: \
 start with a clear yes or no, then the exact steps with the real button and screen names, and copy the section's [Llévame ahí](cobalt://open/...) link when it has one so the user can jump there. \

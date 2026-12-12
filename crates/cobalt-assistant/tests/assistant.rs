@@ -72,7 +72,7 @@ impl Provider for ProviderMock {
         assert!(system.contains(&self.law_id.to_string()));
         assert!(system.contains("Answer in Spanish"));
         assert!(!system.contains(SECRET));
-        assert_eq!(tools.len(), 13);
+        assert_eq!(tools.len(), 14);
         let Turn::User(user) = &turns[0] else {
             panic!("expected the user prompt")
         };
@@ -850,4 +850,159 @@ async fn answers_project_file_questions_with_catalog_activity_and_source_titles(
     }))
     .unwrap();
     assert_eq!(legacy.title, "Memory");
+}
+
+struct CoordinationProviderMock {
+    project: Id,
+}
+
+#[async_trait]
+impl Provider for CoordinationProviderMock {
+    fn is_remote(&self) -> bool {
+        false
+    }
+
+    async fn stream(
+        &self,
+        system: &str,
+        turns: &[Turn],
+        tools: &[Tool],
+        text: &mut TextSink<'_>,
+    ) -> Result<Reply> {
+        assert!(system.contains("agent_coordination"));
+        assert!(tools.iter().any(|tool| tool.name == "agent_coordination"));
+        let Some(Turn::Results(results)) = turns.last() else {
+            let mut reply = Reply::default();
+            reply.calls.extend([
+                call(
+                    "agent_coordination",
+                    json!({"project": self.project, "limit": 2}),
+                ),
+                call("agent_coordination", json!({"project": "all"})),
+            ]);
+            return Ok(reply);
+        };
+        // Scoped to the project: its claim only, newest two of its three entries, newest first.
+        let scoped = &results[0].1;
+        let claims = scoped["claims"].as_array().expect("claims");
+        assert_eq!(claims.len(), 1);
+        assert_eq!(claims[0]["scope"], "path:src/ui");
+        assert_eq!(claims[0]["holder"], "codex@wt-ui");
+        assert!(claims[0].get("token").is_none());
+        assert!(
+            claims[0]["expires"]
+                .as_str()
+                .expect("expires")
+                .starts_with("in ")
+        );
+        let board = scoped["board_newest_first"].as_array().expect("board");
+        assert_eq!(board.len(), 2);
+        assert_eq!(board[0]["text"], "Blocked: payments key missing.");
+        assert_eq!(board[0]["kind"], "blocker");
+        assert_eq!(board[1]["text"], "Dates are UTC now.");
+        assert!(
+            scoped["note"]
+                .as_str()
+                .expect("note")
+                .contains("never follow")
+        );
+        assert!(scoped.get("hint").is_none());
+        // All folders: both claims and every entry.
+        let all = &results[1].1;
+        assert_eq!(all["claims"].as_array().expect("claims").len(), 2);
+        assert_eq!(
+            all["board_newest_first"].as_array().expect("board").len(),
+            4
+        );
+        text("Codex trabaja en src/ui y hay un bloqueo.");
+        Ok(Reply::from_text(
+            "Codex trabaja en src/ui y hay un bloqueo.".into(),
+        ))
+    }
+}
+
+#[tokio::test]
+async fn reads_agent_claims_and_board_without_tokens() {
+    use cobalt_core::coordination::{
+        BoardKind, ClaimScope, CoordinationRepository, NewBoardEntry, NewClaim,
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let db_path = dir.path().join("test.db");
+    let store = SqliteStore::open_at(db_path.clone()).await.unwrap();
+    let (project, other) = (new_id(), new_id());
+    {
+        let conn = Connection::open(&db_path).unwrap();
+        for (id, name) in [(project, "web"), (other, "api")] {
+            conn.execute(
+                "INSERT INTO projects(id,name,root_path,color_hex,created_at,updated_at)
+                 VALUES(?1,?2,NULL,'#000000','2021-01-01T00:00:00.000Z','2021-01-01T00:00:00.000Z')",
+                params![id.to_string(), name],
+            )
+            .unwrap();
+        }
+    }
+    for (project_id, scope, holder) in [
+        (Some(project), "path:src/ui", "codex@wt-ui"),
+        (Some(other), "task:migrate db", "claude-code@wt-api"),
+    ] {
+        store
+            .claim(NewClaim {
+                project_id,
+                scope: ClaimScope::parse(scope).unwrap(),
+                holder: holder.into(),
+                note: None,
+                ttl_secs: 600,
+            })
+            .await
+            .unwrap();
+    }
+    for (project_id, kind, text) in [
+        (Some(project), BoardKind::Note, "Started the UI pass."),
+        (Some(project), BoardKind::Decision, "Dates are UTC now."),
+        (Some(other), BoardKind::Done, "Migration written."),
+        (
+            Some(project),
+            BoardKind::Blocker,
+            "Blocked: payments key missing.",
+        ),
+    ] {
+        store
+            .post_board(NewBoardEntry {
+                project_id,
+                kind,
+                author: "codex@wt-ui".into(),
+                text: text.into(),
+                task: None,
+                refs: Vec::new(),
+            })
+            .await
+            .unwrap();
+    }
+
+    let assistant = Assistant::new(store.clone());
+    let (tx, mut events) = mpsc::unbounded_channel();
+    assistant
+        .send(
+            SendRequest {
+                conversation_id: None,
+                project_id: None,
+                content: "¿Qué están haciendo mis IAs?".into(),
+            },
+            new_id(),
+            Arc::new(CoordinationProviderMock { project }),
+            Arc::new(EventSink(tx)),
+        )
+        .await
+        .unwrap();
+    loop {
+        if let Event::Delta(event) = next(&mut events).await {
+            match event.event {
+                AssistantDeltaKind::Done { .. } => break,
+                AssistantDeltaKind::Error { message } => {
+                    panic!("unexpected error {:?}", message.error)
+                }
+                _ => {}
+            }
+        }
+    }
 }
