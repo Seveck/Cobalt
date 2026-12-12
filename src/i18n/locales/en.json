@@ -2362,7 +2362,7 @@
     "subtitle": "Everything you can do with Cobalt, step by step. You can also ask the chat: it reads this same guide.",
     "search": "Search help…",
     "noResults": "Nothing about that in the help. Ask Cobalt's chat.",
-    "aboutKeywords": "version update updates check now contracts system principles how it works",
+    "aboutKeywords": "version changelog what's new release notes update updates check now contracts system principles how it works",
     "contents": "Contents",
     "askChat": "Ask the chat"
   },
@@ -2445,5 +2445,15 @@
       "folderHint": "Notes, documents or a project: Cobalt reads what is inside and keeps it up to date. You can also drag files or folders into the window.",
       "addFolder": "Add a folder"
     }
+  },
+  "whatsNew": {
+    "open": "What's new",
+    "title": "What's new in version {{version}}",
+    "new": "New",
+    "fixed": "Fixed",
+    "earlierVersions": "Earlier versions",
+    "notesRegion": "Release notes",
+    "empty": "No release notes for this version yet.",
+    "gotIt": "Got it"
   }
 }
