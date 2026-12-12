@@ -195,7 +195,7 @@
     svg.setAttribute("viewBox", "0 0 24 24");
     svg.setAttribute("fill", "none");
     svg.setAttribute("stroke", "currentColor");
-    svg.setAttribute("stroke-width", "2");
+    svg.setAttribute("stroke-width", "1.75");
     svg.setAttribute("stroke-linecap", "round");
     svg.setAttribute("stroke-linejoin", "round");
     svg.setAttribute("aria-hidden", "true");
@@ -253,10 +253,10 @@
     container.textContent = "";
 
     t.how.steps.forEach((step, idx) => {
-      const li = el("li", "step-card");
-      li.appendChild(el("span", "step-index", String(idx + 1).padStart(2, "0")));
-      li.appendChild(el("h3", "card-title", step.title));
-      li.appendChild(el("p", "card-body", step.body));
+      const li = el("li", "step-item");
+      li.appendChild(el("span", "step-num", String(idx + 1)));
+      li.appendChild(el("h3", "item-title", step.title));
+      li.appendChild(el("p", "item-body", step.body));
       container.appendChild(li);
     });
   }
@@ -268,9 +268,9 @@
     if (pointsEl) {
       pointsEl.textContent = "";
       t.why.points.forEach((point) => {
-        const li = el("li", "point-card");
-        li.appendChild(el("h3", "card-title", point.title));
-        li.appendChild(el("p", "card-body", point.body));
+        const li = el("li", "point-entry");
+        li.appendChild(el("h3", "item-title", point.title));
+        li.appendChild(el("p", "item-body", point.body));
         pointsEl.appendChild(li);
       });
     }
@@ -279,10 +279,10 @@
     if (compareEl) {
       compareEl.textContent = "";
       t.why.compare.forEach((item) => {
-        const li = el("li", "compare-card");
-        li.appendChild(el("h4", "card-title", item.title));
-        li.appendChild(el("p", "card-body", item.body));
-        compareEl.appendChild(li);
+        const row = el("div", "compare-row");
+        row.appendChild(el("dt", "compare-term", item.title));
+        row.appendChild(el("dd", "compare-desc", item.body));
+        compareEl.appendChild(row);
       });
     }
   }
@@ -292,22 +292,20 @@
     const cta = document.getElementById("hero-cta");
     const ctaLabel = document.getElementById("hero-cta-label");
     const ctaSize = document.getElementById("hero-cta-size");
-    const versionBadge = document.getElementById("hero-version");
+    const versionEl = document.getElementById("hero-version");
     const intelNote = document.getElementById("hero-intel-note");
 
-    if (!cta || !ctaLabel || !ctaSize || !versionBadge || !intelNote) return;
+    if (!cta || !ctaLabel || !ctaSize || !versionEl || !intelNote) return;
 
-    // Version pill
     if (state.release.status === "ready" && state.release.version) {
-      versionBadge.textContent = formatTemplate(t.hero.version, {
+      versionEl.textContent = formatTemplate(t.hero.version, {
         version: state.release.version,
       });
-      versionBadge.hidden = false;
+      versionEl.hidden = false;
     } else {
-      versionBadge.hidden = true;
+      versionEl.hidden = true;
     }
 
-    // Intel Mac note right under hero CTA for macOS visitors
     intelNote.hidden = state.os !== "mac";
 
     const osNames = {
@@ -392,7 +390,7 @@
     const assets = state.release.assets;
     const releasesUrl = state.copy.links.releases;
 
-    const cards = [
+    const panels = [
       {
         id: "windows",
         title: t.download.windows,
@@ -419,20 +417,21 @@
       },
     ];
 
-    cards.forEach((card) => {
-      const isRec = card.id === state.os;
-      const article = el("article", isRec ? "os-card is-recommended" : "os-card");
+    panels.forEach((panel) => {
+      const isRec = panel.id === state.os;
+      const article = el("article", isRec ? "os-panel is-recommended" : "os-panel");
 
-      const head = el("div", "os-card-head");
-      head.appendChild(el("h3", "os-card-title", card.title));
+      const head = el("div", "os-panel-head");
+      head.appendChild(el("h3", "os-panel-title", panel.title));
       if (isRec) {
-        head.appendChild(el("span", "badge badge-recommended", t.download.recommended));
+        head.appendChild(el("span", "os-rec-label", t.download.recommended));
       }
       article.appendChild(head);
 
+      const body = el("div", "os-panel-body");
       const list = el("ul", "installer-list");
-      if (card.items.length > 0) {
-        card.items.forEach(({ label, asset }) => {
+      if (panel.items.length > 0) {
+        panel.items.forEach(({ label, asset }) => {
           list.appendChild(createInstallerRow(label, asset, t));
         });
       } else {
@@ -444,11 +443,12 @@
         li.appendChild(fallbackA);
         list.appendChild(li);
       }
-      article.appendChild(list);
+      body.appendChild(list);
 
-      if (card.note) {
-        article.appendChild(el("p", "os-note", card.note));
+      if (panel.note) {
+        body.appendChild(el("p", "os-note", panel.note));
       }
+      article.appendChild(body);
 
       gridEl.appendChild(article);
     });
@@ -609,41 +609,44 @@
     const t = state.copy[state.lang];
 
     releases.forEach((rel) => {
-      const card = el("article", "release-card");
+      const entry = el("article", "release-entry");
 
-      const header = el("div", "release-header");
-      header.appendChild(
+      const meta = el("div", "release-meta");
+      meta.appendChild(
         el("h3", "release-version", formatTemplate(t.hero.version, { version: rel.version }))
       );
 
       if (rel.date) {
-        header.appendChild(el("time", "release-date", formatReleaseDate(rel.date)));
+        meta.appendChild(el("time", "release-date", formatReleaseDate(rel.date)));
       } else {
-        header.appendChild(el("span", "badge badge-progress", t.news.inProgress));
+        meta.appendChild(el("span", "release-progress", t.news.inProgress));
       }
-      card.appendChild(header);
+      entry.appendChild(meta);
+
+      const body = el("div", "release-body");
 
       const newItems = (rel.new && rel.new[state.lang]) || [];
       if (newItems.length > 0) {
         const group = el("div", "release-group");
         group.appendChild(el("h4", "release-group-label release-group-new", t.news.new));
-        const ul = el("ul", "bullet-list");
-        newItems.forEach((entry) => ul.appendChild(el("li", null, entry)));
+        const ul = el("ul", "plain-list");
+        newItems.forEach((entryText) => ul.appendChild(el("li", null, entryText)));
         group.appendChild(ul);
-        card.appendChild(group);
+        body.appendChild(group);
       }
 
       const fixedItems = (rel.fixed && rel.fixed[state.lang]) || [];
       if (fixedItems.length > 0) {
         const group = el("div", "release-group");
         group.appendChild(el("h4", "release-group-label release-group-fixed", t.news.fixed));
-        const ul = el("ul", "bullet-list");
-        fixedItems.forEach((entry) => ul.appendChild(el("li", null, entry)));
+        const ul = el("ul", "plain-list");
+        fixedItems.forEach((entryText) => ul.appendChild(el("li", null, entryText)));
         group.appendChild(ul);
-        card.appendChild(group);
+        body.appendChild(group);
       }
 
-      container.appendChild(card);
+      entry.appendChild(body);
+      container.appendChild(entry);
     });
   }
 
@@ -696,33 +699,6 @@
     });
   }
 
-  let revealObserver = null;
-
-  function setupScrollReveals() {
-    const prefersReduced =
-      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced || typeof IntersectionObserver === "undefined") {
-      return;
-    }
-
-    document.documentElement.classList.add("js-motion");
-    revealObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            revealObserver.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.08, rootMargin: "0px 0px -36px 0px" }
-    );
-
-    document.querySelectorAll(".reveal").forEach((node) => {
-      revealObserver.observe(node);
-    });
-  }
-
   function probeDemoImage() {
     const demoSection = document.getElementById("demo");
     const demoImage = document.getElementById("demo-image");
@@ -734,11 +710,6 @@
       if (probe.naturalWidth > 0) {
         demoImage.src = src;
         demoSection.hidden = false;
-        if (revealObserver) {
-          revealObserver.observe(demoSection);
-        } else {
-          demoSection.classList.add("is-visible");
-        }
       }
     };
     probe.onerror = () => {
@@ -780,7 +751,6 @@
 
     bindControls();
     selectInstallTab(state.activeTab);
-    setupScrollReveals();
     probeDemoImage();
     detectIntelMac();
 
