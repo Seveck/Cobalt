@@ -50,6 +50,9 @@ const LibraryView = lazy(() =>
 const TelemetryView = lazy(() =>
   import("@/components/telemetry/TelemetryView").then((m) => ({ default: m.TelemetryView })),
 );
+const AgentsView = lazy(() =>
+  import("@/components/agents/AgentsView").then((m) => ({ default: m.AgentsView })),
+);
 const StatsView = lazy(() =>
   import("@/components/stats/StatsView").then((m) => ({ default: m.StatsView })),
 );
@@ -542,6 +545,7 @@ function DesktopApp() {
                 {activeNav === "brain" && <BrainCanvas />}
                 {activeNav === "library" && <LibraryView />}
                 {activeNav === "telemetry" && <TelemetryView />}
+                {activeNav === "agents" && <AgentsView />}
                 {activeNav === "stats" && <StatsView />}
                 {activeNav === "connectors" && <ConnectorsView />}
                 {activeNav === "tools" && <ToolsView />}

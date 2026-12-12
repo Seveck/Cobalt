@@ -15,6 +15,7 @@ const NAV: readonly NavSection[] = [
   "brain",
   "library",
   "telemetry",
+  "agents",
   "stats",
   "connectors",
   "tools",
