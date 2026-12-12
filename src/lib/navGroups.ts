@@ -11,7 +11,7 @@ export type NavGroupKey = "brain" | "library" | "activity" | "connectors" | "set
 export const NAV_GROUPS: readonly { key: NavGroupKey; sections: readonly NavSection[] }[] = [
   { key: "brain", sections: ["brain"] },
   { key: "library", sections: ["library"] },
-  { key: "activity", sections: ["stats", "telemetry"] },
+  { key: "activity", sections: ["stats", "telemetry", "agents"] },
   { key: "connectors", sections: ["connectors"] },
   { key: "settings", sections: ["settings", "tools", "store"] },
 ];

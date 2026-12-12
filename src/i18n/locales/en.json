@@ -1499,9 +1499,41 @@
   "sectionTabs": {
     "stats": "Summary",
     "telemetry": "Call log",
+    "agents": "Agents",
     "settings": "General",
     "tools": "Data & tools",
     "store": "Themes"
+  },
+  "agents": {
+    "title": "Agents",
+    "subtitle": "Active work reservations and the shared coordination board between your AIs.",
+    "claimsTitle": "Active claims",
+    "claimsCount": "{{count}} active",
+    "claimsEmpty": "No active claims right now.",
+    "boardTitle": "Shared board",
+    "boardCount": "{{count}} entries",
+    "boardEmpty": "No board entries yet.",
+    "globalProject": "Global",
+    "release": "Release",
+    "releasing": "Releasing…",
+    "expiresIn": "Expires in {{time}}",
+    "expired": "Expired",
+    "kind": {
+      "decision": "Decision",
+      "blocker": "Blocker",
+      "next": "Next",
+      "done": "Done",
+      "note": "Note"
+    },
+    "relative": {
+      "justNow": "just now",
+      "minutesAgo": "{{count}}m ago",
+      "hoursAgo": "{{count}}h ago",
+      "daysAgo": "{{count}}d ago"
+    },
+    "emptyTitle": "Agent coordination is not active yet",
+    "emptyDesc": "Turn on \"Coordinate agents\" in Connectors > Optional tools so your AIs can reserve tasks or files and post updates to the shared board.",
+    "emptyAction": "Open Connectors"
   },
   "ingest": {
     "regionLabel": "Import activity",
