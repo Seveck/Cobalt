@@ -1,8 +1,8 @@
 use async_trait::async_trait;
 use chrono::TimeDelta;
 use cobalt_core::coordination::{
-    BOARD_RETENTION_DAYS, BoardEntry, BoardKind, BoardPage, Claim, ClaimOutcome, ClaimScope,
-    CoordinationRepository, MAX_BOARD_PAGE, MAX_BOARD_TEXT_CHARS, MAX_CLAIM_TTL_SECS,
+    BOARD_RETENTION_DAYS, BoardEntry, BoardFilter, BoardKind, BoardPage, Claim, ClaimOutcome,
+    ClaimScope, CoordinationRepository, MAX_BOARD_PAGE, MAX_BOARD_TEXT_CHARS, MAX_CLAIM_TTL_SECS,
     NewBoardEntry, NewClaim,
 };
 use cobalt_core::error::{CobaltError, Result};
@@ -13,7 +13,7 @@ use rusqlite::{
 
 use crate::SqliteStore;
 use crate::db::sql_error;
-use crate::repositories::{conversion, id, optional_id, timestamp};
+use crate::repositories::{conversion, id, load_settings, optional_id, timestamp};
 
 impl SqliteStore {
     async fn write_coordination<T: Send + 'static>(
@@ -26,6 +26,9 @@ impl SqliteStore {
                 let tx = conn
                     .transaction_with_behavior(TransactionBehavior::Immediate)
                     .map_err(sql_error)?;
+                if load_settings(&tx)?.read_only {
+                    return Err(CobaltError::ReadOnly);
+                }
                 let result = write(&tx, now())?;
                 tx.commit().map_err(sql_error)?;
                 Ok(result)
@@ -119,20 +122,20 @@ impl CoordinationRepository for SqliteStore {
     }
 
     async fn post_board(&self, new: NewBoardEntry) -> Result<BoardEntry> {
-        if new.text.chars().count() > MAX_BOARD_TEXT_CHARS {
-            return Err(CobaltError::InvalidInput(format!(
-                "board text exceeds {MAX_BOARD_TEXT_CHARS} characters"
-            )));
-        }
-        let kind = match new.kind {
-            BoardKind::Decision => "decision",
-            BoardKind::Blocker => "blocker",
-            BoardKind::Next => "next",
-            BoardKind::Done => "done",
-            BoardKind::Note => "note",
-        };
-        let refs = serde_json::to_string(&new.refs)?;
         self.write_coordination(move |tx, current| {
+            if new.text.chars().count() > MAX_BOARD_TEXT_CHARS {
+                return Err(CobaltError::InvalidInput(format!(
+                    "board text exceeds {MAX_BOARD_TEXT_CHARS} characters"
+                )));
+            }
+            let kind = match new.kind {
+                BoardKind::Decision => "decision",
+                BoardKind::Blocker => "blocker",
+                BoardKind::Next => "next",
+                BoardKind::Done => "done",
+                BoardKind::Note => "note",
+            };
+            let refs = serde_json::to_string(&new.refs)?;
             let cutoff = timestamp_to_sql(&(current - TimeDelta::days(BOARD_RETENTION_DAYS)));
             tx.execute("DELETE FROM board_entries WHERE created_at < ?1", [cutoff])
                 .map_err(sql_error)?;
@@ -206,6 +209,43 @@ impl CoordinationRepository for SqliteStore {
                     after,
                     limit,
                 )
+            })
+            .await
+    }
+
+    async fn read_board_latest(&self, filter: BoardFilter, limit: u32) -> Result<BoardPage> {
+        let limit = limit.clamp(1, MAX_BOARD_PAGE);
+        self.db
+            .read(move |conn| {
+                let mut statement = conn
+                    .prepare(match filter {
+                        BoardFilter::All => {
+                            "SELECT * FROM board_entries ORDER BY seq DESC LIMIT ?1"
+                        }
+                        BoardFilter::Project(_) => {
+                            "SELECT * FROM board_entries WHERE project_id IS ?2
+                             ORDER BY seq DESC LIMIT ?1"
+                        }
+                    })
+                    .map_err(sql_error)?;
+                let rows = match filter {
+                    BoardFilter::All => statement.query_map([limit], board_entry),
+                    BoardFilter::Project(project) => statement.query_map(
+                        params![limit, project.map(|id| id.to_string())],
+                        board_entry,
+                    ),
+                }
+                .map_err(sql_error)?;
+                let mut entries = rows
+                    .collect::<rusqlite::Result<Vec<_>>>()
+                    .map_err(sql_error)?;
+                let next_cursor = entries.first().map_or(0, |entry| entry.seq);
+                entries.reverse();
+                Ok(BoardPage {
+                    entries,
+                    next_cursor,
+                    more: false,
+                })
             })
             .await
     }

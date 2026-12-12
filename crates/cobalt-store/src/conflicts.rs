@@ -209,8 +209,8 @@ pub(crate) fn order_search_hits(mut hits: Vec<SearchHit>) -> Vec<SearchHit> {
             0
         };
         (
-            memory.project_id.is_some(),
             confidence_tier,
+            memory.project_id.is_some(),
             memory.updated_at,
             Reverse(index),
         )
