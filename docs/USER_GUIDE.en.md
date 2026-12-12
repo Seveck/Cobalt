@@ -201,25 +201,6 @@ Keywords: live activity, pulses, lights.
 
 ## Library
 
-### See what your AIs do in parallel
-
-When several AIs work on the same project at once, this shows what each one has reserved and what they tell each other on their shared board.
-
-Where: Activity → Agents.
-
-1. Turn on Coordinate agents in Connectors → Optional tools and reconnect your AIs.
-2. Under Reservations, see which task or files each AI holds, in which project, and how long until the reservation expires.
-3. Under Board, see their decisions, blockers, next steps and finished work, newest first.
-4. If an AI closed and left something reserved, click Release so the others can take it.
-
-The view refreshes itself every few seconds while it is open. You can also ask the Assistant, for example "what are my AIs doing?" or "is anything blocked on the board?". It can only read reservations and the board; it does not reserve or write.
-
-Limits: Each AI is identified by its program and its copy of the project (for example, claude-code@my-copy). Reservations are an agreement between AIs: Cobalt cannot stop an AI that ignores them. Board notes are kept for 14 days.
-
-Keywords: agents, AIs in parallel, reservations, board, release reservation.
-
-[Take me there](cobalt://open/agents)
-
 ### Add reusable material
 
 The Reusable Library holds notes, templates, and files you can use in more than one project.
@@ -335,6 +316,27 @@ Limits: This view identifies the AI app. Project stats require activity tied to 
 Keywords: usage streak, favorite day, most used app.
 
 [Take me there](cobalt://open/stats)
+
+## Activity: agents
+
+### See what your AIs do in parallel
+
+When several AIs work on the same project at once, this shows what each one has reserved and what they tell each other on their shared board.
+
+Where: Activity → Agents.
+
+1. Turn on Coordinate agents in Connectors → Optional tools and reconnect your AIs.
+2. Under Active claims, see which task or files each AI holds, in which project, and how long until the reservation expires.
+3. Under Shared board, see their decisions, blockers, next steps and finished work, newest first.
+4. If an AI closed and left something reserved, click Release so the others can take it.
+
+The view refreshes itself every few seconds while it is open. You can also ask the Assistant, for example "what are my AIs doing?" or "is anything blocked on the board?". It can only read reservations and the board; it does not reserve or write.
+
+Limits: Each AI is identified by its program and its copy of the project (for example, claude-code@my-copy#3f2a; the final tag tells apart two sessions open at once). Reservations are an agreement between AIs: Cobalt cannot stop an AI that ignores them. Board notes are kept for 14 days and the view shows the newest 50. With Read-only on you cannot release reservations.
+
+Keywords: agents, AIs in parallel, reservations, board, release reservation.
+
+[Take me there](cobalt://open/agents)
 
 ## Connectors
 

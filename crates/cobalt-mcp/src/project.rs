@@ -24,6 +24,9 @@ pub struct ClientContext {
     pub roots: Vec<String>,
     /// Memories already sent to this client in this session (search answers do not repeat them).
     pub sent: std::sync::Arc<std::sync::Mutex<std::collections::HashSet<cobalt_core::Id>>>,
+    /// One per connection: tells apart two sessions of the same client in folders with the
+    /// same name, so they never share a claim (v1.44.0).
+    pub session: cobalt_core::Id,
 }
 
 impl ClientContext {
@@ -34,6 +37,7 @@ impl ClientContext {
             cwd: None,
             roots: Vec::new(),
             sent: std::sync::Arc::default(),
+            session: cobalt_core::ids::new_id(),
         }
     }
 }
@@ -119,7 +123,17 @@ fn percent_decode(s: &str) -> String {
 /// main checkout. `None` for main checkouts, submodules and paths outside git.
 pub fn main_checkout_path(path: &Path) -> Option<std::path::PathBuf> {
     let (worktree, main) = worktree_roots(path)?;
-    Some(main.join(path.strip_prefix(&worktree).ok()?))
+    // The root is canonical: a path that reached it through a symlink is canonicalized too.
+    let rel = path
+        .strip_prefix(&worktree)
+        .map(Path::to_path_buf)
+        .or_else(|_| {
+            std::fs::canonicalize(path)
+                .ok()
+                .and_then(|p| p.strip_prefix(&worktree).ok().map(Path::to_path_buf))
+                .ok_or(())
+        });
+    Some(main.join(rel.ok()?))
 }
 
 /// A linked git worktree that contains `path`: its root and the main checkout root it mirrors.
@@ -211,6 +225,17 @@ impl Daemon {
         Worktree::of(Path::new(&place))
     }
 
+    /// Claim holder / board author: `client@place#tag`, the tag being per connection (v1.44.0).
+    pub fn holder(&self, arg: Option<&str>, ctx: &ClientContext) -> String {
+        let tag = ctx.session.simple().to_string();
+        format!(
+            "{}@{}#{}",
+            ctx.client_name,
+            self.caller_place(arg, ctx),
+            &tag[tag.len() - 4..]
+        )
+    }
+
     /// Where the caller works, for claim holders: its worktree folder name, else the folder of
     /// its explicit path / MCP root / working directory, else `main`.
     pub fn caller_place(&self, arg: Option<&str>, ctx: &ClientContext) -> String {
@@ -249,7 +274,7 @@ impl Daemon {
                 });
             }
             if Path::new(raw).is_absolute() {
-                return self.resolve_path(raw).await;
+                return self.resolve_path(raw, self.may_create_project(ctx)).await;
             }
             if !create_named {
                 return Box::pin(self.resolve_project_with(None, ctx, false)).await;
@@ -268,13 +293,14 @@ impl Daemon {
                 created: true,
             });
         }
+        let create = self.may_create_project(ctx);
         for root in &ctx.roots {
             if !is_too_broad(root) {
-                return self.resolve_path(root).await;
+                return self.resolve_path(root, create).await;
             }
         }
         if let Some(cwd) = ctx.cwd.as_deref().filter(|c| !is_too_broad(c)) {
-            return self.resolve_path(cwd).await;
+            return self.resolve_path(cwd, create).await;
         }
         Ok(Resolved::Global)
     }
@@ -293,12 +319,22 @@ impl Daemon {
         Ok(None)
     }
 
-    async fn resolve_path(&self, path: &str) -> Result<Resolved> {
+    /// A folder an AI works in becomes a project on first use, but only for an AI that may
+    /// write and outside Read-Only mode: a read-only caller never creates one (v1.44.0).
+    fn may_create_project(&self, ctx: &ClientContext) -> bool {
+        self.permission(&ctx.client_name) == cobalt_core::config::ClientPermission::ReadWrite
+            && !self.is_read_only()
+    }
+
+    async fn resolve_path(&self, path: &str, create: bool) -> Result<Resolved> {
         if let Some(project) = self.find_project_at_path(path).await? {
             return Ok(Resolved::Project {
                 project,
                 created: false,
             });
+        }
+        if !create {
+            return Ok(Resolved::Global);
         }
         Ok(
             match self.store().resolve_project_by_path(path, true).await? {
@@ -352,6 +388,16 @@ mod tests {
         );
         assert_eq!(worktree.map("/elsewhere/lib.rs"), None);
         assert_eq!(main_checkout_path(&wt.join("src")), Some(main.join("src")));
+        // A path that reaches the worktree through a symlink maps too (v1.44.0).
+        #[cfg(unix)]
+        {
+            let alias = tmp.path().join("alias");
+            std::os::unix::fs::symlink(&wt, &alias).unwrap();
+            assert_eq!(
+                main_checkout_path(&alias.join("src")),
+                Some(main.join("src"))
+            );
+        }
         // The main checkout itself and submodules (no commondir) are left alone.
         assert_eq!(main_checkout_path(&main), None);
         let sub = tmp.path().join("sub");

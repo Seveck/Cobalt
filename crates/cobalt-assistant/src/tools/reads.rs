@@ -204,9 +204,6 @@ pub(super) async fn list_documents(
     Ok(Effect::Data(json!({"documents": documents})))
 }
 
-/// Board pages read to find the newest entries (14-day retention keeps this small).
-const BOARD_PAGES: usize = 40;
-
 /// `agent_coordination` (contract v1.43.0): read-only view of what the user's AI agents
 /// reserved and wrote on their shared board.
 pub(super) async fn coordination(
@@ -215,7 +212,7 @@ pub(super) async fn coordination(
     provider: &dyn Provider,
     project: Option<Id>,
 ) -> Result<Effect> {
-    use cobalt_core::coordination::{CoordinationRepository, MAX_BOARD_PAGE};
+    use cobalt_core::coordination::{BoardFilter, CoordinationRepository};
     let scope = scope(args.project.as_deref(), project)?;
     let keep = |project_id: Option<Id>| match &scope {
         AssistantProjectScope::All => true,
@@ -240,24 +237,16 @@ pub(super) async fn coordination(
             })
         })
         .collect();
-    let wanted = limit(args.limit) as usize;
-    let mut newest = std::collections::VecDeque::with_capacity(wanted + 1);
-    let mut after = 0;
-    for _ in 0..BOARD_PAGES {
-        let page = store.read_board_all(after, MAX_BOARD_PAGE).await?;
-        for entry in page.entries {
-            if keep(entry.project_id) {
-                newest.push_back(entry);
-                if newest.len() > wanted {
-                    newest.pop_front();
-                }
-            }
-        }
-        after = page.next_cursor;
-        if !page.more {
-            break;
-        }
-    }
+    let filter = match &scope {
+        AssistantProjectScope::All => BoardFilter::All,
+        AssistantProjectScope::Global => BoardFilter::Project(None),
+        AssistantProjectScope::Project(id) => BoardFilter::Project(Some(*id)),
+    };
+    // The newest entries in one read, however long the board is (v1.44.0).
+    let newest = store
+        .read_board_latest(filter, limit(args.limit))
+        .await?
+        .entries;
     let board: Vec<_> = newest
         .into_iter()
         .rev()

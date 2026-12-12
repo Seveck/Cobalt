@@ -644,6 +644,13 @@ impl Daemon {
     ) -> Result<ToolOutput> {
         let started = Instant::now();
         self.guard_read(ctx)?;
+        // Validate before resolving: a bad call must not create a project (v1.44.0).
+        let query = args.query.clone().filter(|q| !q.trim().is_empty());
+        if query.is_some() == args.ids.is_some() {
+            return Err(CobaltError::InvalidInput(
+                "search_memory takes exactly one of `query` or `ids`".into(),
+            ));
+        }
         let resolved = self
             .resolve_project_for_read(args.project.as_deref(), ctx)
             .await?;
@@ -652,7 +659,6 @@ impl Daemon {
             .max_tokens
             .unwrap_or(self.config.get().search.response_token_budget)
             .clamp(200, 8000) as usize;
-        let query = args.query.clone().filter(|q| !q.trim().is_empty());
         match (&query, &args.ids) {
             (Some(_), Some(_)) | (None, None) => {
                 return Err(CobaltError::InvalidInput(
@@ -734,18 +740,32 @@ impl Daemon {
             )
             .await?;
         let mut results = results;
-        let confidence: HashMap<Id, f64> = results.iter().map(|r| (r.id, r.confidence)).collect();
+        // The store settles a contradiction by confidence tier, then project scope, then recency.
+        let authority: HashMap<Id, (u8, bool)> = results
+            .iter()
+            .map(|r| (r.id, (confidence_tier(r.confidence), r.project.is_some())))
+            .collect();
         for r in &mut results {
             r.related_to = related.get(&r.id).copied();
             r.outranked_by = outranked.get(&r.id).copied();
-            // Only recency decided between two notes as trustworthy as each other.
+            // Unresolved only when recency alone decided (same tier and same scope).
             r.conflict_unresolved = r.outranked_by.is_some_and(|w| {
-                confidence
-                    .get(&w)
-                    .is_some_and(|wc| confidence_tier(*wc) == confidence_tier(r.confidence))
+                authority.get(&w) == Some(&(confidence_tier(r.confidence), r.project.is_some()))
             });
         }
-        let no_evidence = results.is_empty();
+        // A Nuclear Law that shares a word with the query is not evidence (v1.44.0).
+        let no_evidence = results.iter().all(|r| r.is_core_pin);
+        // Semantic matches below this similarity are often unrelated (multilingual-e5-small).
+        const WEAK_SIMILARITY: f64 = 0.5;
+        let weak_evidence = !no_evidence
+            && results
+                .iter()
+                .filter(|r| !r.is_core_pin)
+                .all(|r| r.similarity.is_some_and(|s| s < WEAK_SIMILARITY));
+        let pairs: Vec<(Id, Id)> = results
+            .iter()
+            .filter_map(|r| r.outranked_by.map(|w| (r.id, w)))
+            .collect();
         let tokens = self.tokens.clone();
         let results =
             crate::shaping::shape_results(results, &query, budget, &ctx.sent, |t| tokens.count(t));
@@ -769,8 +789,14 @@ impl Daemon {
                  and that your answer comes from your own search or knowledge, not from their \
                  memory.",
             );
+        } else if weak_evidence {
+            add_hint(
+                &mut output.hint,
+                "only weak matches: check that they really answer the question. If they do not, \
+                 tell the user Cobalt had no record of it and answer from your own search.",
+            );
         }
-        self.fit_search_output(&mut output, budget, ctx);
+        self.fit_search_output(&mut output, budget, ctx, &pairs);
         // Telemetry: only what was actually handed over.
         let kept: std::collections::HashSet<Id> = output.results.iter().map(|r| r.id).collect();
         let items: Vec<ReturnedItem> = items
@@ -786,7 +812,9 @@ impl Daemon {
             .iter()
             .filter_map(|r| r.outranked_by.map(|w| (r.id, w)))
             .collect();
-        let log = self
+        // The answer is already fitted and marked as sent: a telemetry failure must not turn
+        // it into an error (the client would retry and get empty already_sent results).
+        match self
             .record_ranked(
                 ctx,
                 TelemetryOperation::Read,
@@ -798,8 +826,11 @@ impl Daemon {
                 resolved.project_id(),
                 &outranked,
             )
-            .await?;
-        output.savings = savings_of(&log);
+            .await
+        {
+            Ok(log) => output.savings = savings_of(&log),
+            Err(err) => tracing::warn!(%err, "search telemetry not recorded"),
+        }
         structured(render::search_memory(&output), &output)
     }
 
@@ -810,6 +841,7 @@ impl Daemon {
         output: &mut SearchMemoryOutput,
         budget: usize,
         ctx: &ClientContext,
+        pairs: &[(Id, Id)],
     ) {
         // Room for the savings numbers filled in after the answer is measured.
         const SAVINGS_RESERVE: usize = 16;
@@ -819,41 +851,25 @@ impl Daemon {
                         ids=[...] if they are no longer in your context.";
             add_hint(&mut output.hint, note);
         }
-        // Contradiction pairs before any cut: a cut that splits one is reported (v1.41.0).
-        let pairs: Vec<(Id, Id)> = output
-            .results
-            .iter()
-            .filter_map(|r| r.outranked_by.map(|w| (r.id, w)))
-            .collect();
         let base_hint = output.hint.clone();
+        let original = output.results.clone();
         let tokens = self.tokens.clone();
         let size = |o: &SearchMemoryOutput| {
             tokens
                 .count(&render::search_memory(o))
                 .max(tokens.count(&serde_json::to_string(o).unwrap_or_default()))
         };
-        // The note about a cut contradiction takes room too: fit again with it in place, and
-        // fall back to a note without IDs when the IDs themselves do not fit.
-        let mut with_ids = true;
-        for _ in 0..4 {
-            let fits = crate::shaping::fit_budget(
-                output,
-                budget,
-                size,
-                |o| &mut o.results,
-                |t| tokens.count(t),
-                |t, n| tokens.truncate(t, n),
-            );
-            output.hint.clone_from(&base_hint);
-            let kept: std::collections::HashSet<Id> = output.results.iter().map(|r| r.id).collect();
+        // `pairs` were taken before any cut (v1.44.0): report a side the cuts dropped.
+        let cut_note = |o: &SearchMemoryOutput, with_ids: bool| -> Option<String> {
+            let kept: std::collections::HashSet<Id> = o.results.iter().map(|r| r.id).collect();
             let cut: Vec<String> = pairs
                 .iter()
                 .filter(|(a, b)| kept.contains(a) != kept.contains(b))
                 .map(|(a, b)| if kept.contains(a) { *b } else { *a })
                 .map(|id| id.to_string())
                 .collect();
-            if !cut.is_empty() {
-                let note = if with_ids {
+            (!cut.is_empty()).then(|| {
+                if with_ids {
                     format!(
                         "max_tokens cut the other side of a contradiction: fetch ids=[{}]",
                         cut.join(", ")
@@ -862,21 +878,60 @@ impl Daemon {
                     "max_tokens cut the other side of a contradiction: search again with a \
                      larger max_tokens"
                         .to_owned()
-                };
-                add_hint(&mut output.hint, &note);
+                }
+            })
+        };
+        // Prefer the note with IDs; fall back to the short one only if the IDs do not fit.
+        let mut fitted = false;
+        for with_ids in [true, false] {
+            output.results.clone_from(&original);
+            output.hint.clone_from(&base_hint);
+            for _ in 0..4 {
+                let fits = crate::shaping::fit_budget(
+                    output,
+                    budget,
+                    size,
+                    |o| &mut o.results,
+                    |t| tokens.count(t),
+                    |t, n| tokens.truncate(t, n),
+                );
+                output.hint.clone_from(&base_hint);
+                if let Some(note) = cut_note(output, with_ids) {
+                    add_hint(&mut output.hint, &note);
+                }
+                if size(output) <= budget {
+                    fitted = true;
+                    break;
+                }
+                if !fits {
+                    break;
+                }
             }
-            if size(output) <= budget {
+            if fitted || cut_note(output, true).is_none() {
                 break;
             }
-            if !cut.is_empty() && with_ids {
-                with_ids = false;
-                continue;
+        }
+        if !fitted {
+            // Not even one trimmed result fits: send none rather than exceed max_tokens.
+            if !output.results.is_empty() {
+                output.results.clear();
+                output.hint.clone_from(&base_hint);
+                add_hint(
+                    &mut output.hint,
+                    if pairs.is_empty() {
+                        "max_tokens is too small for even one result; raise max_tokens."
+                    } else {
+                        "max_tokens is too small for even one result, and the matches contradict \
+                         each other: raise max_tokens before relying on any of them."
+                    },
+                );
             }
-            if !fits {
-                let note = "the project's core rules alone exceed max_tokens; raise max_tokens \
-                            to also get search results.";
-                add_hint(&mut output.hint, note);
-                break;
+            if size(output) > budget && !output.core_rules.is_empty() {
+                add_hint(
+                    &mut output.hint,
+                    "the project's core rules alone exceed max_tokens; raise max_tokens to also \
+                     get search results.",
+                );
             }
         }
         crate::shaping::mark_sent(&ctx.sent, &output.results);
@@ -950,7 +1005,7 @@ impl Daemon {
             hint,
             no_evidence: false,
         };
-        self.fit_search_output(&mut output, budget, ctx);
+        self.fit_search_output(&mut output, budget, ctx, &[]);
         let kept: std::collections::HashSet<Id> = output.results.iter().map(|r| r.id).collect();
         let items: Vec<ReturnedItem> = items
             .into_iter()
@@ -959,7 +1014,7 @@ impl Daemon {
         let injected = self
             .count(&render::search_memory(&output))
             .max(self.count(&serde_json::to_string(&output).unwrap_or_default()));
-        let log = self
+        match self
             .record_ranked(
                 ctx,
                 TelemetryOperation::Read,
@@ -971,8 +1026,11 @@ impl Daemon {
                 resolved.project_id(),
                 &HashMap::new(),
             )
-            .await?;
-        output.savings = savings_of(&log);
+            .await
+        {
+            Ok(log) => output.savings = savings_of(&log),
+            Err(err) => tracing::warn!(%err, "refetch telemetry not recorded"),
+        }
         structured(render::search_memory(&output), &output)
     }
 
@@ -993,11 +1051,7 @@ impl Daemon {
         let resolved = self
             .resolve_project_for_read(args.project.as_deref(), ctx)
             .await?;
-        let holder = format!(
-            "{}@{}",
-            ctx.client_name,
-            self.caller_place(args.project.as_deref(), ctx)
-        );
+        let holder = self.holder(args.project.as_deref(), ctx);
         let ttl = args
             .minutes
             .map_or(DEFAULT_CLAIM_TTL_SECS, |m| m.saturating_mul(60))
@@ -1018,11 +1072,15 @@ impl Daemon {
         };
         match args.action {
             CoordinateAction::Claim => {
-                let scope = ClaimScope::parse(
-                    args.scope
-                        .as_deref()
-                        .ok_or_else(|| need("claim needs scope"))?,
-                )?;
+                let raw = args
+                    .scope
+                    .as_deref()
+                    .ok_or_else(|| need("claim needs scope"))?;
+                // Scopes are listed to every agent: refuse one that carries a secret.
+                if scrub(raw).text != raw {
+                    return Err(need("the scope looks like it contains a secret"));
+                }
+                let scope = ClaimScope::parse(raw)?;
                 out.claim = Some(
                     store
                         .claim(NewClaim {
@@ -1047,6 +1105,16 @@ impl Daemon {
                 out.claims = store.list_claims(resolved.project_id()).await?;
             }
             CoordinateAction::Post => {
+                // Only real, visible memories: never a token or other id pasted by mistake.
+                let mut refs = Vec::new();
+                for id in args.refs.unwrap_or_default().into_iter().take(10) {
+                    if store.get_memory(id).await?.is_some_and(|m| {
+                        !m.is_encrypted
+                            && (m.project_id.is_none() || m.project_id == resolved.project_id())
+                    }) {
+                        refs.push(id);
+                    }
+                }
                 let kind = args.kind.ok_or_else(|| need("post needs kind"))?;
                 let text = args
                     .text
@@ -1062,17 +1130,30 @@ impl Daemon {
                             author: holder,
                             text,
                             task: args.task.as_deref().map(clean).filter(|t| !t.is_empty()),
-                            refs: args.refs.unwrap_or_default().into_iter().take(10).collect(),
+                            refs,
                         })
                         .await?,
                 );
             }
             CoordinateAction::Read => {
-                out.board = Some(
-                    store
-                        .read_board(resolved.project_id(), args.cursor.unwrap_or(0).max(0), 20)
-                        .await?,
-                );
+                // No cursor: the newest entries, so a first read is about now (v1.44.0).
+                out.board = Some(match args.cursor {
+                    Some(cursor) => {
+                        store
+                            .read_board(resolved.project_id(), cursor.max(0), 20)
+                            .await?
+                    }
+                    None => {
+                        store
+                            .read_board_latest(
+                                cobalt_core::coordination::BoardFilter::Project(
+                                    resolved.project_id(),
+                                ),
+                                20,
+                            )
+                            .await?
+                    }
+                });
             }
         }
         structured(render::coordinate(&out), &out)
@@ -2103,7 +2184,19 @@ impl LinkedFile {
 
     async fn compare(&self, daemon: &Daemon) -> FileCheck {
         if self.doc.is_dir {
-            return FileCheck::Same;
+            // A folder has no hash: only report it when it is gone (v1.44.0).
+            return match tokio::fs::metadata(&self.path).await {
+                Ok(meta) if meta.is_dir() => FileCheck::Same,
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => FileCheck::Gone,
+                _ => FileCheck::Unknown,
+            };
+        }
+        if self.doc.file_hash.is_none() {
+            // Saved without a hash (over 8 MiB): it cannot be compared, in any checkout.
+            return match tokio::fs::metadata(&self.path).await {
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => FileCheck::Gone,
+                _ => FileCheck::Unknown,
+            };
         }
         if !self.in_worktree {
             return match daemon.store().verify_source_document(self.doc.id).await {
