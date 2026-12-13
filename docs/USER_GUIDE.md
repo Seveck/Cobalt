@@ -1136,7 +1136,7 @@ El menú lateral tiene cinco entradas: Mapa, Biblioteca, Actividad (Resumen y Re
 2. Escribe en Buscar en la ayuda, o elige un tema en Contenido.
 3. Pulsa Llévame ahí para ir directo a la pantalla.
 
-Al final, después de las preguntas, Acerca de explica qué es Cobalt y sus principios, y muestra la versión instalada, la versión de contratos, el sistema y el botón Buscar ahora para buscar actualizaciones.
+Al final, después de las preguntas, Acerca de explica qué es Cobalt y sus principios, y muestra la versión instalada, el botón Ver en GitHub (abre el repositorio de Cobalt en tu navegador), la versión de contratos, el sistema y el botón Buscar ahora para buscar actualizaciones.
 
 Palabras clave: manual, guía, instrucciones, cómo funciona, tutorial, acerca de, versión.
 

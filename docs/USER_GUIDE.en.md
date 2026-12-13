@@ -1136,7 +1136,7 @@ The sidebar has five entries: Map, Library, Activity (Summary and Call log), Con
 2. Type in Search help… or choose a topic in Contents.
 3. Click Take me there to go straight to the screen.
 
-At the end, after the questions, About explains what Cobalt is and its principles, and shows the installed version, the contract version, the system and the Check now button for updates.
+At the end, after the questions, About explains what Cobalt is and its principles, and shows the installed version, the View on GitHub button (opens Cobalt's repository in your browser), the contract version, the system and the Check now button for updates.
 
 Keywords: manual, guide, instructions, how it works, tutorial, about, version.
 
