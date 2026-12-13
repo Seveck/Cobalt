@@ -172,20 +172,22 @@ function CollapsibleDisclosure({
         aria-expanded={expanded}
         aria-controls={contentId}
         onClick={() => setExpanded((v) => !v)}
-        className="group flex w-full items-center justify-between gap-2 rounded-[2px] text-left font-mono text-[10px] text-bone-subtle transition-colors hover:text-bone focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none"
+        className="group flex w-full flex-wrap items-start justify-between gap-x-3 gap-y-1 rounded-[2px] text-left font-mono text-[10px] leading-[1.5] text-bone-subtle transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-bone focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none"
       >
-        <span className="inline-flex min-w-0 items-center gap-1.5">
-          {icon}
-          <span className="truncate">{summary}</span>
+        <span className="flex min-w-0 flex-[1_1_180px] items-start gap-1.5">
+          <span className="flex h-[1.5em] shrink-0 items-center">{icon}</span>
+          <span className="min-w-0 break-words">{summary}</span>
         </span>
-        <span className="inline-flex shrink-0 items-center gap-1 font-medium text-cobalt-ink group-hover:underline">
+        <span className="ml-auto inline-flex h-[1.5em] shrink-0 items-center gap-1 whitespace-nowrap font-medium text-cobalt-ink group-hover:underline">
           <span>
             {expanded ? t("assistant.citations.showLess") : t("assistant.citations.showMore")}
           </span>
           <ChevronDown
             size={11}
             aria-hidden
-            className={`transition-transform duration-200 ${expanded ? "rotate-180" : ""}`}
+            className={`transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              expanded ? "rotate-180" : ""
+            }`}
           />
         </span>
       </button>
