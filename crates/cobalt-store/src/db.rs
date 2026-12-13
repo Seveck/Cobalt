@@ -324,6 +324,22 @@ pub(crate) fn migrate(conn: &mut Connection) -> Result<()> {
         tx.execute_batch(include_str!("coordination.sql"))
             .map_err(sql_error)?;
     }
+    if version < 10 {
+        let exists: bool = tx
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM pragma_table_info('assistant_messages')
+                               WHERE name = 'sent_board_items')",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(sql_error)?;
+        if !exists {
+            tx.execute_batch(
+                "ALTER TABLE assistant_messages ADD COLUMN sent_board_items INTEGER NOT NULL DEFAULT 0",
+            )
+            .map_err(sql_error)?;
+        }
+    }
     if version < SCHEMA_VERSION {
         tx.pragma_update(None, "user_version", SCHEMA_VERSION)
             .map_err(sql_error)?;

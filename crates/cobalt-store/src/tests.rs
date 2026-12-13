@@ -2,6 +2,7 @@ use std::process::Command;
 use std::sync::Arc;
 
 use async_trait::async_trait;
+use cobalt_core::assistant::AssistantMessageStatus;
 use cobalt_core::config::{AppSettings, RrfWeights};
 use cobalt_core::engine::EmbeddingModelSpec;
 use cobalt_core::enums::{FileAvailability, HardwareTier, MemoryCategory, TokenEncoding};
@@ -12,7 +13,7 @@ use cobalt_core::paths::COBALT_HOME_ENV;
 use cobalt_core::search::{ProjectScope, SearchFilter, SearchRequest, VectorFilter, VectorRecord};
 use cobalt_core::traits::{
     ConfigRepository, Embedder, MemoryRepository, ProjectRepository, SearchService,
-    SourceDocumentRepository, VectorStore,
+    SnapshotRepository, SourceDocumentRepository, VectorStore,
 };
 use cobalt_embeddings::{TiktokenCounter, default_model_spec};
 use rusqlite::params;
@@ -177,6 +178,124 @@ async fn conversation_read_backfills_and_persists_clean_citation_titles() {
     for (entry, title) in persisted.as_array().unwrap().iter().zip(expected) {
         assert_eq!(entry["title"], title);
     }
+}
+
+#[tokio::test]
+async fn v9_database_and_snapshot_migrate_without_losing_assistant_messages() {
+    fn downgrade(conn: &rusqlite::Connection) {
+        conn.execute_batch(
+            "ALTER TABLE assistant_messages DROP COLUMN sent_board_items;
+             PRAGMA user_version = 9;",
+        )
+        .unwrap();
+    }
+
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("cobalt.db");
+    let store = SqliteStore::open_at(path.clone()).await.unwrap();
+    let conversation = new_id();
+    let provider = new_id();
+    for (is_new, prompt) in [(true, "First question"), (false, "Second question")] {
+        let mut message = store
+            .assistant_begin_turn(conversation, is_new, None, prompt.into(), provider)
+            .await
+            .unwrap();
+        message.content = format!("Answer to: {prompt}");
+        message.status = AssistantMessageStatus::Done;
+        message.sent_memory_ids = vec![new_id()];
+        store.assistant_update_message(message).await.unwrap();
+    }
+    let history = store
+        .assistant_get_conversation(conversation)
+        .await
+        .unwrap();
+    assert_eq!(history.messages.len(), 4);
+    assert!(
+        history
+            .messages
+            .iter()
+            .all(|message| message.sent_board_items == 0)
+    );
+    let expected = serde_json::to_value(history.messages).unwrap();
+
+    let snapshot = store.create_snapshot("Schema v9").await.unwrap();
+    crate::snapshots::edit_snapshot_for_tests(&snapshot.file_path, downgrade);
+    store
+        .db
+        .write(|conn| {
+            downgrade(conn);
+            Ok(())
+        })
+        .await
+        .unwrap();
+    drop(store);
+
+    let store = SqliteStore::open_at(path).await.unwrap();
+    for restore in [false, true] {
+        if restore {
+            store
+                .assistant_delete_conversation(conversation)
+                .await
+                .unwrap();
+            store.restore_snapshot(snapshot.id).await.unwrap();
+        }
+        let version = store
+            .db
+            .read(|conn| {
+                conn.pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
+                    .map_err(crate::db::sql_error)
+            })
+            .await
+            .unwrap();
+        assert_eq!(version, 10);
+        let history = store
+            .assistant_get_conversation(conversation)
+            .await
+            .unwrap();
+        assert_eq!(serde_json::to_value(history.messages).unwrap(), expected);
+    }
+}
+
+#[tokio::test]
+async fn assistant_update_message_round_trips_sent_board_items_through_v10_snapshot() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = SqliteStore::open_at(dir.path().join("cobalt.db"))
+        .await
+        .unwrap();
+    let conversation = new_id();
+    let mut message = store
+        .assistant_begin_turn(conversation, true, None, "Question".into(), new_id())
+        .await
+        .unwrap();
+    assert_eq!(message.sent_board_items, 0);
+    let answer_id = message.id;
+    message.status = AssistantMessageStatus::Done;
+    message.sent_board_items = u32::MAX;
+    store.assistant_update_message(message).await.unwrap();
+
+    let history = store
+        .assistant_get_conversation(conversation)
+        .await
+        .unwrap();
+    let answer = history
+        .messages
+        .iter()
+        .find(|message| message.id == answer_id)
+        .unwrap();
+    assert_eq!(answer.sent_board_items, u32::MAX);
+    let expected = serde_json::to_value(history.messages).unwrap();
+
+    let snapshot = store.create_snapshot("Schema v10").await.unwrap();
+    store
+        .assistant_delete_conversation(conversation)
+        .await
+        .unwrap();
+    store.restore_snapshot(snapshot.id).await.unwrap();
+    let history = store
+        .assistant_get_conversation(conversation)
+        .await
+        .unwrap();
+    assert_eq!(serde_json::to_value(history.messages).unwrap(), expected);
 }
 
 #[tokio::test]

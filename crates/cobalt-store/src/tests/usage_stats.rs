@@ -306,7 +306,7 @@ async fn importing_portable_telemetry_counts_each_log_once() {
     let target = SqliteStore::open_at(target_dir.path().join("cobalt.db"))
         .await
         .unwrap();
-    for version in [3, 4, SCHEMA_VERSION] {
+    for version in [3, 4, 9, SCHEMA_VERSION] {
         target
             .insert_portable_history_for_schema(version, vec![], vec![], vec![], vec![log.clone()])
             .await
