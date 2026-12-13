@@ -27,7 +27,24 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
+      published: ${{ steps.guard.outputs.published }}
     steps:
+      # A tag that already has a PUBLISHED release is never rebuilt: moving or re-pushing such a
+      # tag would otherwise replace the installers people already downloaded.
+      - id: guard
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          published=false
+          if [ "$EVENT" = "push" ]; then
+            draft=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.draft' 2>/dev/null || echo none)
+            [ "$draft" = "false" ] && published=true
+          fi
+          echo "published=$published" >> "$GITHUB_OUTPUT"
+          [ "$published" = "true" ] && echo "::notice::$TAG is already published; nothing to build." || true
+
       - id: matrix
         env:
           ONLY: ${{ inputs.platforms || 'all' }}
@@ -42,6 +59,7 @@ jobs:
   build:
     name: Build (${{ matrix.name }})
     needs: plan
+    if: ${{ needs.plan.outputs.published != 'true' }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
@@ -101,8 +119,8 @@ jobs:
 
   tidy:
     name: Remove loose signature files
-    needs: build
-    if: ${{ !cancelled() }}
+    needs: [plan, build]
+    if: ${{ !cancelled() && needs.plan.outputs.published != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
