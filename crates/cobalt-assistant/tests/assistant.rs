@@ -887,7 +887,9 @@ impl Provider for CoordinationProviderMock {
         let claims = scoped["claims"].as_array().expect("claims");
         assert_eq!(claims.len(), 1);
         assert_eq!(claims[0]["scope"], "path:src/ui");
-        assert_eq!(claims[0]["holder"], "codex@wt-ui");
+        assert_eq!(claims[0]["ai"], "Codex");
+        assert_eq!(claims[0]["folder"], "wt-ui");
+        assert!(claims[0].get("holder").is_none());
         assert!(claims[0].get("token").is_none());
         assert!(
             claims[0]["expires"]
@@ -899,6 +901,8 @@ impl Provider for CoordinationProviderMock {
         assert_eq!(board.len(), 2);
         assert_eq!(board[0]["text"], "Blocked: payments key missing.");
         assert_eq!(board[0]["kind"], "blocker");
+        assert_eq!(board[0]["ai"], "Codex");
+        assert!(board[0].get("author").is_none());
         assert_eq!(board[1]["text"], "Dates are UTC now.");
         assert!(
             scoped["note"]

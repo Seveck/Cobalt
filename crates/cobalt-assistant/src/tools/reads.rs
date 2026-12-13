@@ -226,9 +226,12 @@ pub(super) async fn coordination(
         .into_iter()
         .filter(|claim| keep(claim.project_id))
         .map(|claim| {
+            // People see AIs by name (Codex, Claude Code), never the internal holder tag.
+            let (ai, folder) = cobalt_core::config::agent_identity(&claim.holder);
             json!({
                 "scope": provider.scrub(&claim.scope.to_string()),
-                "holder": provider.scrub(&claim.holder),
+                "ai": provider.scrub(&ai),
+                "folder": folder.map(|folder| provider.scrub(&folder)),
                 "project_id": claim.project_id,
                 "note": claim.note.map(|note| provider.scrub(&note)),
                 "since": relative(claim.created_at, today),
@@ -251,9 +254,11 @@ pub(super) async fn coordination(
         .into_iter()
         .rev()
         .map(|entry| {
+            let (ai, folder) = cobalt_core::config::agent_identity(&entry.author);
             json!({
                 "kind": entry.kind,
-                "author": provider.scrub(&entry.author),
+                "ai": provider.scrub(&ai),
+                "folder": folder.map(|folder| provider.scrub(&folder)),
                 "project_id": entry.project_id,
                 "task": entry.task.map(|task| provider.scrub(&task)),
                 "text": provider.scrub(&entry.text),

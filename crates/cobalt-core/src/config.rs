@@ -280,6 +280,39 @@ pub fn client_slug(name: &str) -> String {
     }
 }
 
+/// Name of an AI as Cobalt's screens show it (v1.46.0, same table as the desktop UI): `Codex`
+/// for `codex-mcp-client`, `Claude Code` for `claude-code`… Unknown clients keep what they
+/// reported.
+pub fn ai_display_name(client: &str) -> String {
+    let name = match canonical_client_key(client).as_str() {
+        "claude_desktop" => "Claude Desktop",
+        "claude_code" => "Claude Code",
+        "claude" => "Claude",
+        "cursor" => "Cursor",
+        "windsurf" => "Windsurf",
+        "cline" => "Cline",
+        "gemini_cli" => "Gemini CLI",
+        "codex_cli" => "Codex",
+        "antigravity" => "Antigravity",
+        _ => return client.trim().to_owned(),
+    };
+    name.to_owned()
+}
+
+/// Splits a claim holder or board author (`slug@place#tag`, v1.44.0) into the AI's display name
+/// and the folder it works in. The per-session tag is internal and dropped; older values
+/// without `@` are just a client name.
+pub fn agent_identity(raw: &str) -> (String, Option<String>) {
+    let without_tag = raw.split('#').next().unwrap_or(raw);
+    match without_tag.split_once('@') {
+        Some((client, place)) if !place.trim().is_empty() => {
+            (ai_display_name(client), Some(place.trim().to_owned()))
+        }
+        Some((client, _)) => (ai_display_name(client), None),
+        None => (ai_display_name(without_tag), None),
+    }
+}
+
 /// The permission of the AI that reported `client` (contract v1.35.0): every entry for the
 /// same AI (see [`canonical_client_key`]) counts and the most restrictive wins, so blocking
 /// "Codex" in Connectors also blocks it when it connects as `codex-mcp-client`. Default:
@@ -533,6 +566,23 @@ impl AppSettings {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn agents_are_shown_by_their_name() {
+        assert_eq!(
+            agent_identity("codex-mcp-client@cobalt-codex#5fd3"),
+            ("Codex".to_owned(), Some("cobalt-codex".to_owned()))
+        );
+        assert_eq!(
+            agent_identity("claude-code@Cobalt"),
+            ("Claude Code".to_owned(), Some("Cobalt".to_owned()))
+        );
+        assert_eq!(agent_identity("gemini"), ("Gemini CLI".to_owned(), None));
+        assert_eq!(
+            agent_identity("my-bot@x#1"),
+            ("my-bot".to_owned(), Some("x".to_owned()))
+        );
+    }
 
     #[test]
     fn client_slugs_are_short_names() {
