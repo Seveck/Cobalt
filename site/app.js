@@ -243,7 +243,13 @@
     if (licenseLink && links.license) licenseLink.href = links.license;
 
     const headerGithubLink = document.getElementById("header-github");
-    if (headerGithubLink && links.repo) headerGithubLink.href = links.repo;
+    if (headerGithubLink) {
+      if (links.repo) headerGithubLink.href = links.repo;
+      if (t.nav && t.nav.github) {
+        headerGithubLink.setAttribute("aria-label", t.nav.github);
+        headerGithubLink.setAttribute("title", t.nav.github);
+      }
+    }
 
     const sourceLink = document.getElementById("footer-source");
     if (sourceLink && links.repo) sourceLink.href = links.repo;

@@ -13,7 +13,7 @@
       "title": "Cobalt: memoria privada que comparten todas tus IAs",
       "description": "Cobalt guarda en tu equipo lo que tus IAs aprenden contigo y lo comparte con todas: Claude, Codex, Gemini y más. Privado, sin cuentas, y mide cuántos tokens te ahorra."
     },
-    "nav": { "what": "Qué es", "how": "Cómo funciona", "why": "Por qué Cobalt", "download": "Descargar", "install": "Instalar", "faq": "Preguntas", "news": "Novedades", "github": "GitHub" },
+    "nav": { "what": "Qué es", "how": "Cómo funciona", "why": "Por qué Cobalt", "download": "Descargar", "install": "Instalar", "faq": "Preguntas", "news": "Novedades", "github": "Ver Cobalt en GitHub" },
     "hero": {
       "title": "Una memoria en tu equipo para todas tus IAs",
       "subtitle": "Cobalt guarda tus decisiones, errores resueltos, reglas y documentos, y se los entrega a cada IA cuando los necesita. Funciona sin cuentas ni servidores, y evita que repitas el mismo contexto en cada conversación.",
@@ -142,7 +142,7 @@
       "title": "Cobalt: private memory shared by all your AIs",
       "description": "Cobalt keeps on your computer what your AIs learn with you and shares it across all of them: Claude, Codex, Gemini and more. Private, no accounts, and it measures how many tokens it saves you."
     },
-    "nav": { "what": "What it is", "how": "How it works", "why": "Why Cobalt", "download": "Download", "install": "Install", "faq": "FAQ", "news": "What's new", "github": "GitHub" },
+    "nav": { "what": "What it is", "how": "How it works", "why": "Why Cobalt", "download": "Download", "install": "Install", "faq": "FAQ", "news": "What's new", "github": "View Cobalt on GitHub" },
     "hero": {
       "title": "One memory on your computer, shared by all your AIs",
       "subtitle": "Cobalt keeps your decisions, fixed bugs, rules and documents, and gives them to each AI when they are needed. It runs without accounts or servers, so you stop repeating yourself in every conversation.",
