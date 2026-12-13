@@ -1173,18 +1173,19 @@ Keywords: ask a question, help, support, assistant, how do I.
 
 ### Updates
 
-Cobalt checks for new versions when it opens. If one is available, a notice shows Update and Later.
+Cobalt checks for new versions a few seconds after it opens, also when one of your AIs started it in the background. If one is available, a notice shows Update now and Later.
 
 Where: notice in the bottom right. The switch is in Help (? button) → About → Check for updates on startup.
 
-1. Click Update in the notice: Cobalt downloads the new version, checks its digital signature and installs it, with a progress bar.
+1. Click Update now in the notice: Cobalt downloads the new version, checks its digital signature and installs it, with a progress bar.
 2. When it says Update installed, click Restart now. On Windows the installer restarts Cobalt by itself.
-3. Click Later to dismiss the notice for that version.
-4. Under Help (? button) → About, you can click Check now or turn off automatic checks.
+3. Later hides the notice until you next open Cobalt. Skip this version stops telling you about that version.
+4. If Cobalt runs in the background and its window is not open, you get a system notification (once per version), and your AIs tell you when a session starts.
+5. Under Help (? button) → About, you can click Check now or turn off automatic checks.
 
-Limits: One-click updates work on Windows, macOS and the Linux AppImage. If you installed Cobalt from a .deb or .rpm package, the button says Download: get the new package and install it like the first one. Cobalt only installs updates signed by its author; if the signature does not match, nothing is installed. Your memories and settings are kept. Cobalt only checks the latest published version; it sends no information about you.
+Limits: One-click updates work on Windows, macOS and the Linux AppImage. If you installed Cobalt from a .deb or .rpm package, the button says Download the new version: get the new package and install it like the first one. If you turn off automatic checks, there is no notification and your AIs say nothing either. Cobalt only installs updates signed by its author; if the signature does not match, nothing is installed. Your memories and settings are kept. Cobalt only checks the latest published version; it sends no information about you.
 
-Keywords: update, new version, download, restart, install update.
+Keywords: update, new version, download, restart, install update, update notice, notification, skip version.
 
 [Take me there](cobalt://open/settings)
 

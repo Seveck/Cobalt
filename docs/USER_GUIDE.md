@@ -1173,18 +1173,19 @@ Palabras clave: preguntar, dudas, soporte, asistente, cómo hago.
 
 ### Actualizaciones
 
-Cobalt busca versiones nuevas al abrirse. Si hay una, aparece un aviso con Actualizar y Más tarde.
+Cobalt busca versiones nuevas unos segundos después de abrirse, también cuando lo abrió una de tus IAs en segundo plano. Si hay una, aparece un aviso con Actualizar ahora y Más tarde.
 
 Dónde: aviso abajo a la derecha. Interruptor en Ayuda (botón ?) → Acerca de → Buscar actualizaciones al abrir.
 
-1. En el aviso, pulsa Actualizar: Cobalt descarga la versión nueva, comprueba su firma digital y la instala, con una barra de progreso.
+1. En el aviso, pulsa Actualizar ahora: Cobalt descarga la versión nueva, comprueba su firma digital y la instala, con una barra de progreso.
 2. Cuando diga Actualización instalada, pulsa Reiniciar ahora. En Windows el instalador reinicia Cobalt solo.
-3. Pulsa Más tarde para no volver a ver el aviso de esa versión.
-4. En Ayuda (botón ?) → Acerca de puedes pulsar Buscar ahora o apagar la búsqueda automática.
+3. Más tarde oculta el aviso hasta la próxima vez que abras Cobalt. Omitir esta versión deja de avisarte de esa versión.
+4. Si Cobalt está en segundo plano y no tienes la ventana abierta, recibes una notificación del sistema (una sola vez por versión), y tus IAs te lo dicen al empezar una sesión.
+5. En Ayuda (botón ?) → Acerca de puedes pulsar Buscar ahora o apagar la búsqueda automática.
 
-Límites: Funciona con un clic en Windows, macOS y el AppImage de Linux. Si instalaste Cobalt con un paquete .deb o .rpm, el botón se llama Descargar: baja el paquete nuevo e instálalo como el primero. Cobalt solo instala actualizaciones firmadas por su autor; si la firma no coincide, no instala nada. Tus memorias y ajustes se conservan. Solo se consulta la última versión publicada; no se envía ningún dato tuyo.
+Límites: Funciona con un clic en Windows, macOS y el AppImage de Linux. Si instalaste Cobalt con un paquete .deb o .rpm, el botón se llama Descargar la nueva versión: baja el paquete nuevo e instálalo como el primero. Si apagas la búsqueda automática, tampoco hay notificación ni aviso de tus IAs. Cobalt solo instala actualizaciones firmadas por su autor; si la firma no coincide, no instala nada. Tus memorias y ajustes se conservan. Solo se consulta la última versión publicada; no se envía ningún dato tuyo.
 
-Palabras clave: actualizar, versión nueva, update, nueva versión, descargar, reiniciar, instalar actualización.
+Palabras clave: actualizar, versión nueva, update, nueva versión, descargar, reiniciar, instalar actualización, aviso de actualización, notificación, omitir versión.
 
 [Llévame ahí](cobalt://open/settings)
 
