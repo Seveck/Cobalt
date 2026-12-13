@@ -242,6 +242,9 @@
     const licenseLink = document.getElementById("footer-license");
     if (licenseLink && links.license) licenseLink.href = links.license;
 
+    const headerGithubLink = document.getElementById("header-github");
+    if (headerGithubLink && links.repo) headerGithubLink.href = links.repo;
+
     const sourceLink = document.getElementById("footer-source");
     if (sourceLink && links.repo) sourceLink.href = links.repo;
   }

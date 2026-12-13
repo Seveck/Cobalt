@@ -648,6 +648,7 @@
     "aboutTitle": "Acerca de",
     "aboutAppVersion": "Versión de Cobalt",
     "aboutContractVersion": "Versión de contratos",
+    "aboutViewOnGithub": "Ver en GitHub",
     "uninstall": {
       "title": "Desinstalar Cobalt",
       "explain": "Quita todo lo que Cobalt instaló en este equipo: conexiones con tus IAs, instrucciones globales, hooks, arranque automático, lanzador y, si quieres, tus datos. Antes te muestra la lista y te ofrece guardar una copia de tus memorias.",

@@ -205,10 +205,51 @@ figure {
   border-bottom-color: var(--cobalt-ink);
 }
 
-.lang-switch {
+.header-actions {
   grid-column: 2;
   grid-row: 1;
   justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.header-github {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.34rem 0.72rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ink);
+  background-color: var(--surface);
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.header-github:hover {
+  background-color: var(--surface-hover);
+  border-color: var(--cobalt-rule);
+  color: var(--silver);
+}
+
+.header-github-icon {
+  flex: 0 0 auto;
+  color: var(--ink-quiet);
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.header-github:hover .header-github-icon {
+  color: var(--cobalt-ink);
+}
+
+.lang-switch {
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--ink-muted);
@@ -1090,14 +1131,14 @@ figure {
 
   .brand,
   .site-nav,
-  .lang-switch {
+  .header-actions {
     grid-column: auto;
     grid-row: auto;
   }
 
   .site-nav {
     justify-content: center;
-    gap: 1.5rem;
+    gap: 1.25rem;
     padding-block: 0;
     padding-right: 0;
     -webkit-mask-image: none;

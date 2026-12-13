@@ -648,6 +648,7 @@
     "aboutTitle": "About",
     "aboutAppVersion": "Cobalt version",
     "aboutContractVersion": "Contract version",
+    "aboutViewOnGithub": "View on GitHub",
     "uninstall": {
       "title": "Uninstall Cobalt",
       "explain": "Removes everything Cobalt installed on this computer: connections to your AIs, global instructions, hooks, autostart, launcher and, if you want, your data. It shows you the list first and offers to save a copy of your memories.",

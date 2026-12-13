@@ -7,12 +7,26 @@ import { useTranslation } from "react-i18next";
 import { Bug, Lightbulb, ScrollText } from "lucide-react";
 import { WelcomeExplainer } from "@/components/onboarding/WelcomeExplainer";
 import { UpdatesRow } from "@/components/settings/UpdatesRow";
+import { backendCall } from "@/lib/backend";
 import { openIssueForm } from "@/lib/reportIssue";
 import { useUiStore } from "@/stores";
 import { CONTRACT_VERSION } from "@/types/contracts";
 
+const REPO_URL = "https://github.com/Seveck/Cobalt/";
+
 const buttonClass =
   "inline-flex items-center gap-1.5 rounded-[2px] border border-rule bg-void px-3 py-1.5 font-mono text-[11px] font-semibold text-bone transition-colors hover:bg-surface-2 focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none";
+
+const inlineButtonClass =
+  "inline-flex items-center gap-1.5 rounded-[2px] border border-rule bg-void px-2.5 py-1 font-mono text-[11px] font-semibold text-bone transition-colors hover:bg-surface-2 focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none";
+
+async function openRepository(): Promise<void> {
+  try {
+    await backendCall("open_update_page", { url: REPO_URL });
+  } catch {
+    window.open(REPO_URL, "_blank", "noopener");
+  }
+}
 
 export function AboutCobalt() {
   const { t } = useTranslation();
@@ -26,8 +40,8 @@ export function AboutCobalt() {
       <div className="divide-y divide-rule px-5 font-mono text-xs">
         <div className="flex flex-wrap items-center justify-between gap-3 py-3.5">
           <span className="text-bone-muted">{t("settings.aboutAppVersion")}</span>
-          <div className="flex items-center gap-3">
-            <span className="text-bone">{appInfo ? `v${appInfo.version}` : "—"}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-bone">{appInfo ? `v${appInfo.version}` : "—"}</span>
             <button
               type="button"
               onClick={() => useUiStore.getState().setWhatsNewOpen(true)}
@@ -35,6 +49,13 @@ export function AboutCobalt() {
             >
               <ScrollText size={11} aria-hidden />
               {t("whatsNew.open")}
+            </button>
+            <button
+              type="button"
+              onClick={() => void openRepository()}
+              className={inlineButtonClass}
+            >
+              {t("settings.aboutViewOnGithub")}
             </button>
           </div>
         </div>
