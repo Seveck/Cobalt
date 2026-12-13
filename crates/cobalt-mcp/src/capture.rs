@@ -665,6 +665,7 @@ impl Daemon {
                 last_error: None,
                 open_files: files.to_vec(),
                 ttl_hours: Some(self.config.get().mcp.handoff_ttl_hours),
+                is_auto: true,
             })
             .await;
         if let Err(err) = result {

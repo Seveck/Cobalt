@@ -88,7 +88,7 @@ Dónde: Mapa → Detalles de la memoria → Archivo de origen.
 2. Usa Copiar ruta o Re-enlazar archivo si se movió.
 3. Activa Vigilar cambios si quieres. Si ves El archivo cambió desde que se guardó, revisa el original.
 
-Límites: La vigilancia actualiza fragmentos importados. Las notas manuales y de IA se conservan. Cuando una IA consulta tu memoria, Cobalt le avisa si el archivo de una nota cambió, se borró o no se pudo comprobar. Si la IA trabaja en otra copia del proyecto (un worktree de git), compara con su propia copia y le da la ruta de esa copia.
+Límites: La vigilancia actualiza fragmentos importados. Las notas manuales y de IA se conservan. Cuando una IA consulta tu memoria, Cobalt le avisa si el archivo de una nota cambió, se borró o no se pudo comprobar. Si la IA trabaja en otra copia del proyecto (un worktree de git), compara con su propia copia y le da la ruta de esa copia. Cada nota se compara con el archivo tal como estaba cuando se guardó: una nota nueva sobre un archivo que cambió no sale como desactualizada; solo las anteriores al cambio.
 
 Palabras clave: fuente, documento original, página.
 
@@ -1333,7 +1333,7 @@ Sí. Responde con los pasos y un botón Llévame ahí. También tienes la secci�
 - **¿Conectar varias IAs a la misma memoria?** Sí. Activa los clientes compatibles en **Conectores**. Si cada una trabaja en su propia copia del proyecto (worktree de git), todas comparten las memorias del proyecto y cada una comprueba los archivos de su copia. Para que no se pisen, activa **Coordinar agentes** en Herramientas opcionales.
 - **¿Dejar que una IA lea sin cambiar nada?** Sí. Elige **Solo lectura** en su **Acceso**.
 - **¿Usar una IA que solo tengo en el navegador?** Sí. Lleva y trae información manualmente con **Puente Web AI**.
-- **¿Retomar con otra IA donde me quedé?** Sí. Pídele a una IA conectada que guarde un relevo y a la siguiente que lo retome en el mismo proyecto. El relevo es temporal.
+- **¿Retomar con otra IA donde me quedé?** Sí. Pídele a una IA conectada que guarde un relevo y a la siguiente que lo retome en el mismo proyecto. El relevo es temporal. Cobalt también apunta solo dónde se detuvo cada IA, pero un relevo que tú pediste siempre tiene prioridad sobre esas notas automáticas.
 - **¿Impedir que se guarden sugerencias sin revisarlas?** Sí. **Propuestas** requiere que apruebes qué se guarda.
 - **¿Recuperar una propuesta pendiente después de un mes?** Las pendientes caducan a los 30 días.
 - **¿Chatear con mis notas sin enviarlas a internet?** Sí. Configura Ollama en tu propio equipo.

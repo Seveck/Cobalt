@@ -88,7 +88,7 @@ Where: Map → Memory details → Source file.
 2. Use Copy path, or choose Relink file if the file has moved.
 3. Turn on Watch changes if you want. If you see File changed since saved, check the original.
 
-Limits: Watching a file updates the passages imported from it. Notes saved by you or an AI are kept. When an AI searches your memory, Cobalt warns it if a note's file changed, was deleted, or could not be checked. If the AI works in another copy of the project (a git worktree), Cobalt compares against that copy and gives the AI its path.
+Limits: Watching a file updates the passages imported from it. Notes saved by you or an AI are kept. When an AI searches your memory, Cobalt warns it if a note's file changed, was deleted, or could not be checked. If the AI works in another copy of the project (a git worktree), Cobalt compares against that copy and gives the AI its path. Each note is compared with the file as it was when that note was saved: a new note about a changed file is not reported as outdated, only the notes from before the change.
 
 Keywords: source, original document, page.
 
@@ -1333,7 +1333,7 @@ Yes. It gives you steps and a Take me there button. You can also open Help.
 - **Can I connect several AI assistants to the same memory?** Yes. Turn on the supported assistants in **Connectors**. If each one works in its own copy of the project (a git worktree), they all share the project's memories and each one checks the files in its own copy. To keep them from getting in each other's way, turn on **Coordinate agents** under Optional tools.
 - **Can I let an AI read my memories without changing them?** Yes. Choose **Read only** under its **Access** setting.
 - **Can I use an AI I only have in my browser?** Yes. Copy information to and from it with **Web AI Bridge**.
-- **Can I pick up where I left off with another AI?** Yes. Ask a connected AI to save a handoff. Ask the next AI to resume it in the same project. A handoff is temporary.
+- **Can I pick up where I left off with another AI?** Yes. Ask a connected AI to save a handoff. Ask the next AI to resume it in the same project. A handoff is temporary. Cobalt also notes where each AI stopped on its own, but a handoff you asked for always comes first.
 - **Can I review suggestions before they are saved?** Yes. In **Proposals**, you approve what gets saved.
 - **Can I recover a pending proposal after a month?** Pending proposals expire after 30 days.
 - **Can I chat with my notes without sending them over the internet?** Yes. Set up Ollama on your device.

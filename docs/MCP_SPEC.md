@@ -91,6 +91,8 @@ Since v1.40.0:
   memory was saved from; `file_changed` is also `true`), `missing` (gone in this checkout) or
   `unchecked` (folder, too large or unreadable). Omitted when the file matches. Computed per
   result, so two results from one file can differ (an older note vs a fresher chunk).
+  Since v1.47.0 each memory is compared with the file as it was when that memory was written
+  (`Memory.source_hash`), not with the document's latest hash.
 - Caller checkout: the explicit absolute `project` path, else the first MCP root that is not too
   broad, else the bridge working directory. When it is a linked git worktree, files saved under
   the main checkout are compared with the worktree's copy (bytes on disk, so uncommitted edits
@@ -238,7 +240,7 @@ Summaries over 250 tokens are trimmed on a token boundary. TTL `McpSettings.hand
   "additionalProperties": false
 }
 ```
-Returns the newest non-expired, non-consumed handoff and marks it consumed by the caller.
+Returns the newest non-expired, non-consumed handoff and marks it consumed by the caller. A handoff written on the user's request always wins over the automatic `[auto] … stopped here` notes Cobalt keeps when an AI's turn ends (v1.47.0); each AI keeps at most one unconsumed automatic note per project.
 Output: `ResumeHandoffOutput`. Telemetry `operation = 'handoff'`.
 
 ### 2.7 `list_project_rules`

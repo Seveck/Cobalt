@@ -12,8 +12,8 @@
  *  - i64/u64 counters are JS numbers (safe below 2^53).
  */
 
-export const CONTRACT_VERSION = "1.46.0";
-export const SCHEMA_VERSION = 10;
+export const CONTRACT_VERSION = "1.47.0";
+export const SCHEMA_VERSION = 11;
 
 export type Uuid = string;
 export type IsoDateTime = string;
@@ -202,6 +202,8 @@ export interface Memory {
   branch_id: Uuid;
   project_id: Uuid | null;
   source_doc_id: Uuid | null;
+  /** SHA-256 of the linked file when this memory was written (v1.47.0). */
+  source_hash?: string | null;
   /** Empty string when `is_encrypted`. */
   content: string;
   content_hash: string;
@@ -301,6 +303,8 @@ export interface Handoff {
   created_at: IsoDateTime;
   expires_at: IsoDateTime;
   consumed_by: string | null;
+  /** Written by Cobalt when an AI's turn ended, not on the user's request (v1.47.0). */
+  is_auto?: boolean;
 }
 
 export interface Snapshot {

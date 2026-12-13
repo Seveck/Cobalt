@@ -497,6 +497,22 @@ async fn mcp_replay_baseline() {
         "stale_file_flagged",
         hit(&res, &file_backed).is_some_and(|h| h["file_changed"] == true),
     );
+    // v1.47.0: a memory saved after the change describes the new version, so only the old one
+    // is flagged (it used to inherit the document's older hash).
+    let fresh = save(
+        &mut Client::open(r.home.path()).await,
+        &project,
+        "server.toml now listens on port 9090 with eight workers.",
+        "code",
+        json!({ "original_file_path": r.file("server.toml").to_string_lossy() }),
+    )
+    .await;
+    let res = ask("server.toml port workers", None).await;
+    report.case(
+        "memory_checked_against_its_own_file_version",
+        hit(&res, &fresh).is_some_and(|h| h["file_changed"] != true && h["source_state"].is_null())
+            && hit(&res, &file_backed).is_some_and(|h| h["file_changed"] == true),
+    );
 
     // Budget: a broad query with the smallest allowed budget.
     let res = ask("decision", Some(200)).await;

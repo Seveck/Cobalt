@@ -1,4 +1,6 @@
-# Cobalt — Frozen Contracts (v1.46.0)
+# Cobalt — Frozen Contracts (v1.47.0)
+
+> v1.47.0 (per-memory file check, handoff priority): `Memory.source_hash` records the SHA-256 of the linked file as it was when that memory was written (`save_memory` with `original_file_path`; `update_memory` carries it), and searches compare the file on disk with each memory's own hash (older memories fall back to the document's hash). A memory saved after the file changed is therefore current, while older memories of the same file are flagged. `NewHandoff`/`Handoff.is_auto` marks the handoffs Cobalt writes when an AI's turn ends: an unconsumed manual handoff always wins over automatic ones in `resume_handoff` and the session-start hook, and a new automatic handoff replaces the same AI's previous unconsumed automatic one in that project. Schema v11 adds `memories.source_hash TEXT NULL` and `handoffs.is_auto INTEGER NOT NULL DEFAULT 0` (backfilled for `[auto] …` summaries).
 
 > v1.46.0 (assistant disclosure): `AssistantMessage.sent_board_items: u32` counts the agent claims and shared-board entries sent to the provider in that answer (the largest single `agent_coordination` read; the same items read twice count once), so the footer shows them next to `sent_memory_ids`. SQLite schema v10 adds `assistant_messages.sent_board_items INTEGER NOT NULL DEFAULT 0` (older messages read 0). The assistant calls claims «reservas» and the board «tablón» in Spanish, as Cobalt's screens do.
 

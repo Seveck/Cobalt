@@ -553,6 +553,7 @@ mod tests {
             branch_id: MAIN_BRANCH_ID,
             project_id: None,
             source_doc_id: None,
+            source_hash: None,
             content: String::new(),
             content_hash: "abc".into(),
             source_type: SourceType::Note,

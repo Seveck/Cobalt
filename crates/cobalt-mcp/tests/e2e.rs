@@ -1145,6 +1145,7 @@ async fn context_cost_counts_the_actual_mcp_and_hook_payloads_without_consuming_
             last_error: Some("Missing fixture".into()),
             open_files: vec!["examples/日本語.md".into()],
             ttl_hours: None,
+            is_auto: false,
         })
         .await
         .unwrap();

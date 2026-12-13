@@ -7,9 +7,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use cobalt_core::config::McpSettings;
-use cobalt_core::enums::{
-    FileAvailability, MemoryChangeKind, MemoryStatus, SourceType, TelemetryOperation,
-};
+use cobalt_core::enums::{MemoryChangeKind, MemoryStatus, SourceType, TelemetryOperation};
 use cobalt_core::error::{CobaltError, Result};
 use cobalt_core::firewall::FirewallVerdict;
 use cobalt_core::ids::Id;
@@ -542,7 +540,7 @@ impl Daemon {
                     match docs.get_mut(&doc_id).and_then(Option::as_mut) {
                         Some(file) => {
                             let state = if authored || file.in_worktree {
-                                file.state_for(self, &m).await
+                                file.state_for(&m).await
                             } else {
                                 None
                             };
@@ -590,7 +588,7 @@ impl Daemon {
         path: &str,
         resolved: &Resolved,
         source_type: Option<SourceType>,
-    ) -> Result<Id> {
+    ) -> Result<(Id, Option<String>)> {
         let p = Path::new(path);
         if !p.is_absolute() {
             return Err(CobaltError::InvalidInput(
@@ -606,9 +604,6 @@ impl Daemon {
                 )));
             }
         }
-        if let Some(doc) = self.store().find_source_document_by_path(path).await? {
-            return Ok(doc.id);
-        }
         let (hash, total_tokens) = match tokio::fs::metadata(p).await {
             Ok(meta) if meta.is_file() && meta.len() <= MAX_LINKED_FILE_BYTES => {
                 let bytes = tokio::fs::read(p).await?;
@@ -620,6 +615,12 @@ impl Daemon {
             }
             _ => (None, 0),
         };
+        // An existing document keeps its own hash (the folder watcher owns it); the memory
+        // records the version it describes instead (v1.47.0), so a memory saved after the file
+        // changed is not reported against an older version.
+        if let Some(doc) = self.store().find_source_document_by_path(path).await? {
+            return Ok((doc.id, hash));
+        }
         let doc = self
             .store()
             .upsert_source_document(NewSourceDocument {
@@ -627,12 +628,12 @@ impl Daemon {
                 file_path: path.to_owned(),
                 is_dir: p.is_dir(),
                 source_type: source_type.or_else(|| Some(SourceType::from_path(p))),
-                file_hash: hash,
+                file_hash: hash.clone(),
                 total_tokens,
                 is_watched: false,
             })
             .await?;
-        Ok(doc.id)
+        Ok((doc.id, hash))
     }
 
     // -------------------------------------------------------------------- tools
@@ -1641,12 +1642,14 @@ impl Daemon {
                     .to_owned(),
             );
         }
-        let source_doc_id = match args.original_file_path.as_deref() {
-            Some(path) => Some(
-                self.link_source_document(path, &resolved, args.source_type)
-                    .await?,
-            ),
-            None => None,
+        let (source_doc_id, source_hash) = match args.original_file_path.as_deref() {
+            Some(path) => {
+                let (id, hash) = self
+                    .link_source_document(path, &resolved, args.source_type)
+                    .await?;
+                (Some(id), hash)
+            }
+            None => (None, None),
         };
         let outcome = {
             let _slot = self.write_slot().await;
@@ -1667,6 +1670,11 @@ impl Daemon {
                 })
                 .await?
         };
+        if source_hash.is_some() && outcome.memory.source_doc_id == source_doc_id {
+            self.store()
+                .set_memory_source_hash(outcome.memory.id, source_hash)
+                .await?;
+        }
         let m = &outcome.memory;
         let item = ReturnedItem {
             memory_id: m.id,
@@ -1819,6 +1827,7 @@ impl Daemon {
                     last_error,
                     open_files,
                     ttl_hours: Some(self.config.get().mcp.handoff_ttl_hours),
+                    is_auto: false,
                 })
                 .await?
         };
@@ -2155,84 +2164,79 @@ struct LinkedFile {
     /// Path shown to the AI: the caller's worktree copy, or the saved path.
     path: String,
     in_worktree: bool,
-    file: Option<FileCheck>,
+    disk: Option<OnDisk>,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum FileCheck {
-    Same,
-    Differs,
+/// What is on disk at a linked path, read once per search (v1.47.0): each memory is then
+/// compared with the hash of the file as it was when that memory was written.
+#[derive(Clone, PartialEq, Eq)]
+enum OnDisk {
+    /// A linked folder that still exists (folders have no hash).
+    Folder,
+    /// The file's SHA-256.
+    Hash(String),
+    /// Gone from disk.
     Gone,
+    /// Present but not comparable (too large, unreadable, not the expected kind).
     Unknown,
 }
 
 impl LinkedFile {
-    async fn state_for(&mut self, daemon: &Daemon, m: &Memory) -> Option<SourceState> {
-        let file = match self.file {
-            Some(file) => file,
+    async fn state_for(&mut self, m: &Memory) -> Option<SourceState> {
+        let disk = match &self.disk {
+            Some(disk) => disk.clone(),
             None => {
-                let file = self.compare(daemon).await;
-                self.file = Some(file);
-                file
+                let disk = self.read_disk().await;
+                self.disk = Some(disk.clone());
+                disk
             }
         };
-        match file {
-            FileCheck::Differs => Some(SourceState::Modified),
-            FileCheck::Gone => Some(SourceState::Missing),
-            FileCheck::Unknown => Some(SourceState::Unchecked),
-            // The watcher refreshes the document when its file changes, so a document updated
-            // after this (authored) memory means the memory may be outdated.
-            FileCheck::Same
-                if m.source_client.as_deref() != Some("cobalt-ingest")
+        // The memory's own version of the file (v1.47.0); older memories fall back to the
+        // document's hash.
+        let own = m.source_hash.as_ref();
+        let expected = own.or(self.doc.file_hash.as_ref());
+        match (disk, expected) {
+            (OnDisk::Gone, _) => Some(SourceState::Missing),
+            (OnDisk::Folder, _) => None,
+            (OnDisk::Unknown, _) | (OnDisk::Hash(_), None) => Some(SourceState::Unchecked),
+            (OnDisk::Hash(hash), Some(expected)) if hash != *expected => {
+                Some(SourceState::Modified)
+            }
+            // Same bytes. Without its own hash, a document refreshed after this (authored)
+            // memory still means the memory may be outdated.
+            (OnDisk::Hash(_), Some(_))
+                if own.is_none()
+                    && m.source_client.as_deref() != Some("cobalt-ingest")
                     && self.doc.updated_at > m.updated_at =>
             {
                 Some(SourceState::Modified)
             }
-            FileCheck::Same => None,
+            (OnDisk::Hash(_), Some(_)) => None,
         }
     }
 
-    async fn compare(&self, daemon: &Daemon) -> FileCheck {
-        if self.doc.is_dir {
-            // A folder has no hash: only report it when it is gone (v1.44.0).
-            return match tokio::fs::metadata(&self.path).await {
-                Ok(meta) if meta.is_dir() => FileCheck::Same,
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => FileCheck::Gone,
-                _ => FileCheck::Unknown,
-            };
-        }
-        if self.doc.file_hash.is_none() {
-            // Saved without a hash (over 8 MiB): it cannot be compared, in any checkout.
-            return match tokio::fs::metadata(&self.path).await {
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => FileCheck::Gone,
-                _ => FileCheck::Unknown,
-            };
-        }
-        if !self.in_worktree {
-            return match daemon.store().verify_source_document(self.doc.id).await {
-                Ok(FileAvailability::Available) => FileCheck::Same,
-                Ok(FileAvailability::Modified) => FileCheck::Differs,
-                Ok(FileAvailability::SnippetOnly | FileAvailability::Missing) => FileCheck::Gone,
-                Err(_) => FileCheck::Unknown,
-            };
-        }
-        let Some(expected) = self.doc.file_hash.clone() else {
-            return FileCheck::Unknown;
-        };
+    async fn read_disk(&self) -> OnDisk {
         let path = PathBuf::from(&self.path);
-        let hashed = tokio::task::spawn_blocking(move || -> std::io::Result<Option<String>> {
+        let is_dir = self.doc.is_dir;
+        let read = tokio::task::spawn_blocking(move || -> std::io::Result<OnDisk> {
             let meta = std::fs::metadata(&path)?;
-            if !meta.is_file() || meta.len() > MAX_LINKED_FILE_BYTES {
-                return Ok(None);
-            }
-            Ok(Some(hex::encode(Sha256::digest(std::fs::read(&path)?))))
+            Ok(if is_dir {
+                if meta.is_dir() {
+                    OnDisk::Folder
+                } else {
+                    OnDisk::Unknown
+                }
+            } else if !meta.is_file() || meta.len() > MAX_LINKED_FILE_BYTES {
+                OnDisk::Unknown
+            } else {
+                OnDisk::Hash(hex::encode(Sha256::digest(std::fs::read(&path)?)))
+            })
         })
         .await;
-        match hashed {
-            Ok(Ok(Some(hash))) if hash == expected => FileCheck::Same,
-            Ok(Ok(Some(_))) => FileCheck::Differs,
-            Ok(Err(e)) if e.kind() == std::io::ErrorKind::NotFound => FileCheck::Gone,
-            _ => FileCheck::Unknown,
+        match read {
+            Ok(Ok(disk)) => disk,
+            Ok(Err(e)) if e.kind() == std::io::ErrorKind::NotFound => OnDisk::Gone,
+            _ => OnDisk::Unknown,
         }
     }
 }
@@ -2254,7 +2258,7 @@ impl Daemon {
             ),
             in_worktree: mapped.is_some(),
             doc,
-            file: None,
+            disk: None,
         }))
     }
 }
