@@ -266,10 +266,20 @@ export const AssistantMessageBubble = memo(function AssistantMessageBubble({
     );
   }
 
+  const sentBoardItems = message.sent_board_items > 0 ? message.sent_board_items : 0;
   const sentLabel =
-    uniqueSentIds.length === 0
-      ? t("assistant.citations.sentToProviderZero")
-      : t("assistant.citations.sentToProvider", { count: uniqueSentIds.length });
+    sentBoardItems > 0
+      ? t("assistant.citations.sentToProviderWithBoard", {
+          memories: t("assistant.citations.sentMemoriesCount", {
+            count: uniqueSentIds.length,
+          }),
+          board: t("assistant.citations.sentBoardNotes", {
+            count: sentBoardItems,
+          }),
+        })
+      : uniqueSentIds.length === 0
+        ? t("assistant.citations.sentToProviderZero")
+        : t("assistant.citations.sentToProvider", { count: uniqueSentIds.length });
 
   return (
     <div className="space-y-2">

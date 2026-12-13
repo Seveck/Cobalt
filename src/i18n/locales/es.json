@@ -2115,6 +2115,11 @@
       "sentToProvider_one": "Enviado al proveedor: 1 memoria",
       "sentToProvider_other": "Enviado al proveedor: {{count}} memorias",
       "sentToProviderZero": "Enviado al proveedor: 0 memorias",
+      "sentToProviderWithBoard": "Enviado al proveedor: {{memories}} y {{board}}",
+      "sentMemoriesCount_one": "1 memoria",
+      "sentMemoriesCount_other": "{{count}} memorias",
+      "sentBoardNotes_one": "1 nota del tablón",
+      "sentBoardNotes_other": "{{count}} notas del tablón",
       "sentDetailLocal": "Procesado de forma local en tu equipo.",
       "sentDetailRemote": "Solo se enviaron estos fragmentos (con datos sensibles filtrados antes de salir)."
     },

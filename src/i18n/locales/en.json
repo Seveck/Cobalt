@@ -2115,6 +2115,11 @@
       "sentToProvider_one": "Sent to provider: 1 memory",
       "sentToProvider_other": "Sent to provider: {{count}} memories",
       "sentToProviderZero": "Sent to provider: 0 memories",
+      "sentToProviderWithBoard": "Sent to provider: {{memories}} and {{board}}",
+      "sentMemoriesCount_one": "1 memory",
+      "sentMemoriesCount_other": "{{count}} memories",
+      "sentBoardNotes_one": "1 board note",
+      "sentBoardNotes_other": "{{count}} board notes",
       "sentDetailLocal": "Processed locally on your computer.",
       "sentDetailRemote": "Only these snippets were sent (with secrets automatically scrubbed beforehand)."
     },
