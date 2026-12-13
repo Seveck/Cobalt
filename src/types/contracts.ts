@@ -12,7 +12,7 @@
  *  - i64/u64 counters are JS numbers (safe below 2^53).
  */
 
-export const CONTRACT_VERSION = "1.44.0";
+export const CONTRACT_VERSION = "1.45.0";
 export const SCHEMA_VERSION = 9;
 
 export type Uuid = string;
@@ -769,6 +769,8 @@ export interface UpdateProgress {
 export interface UpdateSettings {
   check_on_start: boolean;
   dismissed_version: string | null;
+  /** Version already announced with a system notification (once per version) (v1.45.0). */
+  notified_version: string | null;
 }
 
 /** Uninstall (v1.29.0): one thing Cobalt installed on this computer. */
@@ -2077,6 +2079,8 @@ export interface IpcCommandMap {
   export_saved_graph: { args: ExportGraphArgs; result: null };
   import_saved_graph: { args: PathArgs; result: SavedGraph };
   check_for_update: { args: Record<string, never>; result: UpdateInfo };
+  /** Newer version found by this run's automatic check and not skipped, or null (v1.45.0). */
+  pending_update: { args: Record<string, never>; result: UpdateInfo | null };
   plan_uninstall: { args: Record<string, never>; result: UninstallPlan };
   run_uninstall: { args: { keep_data: boolean }; result: UninstallReport };
   quit_app: { args: Record<string, never>; result: null };

@@ -422,8 +422,10 @@ pub struct AppSettings {
 #[serde(default)]
 pub struct UpdateSettings {
     pub check_on_start: bool,
-    /// Version the user answered "Más tarde" to: not announced again.
+    /// Version the user chose to skip: not announced again.
     pub dismissed_version: Option<String>,
+    /// Version already announced with a system notification (once per version, v1.45.0).
+    pub notified_version: Option<String>,
 }
 
 impl Default for UpdateSettings {
@@ -431,6 +433,7 @@ impl Default for UpdateSettings {
         Self {
             check_on_start: true,
             dismissed_version: None,
+            notified_version: None,
         }
     }
 }

@@ -255,8 +255,14 @@ Output: `ResumeHandoffOutput`. Telemetry `operation = 'handoff'`.
   "additionalProperties": false
 }
 ```
-Output: `ListProjectRulesOutput { project, core_laws[], preferences[] }` (compact). Telemetry
-`operation = 'read'`.
+Output: `ListProjectRulesOutput { project, core_laws[], preferences[], cobalt_update? }` (compact).
+Telemetry `operation = 'read'`.
+
+Since v1.45.0, when the desktop app's update check found a newer Cobalt the user has not skipped,
+`cobalt_update { current, latest }` is present and the text adds one line: `UPDATE Cobalt <latest>
+is available (installed: <current>). Tell the user once in this session: open Cobalt and click
+"Update now".` The session-start context includes the rules block whenever this line is present,
+even without laws or preferences. Skipping the version ("Skip this version") removes it.
 
 ### 2.8 `archive_memory` (Phase 3, contract v1.3.0)
 

@@ -5,7 +5,13 @@
 //! One-click update (v1.31.0): `install_update` uses the Tauri updater, which reads `latest.json`
 //! from the latest release, verifies the package's minisign signature against the public key in
 //! `tauri.conf.json` and installs it. `.deb`/`.rpm` installs and dev builds only open the page.
+//!
+//! Background runs (v1.45.0): the check also runs when an AI started Cobalt in the background.
+//! A newer, not skipped version is kept for this run (`pending_update`, shown when the window
+//! mounts), told to AIs through `list_project_rules`, and announced once per version with a
+//! system notification when the window is not on screen.
 
+use std::sync::Mutex;
 use std::time::Duration;
 
 use cobalt_core::CobaltError;
@@ -22,7 +28,18 @@ type CmdResult<T> = Result<T, CobaltError>;
 
 const LATEST_RELEASE_API: &str = "https://api.github.com/repos/Seveck/Cobalt/releases/latest";
 const RELEASES_PAGE: &str = "https://github.com/Seveck/Cobalt/releases";
-const STARTUP_DELAY: Duration = Duration::from_secs(12);
+/// Short pause so the check never competes with the first paint; the request itself runs in the
+/// background and does not slow startup.
+const STARTUP_DELAY: Duration = Duration::from_secs(2);
+
+/// Newer, not skipped version found by this run's automatic check.
+static PENDING: Mutex<Option<UpdateInfo>> = Mutex::new(None);
+
+fn set_pending(info: Option<UpdateInfo>) {
+    *PENDING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = info;
+}
 const NOTES_MAX_CHARS: usize = 1_200;
 
 #[derive(Deserialize)]
@@ -256,7 +273,19 @@ pub async fn dismiss_update(state: State<'_, AppState>, args: DismissUpdateArgs)
         .config
         .modify(|s| s.updates.dismissed_version = Some(args.version))
         .await?;
+    set_pending(None);
+    state.daemon.set_update_notice(None);
     Ok(())
+}
+
+/// The window asks on mount for an update this run already found (v1.45.0), so it never misses
+/// the `cobalt://update-available` event sent before it was listening.
+#[tauri::command]
+pub fn pending_update() -> Option<UpdateInfo> {
+    PENDING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone()
 }
 
 /// Opens a page of Cobalt's GitHub repository in the system browser: a release page
@@ -296,7 +325,9 @@ fn open_in_browser(url: &str) -> std::io::Result<()> {
     Ok(())
 }
 
-/// On startup: check once (if enabled) and announce a newer, not-dismissed version.
+/// On startup, with or without a window: check once (if enabled) and announce a newer, not
+/// skipped version to the window, to AIs and, when no window is on screen, with one system
+/// notification per version.
 pub fn spawn_startup_check(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(STARTUP_DELAY).await;
@@ -307,14 +338,58 @@ pub fn spawn_startup_check(app: AppHandle) {
         if !settings.updates.check_on_start {
             return;
         }
-        match fetch_update().await {
-            Ok(info) if info.newer && info.latest != settings.updates.dismissed_version => {
-                let _ = app.emit(EVENT_UPDATE_AVAILABLE, info);
+        let info = match fetch_update().await {
+            Ok(info) => info,
+            Err(err) => {
+                tracing::debug!(%err, "update check skipped");
+                return;
             }
-            Ok(_) => {}
-            Err(err) => tracing::debug!(%err, "update check skipped"),
+        };
+        let Some(latest) = info.latest.clone() else {
+            return;
+        };
+        if !info.newer || settings.updates.dismissed_version.as_deref() == Some(latest.as_str()) {
+            return;
         }
+        set_pending(Some(info.clone()));
+        state
+            .daemon
+            .set_update_notice(Some(cobalt_core::mcp::CobaltUpdateNotice {
+                current: info.current.clone(),
+                latest: latest.clone(),
+            }));
+        let _ = app.emit(EVENT_UPDATE_AVAILABLE, info);
+        let on_screen = app
+            .get_webview_window(crate::MAIN_WINDOW)
+            .and_then(|w| w.is_visible().ok())
+            .unwrap_or(false);
+        if on_screen || settings.updates.notified_version.as_deref() == Some(latest.as_str()) {
+            return;
+        }
+        notify_update(&app, &latest, settings.language);
+        let _ = state
+            .config
+            .modify(|s| s.updates.notified_version = Some(latest.clone()))
+            .await;
     });
+}
+
+fn notify_update(app: &AppHandle, latest: &str, language: cobalt_core::enums::Language) {
+    use tauri_plugin_notification::NotificationExt;
+    let body = match language {
+        cobalt_core::enums::Language::Es => {
+            format!("Cobalt {latest} está disponible. Abre Cobalt y pulsa «Actualizar ahora».")
+        }
+        cobalt_core::enums::Language::En => {
+            format!("Cobalt {latest} is available. Open Cobalt and click \"Update now\".")
+        }
+    };
+    let _ = app
+        .notification()
+        .builder()
+        .title("Cobalt")
+        .body(body)
+        .show();
 }
 
 #[cfg(test)]

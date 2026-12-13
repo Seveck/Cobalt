@@ -429,6 +429,18 @@ pub struct ListProjectRulesOutput {
     pub core_laws: Vec<CompactMemory>,
     /// Active `preference` memories of the project + global, highest confidence first.
     pub preferences: Vec<CompactMemory>,
+    /// A newer Cobalt the user has not skipped (v1.45.0): the AI tells the user once per session.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cobalt_update: Option<CobaltUpdateNotice>,
+}
+
+/// Newer Cobalt version found by the desktop app's update check (v1.45.0).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CobaltUpdateNotice {
+    /// Version running now.
+    pub current: String,
+    /// Latest published version.
+    pub latest: String,
 }
 
 /// How one AI client has used a memory (from telemetry `returned_items`).

@@ -298,6 +298,9 @@ pub fn run() {
             }
             if headless {
                 spawn_idle_exit(handle.clone());
+                // An AI started Cobalt: still look for updates, so the AI and a notification
+                // can tell the user (v1.45.0).
+                commands_update::spawn_startup_check(handle.clone());
             }
             if !headless {
                 tracing::info!("startup: showing the window");
@@ -414,6 +417,7 @@ pub fn run() {
             commands_admin::list_memory_sources,
             commands_admin::delete_memory_source,
             commands_update::check_for_update,
+            commands_update::pending_update,
             commands_update::install_update,
             commands_update::restart_app,
             commands_update::dismiss_update,

@@ -139,6 +139,7 @@ struct Replay {
     store: SqliteStore,
     project_dir: tempfile::TempDir,
     tokens: Arc<TiktokenCounter>,
+    daemon: Arc<Daemon>,
     _socket: SocketServer,
 }
 
@@ -168,13 +169,14 @@ impl Replay {
             home.path().to_path_buf(),
             Arc::new(NullSink),
         );
-        let socket = SocketServer::start(daemon).await.unwrap();
+        let socket = SocketServer::start(daemon.clone()).await.unwrap();
         Self {
             home,
             config,
             store: base_for_tests,
             project_dir: tempfile::tempdir().unwrap(),
             tokens,
+            daemon,
             _socket: socket,
         }
     }
@@ -894,6 +896,30 @@ async fn mcp_replay_baseline() {
     report.case(
         "read_only_client_creates_no_project",
         reader_res["structuredContent"].is_object() && !created,
+    );
+
+    // v1.45.0: a newer Cobalt found by the app is told to the AI; skipping it removes the line.
+    r.daemon
+        .set_update_notice(Some(cobalt_core::mcp::CobaltUpdateNotice {
+            current: "0.1.1".into(),
+            latest: "0.1.2".into(),
+        }));
+    let text_of = |v: &Value| v["content"][0]["text"].as_str().unwrap_or("").to_owned();
+    let with_update = session
+        .call("list_project_rules", json!({ "project": r.project() }))
+        .await;
+    r.daemon.set_update_notice(None);
+    let without_update = session
+        .call("list_project_rules", json!({ "project": r.project() }))
+        .await;
+    report.case(
+        "update_notice_reaches_the_ai",
+        with_update["structuredContent"]["cobalt_update"]["latest"] == "0.1.2"
+            && text_of(&with_update).contains("UPDATE Cobalt 0.1.2 is available")
+            && without_update["structuredContent"]
+                .get("cobalt_update")
+                .is_none()
+            && !text_of(&without_update).contains("UPDATE"),
     );
 
     // Measured last: the law below would change every later answer.

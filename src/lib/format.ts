@@ -366,7 +366,7 @@ export function createDefaultSettings(): AppSettings {
       client_prices: {},
       tokens_per_second: 1000,
     },
-    updates: { check_on_start: true, dismissed_version: null },
+    updates: { check_on_start: true, dismissed_version: null, notified_version: null },
   };
 }
 

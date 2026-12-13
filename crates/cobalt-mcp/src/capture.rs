@@ -240,11 +240,11 @@ impl Daemon {
                 &ctx,
             )
             .await
-            && ["core_laws", "preferences"].iter().any(|key| {
+            && (["core_laws", "preferences"].iter().any(|key| {
                 out.structured[*key]
                     .as_array()
                     .is_some_and(|items| !items.is_empty())
-            })
+            }) || !out.structured["cobalt_update"].is_null())
         {
             parts.push(out.text);
         }

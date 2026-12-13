@@ -93,6 +93,8 @@ pub struct Daemon {
     last_change_announced: std::sync::Mutex<Option<std::time::Instant>>,
     /// Last MCP request or hook, so a background daemon can close itself when unused.
     last_activity: std::sync::Mutex<std::time::Instant>,
+    /// Newer Cobalt found by the desktop app's update check, told to AIs (v1.45.0).
+    update_notice: std::sync::Mutex<Option<cobalt_core::mcp::CobaltUpdateNotice>>,
 }
 
 impl Daemon {
@@ -128,6 +130,7 @@ impl Daemon {
             importer: std::sync::OnceLock::new(),
             last_change_announced: std::sync::Mutex::new(None),
             last_activity: std::sync::Mutex::new(std::time::Instant::now()),
+            update_notice: std::sync::Mutex::new(None),
         })
     }
 
@@ -336,6 +339,23 @@ impl Daemon {
     }
 
     /// Records AI activity (an MCP request or a hook).
+    /// Set by the desktop app when it finds a newer, not skipped Cobalt; cleared on skip.
+    /// `list_project_rules` (and so the session-start context) then asks the AI to tell the
+    /// user once (v1.45.0).
+    pub fn set_update_notice(&self, notice: Option<cobalt_core::mcp::CobaltUpdateNotice>) {
+        *self
+            .update_notice
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = notice;
+    }
+
+    pub(crate) fn update_notice(&self) -> Option<cobalt_core::mcp::CobaltUpdateNotice> {
+        self.update_notice
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+
     pub fn touch_activity(&self) {
         *self.last_activity.lock().unwrap_or_else(|p| p.into_inner()) = std::time::Instant::now();
     }

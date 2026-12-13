@@ -355,6 +355,14 @@ pub fn project_rules(o: &ListProjectRulesOutput) -> String {
             p.confidence
         );
     }
+    if let Some(u) = &o.cobalt_update {
+        let _ = writeln!(
+            s,
+            "UPDATE Cobalt {} is available (installed: {}). Tell the user once in this \
+             session: open Cobalt and click \"Update now\".",
+            u.latest, u.current
+        );
+    }
     if o.core_laws.is_empty() && o.preferences.is_empty() {
         s.push_str(
             "No rules yet. With the user's yes, propose preferences with \

@@ -1933,6 +1933,7 @@ impl Daemon {
                     None,
                 )
                 .await?,
+            cobalt_update: self.update_notice(),
         })
     }
 }
