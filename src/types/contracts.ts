@@ -12,8 +12,8 @@
  *  - i64/u64 counters are JS numbers (safe below 2^53).
  */
 
-export const CONTRACT_VERSION = "1.45.0";
-export const SCHEMA_VERSION = 9;
+export const CONTRACT_VERSION = "1.46.0";
+export const SCHEMA_VERSION = 10;
 
 export type Uuid = string;
 export type IsoDateTime = string;
@@ -1836,6 +1836,8 @@ export interface AssistantMessage {
   status: "streaming" | "done" | "error" | "cancelled";
   citations: AssistantCitation[];
   sent_memory_ids: Uuid[];
+  /** Agent claims and shared-board entries sent to the provider in this answer (v1.46.0). */
+  sent_board_items: number;
   error: ErrorPayload | null;
   created_at: IsoDateTime;
 }

@@ -981,7 +981,7 @@ async fn reads_agent_claims_and_board_without_tokens() {
 
     let assistant = Assistant::new(store.clone());
     let (tx, mut events) = mpsc::unbounded_channel();
-    assistant
+    let started = assistant
         .send(
             SendRequest {
                 conversation_id: None,
@@ -994,15 +994,28 @@ async fn reads_agent_claims_and_board_without_tokens() {
         )
         .await
         .unwrap();
-    loop {
+    let done = loop {
         if let Event::Delta(event) = next(&mut events).await {
             match event.event {
-                AssistantDeltaKind::Done { .. } => break,
+                AssistantDeltaKind::Done { message } => break message,
                 AssistantDeltaKind::Error { message } => {
                     panic!("unexpected error {:?}", message.error)
                 }
                 _ => {}
             }
         }
-    }
+    };
+    // v1.46.0: the footer counts what reached the provider. The scoped read (1 claim + 2 entries)
+    // is part of the full read (2 claims + 4 entries), so the answer counts 6, not 9.
+    assert!(done.sent_memory_ids.is_empty());
+    assert_eq!(done.sent_board_items, 6);
+    let saved = store
+        .assistant_get_conversation(started.conversation_id)
+        .await
+        .unwrap()
+        .messages
+        .into_iter()
+        .find(|message| message.id == started.message_id)
+        .expect("saved answer");
+    assert_eq!(saved.sent_board_items, 6);
 }

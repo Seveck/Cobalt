@@ -270,6 +270,7 @@ export function AssistantPanel() {
           status: "done",
           citations: [],
           sent_memory_ids: [],
+          sent_board_items: 0,
           error: null,
           created_at: pendingNewConversation.createdAt,
         },

@@ -1,4 +1,6 @@
-# Cobalt — Frozen Contracts (v1.45.0)
+# Cobalt — Frozen Contracts (v1.46.0)
+
+> v1.46.0 (assistant disclosure): `AssistantMessage.sent_board_items: u32` counts the agent claims and shared-board entries sent to the provider in that answer (the largest single `agent_coordination` read; the same items read twice count once), so the footer shows them next to `sent_memory_ids`. SQLite schema v10 adds `assistant_messages.sent_board_items INTEGER NOT NULL DEFAULT 0` (older messages read 0). The assistant calls claims «reservas» and the board «tablón» in Spanish, as Cobalt's screens do.
 
 > v1.45.0 (update notices in background runs): the startup update check also runs when an AI started Cobalt in the background (`--headless`), 2 s after start (was 12 s). A newer, not skipped version is kept for the run: new IPC `pending_update {} -> UpdateInfo | null` (the window asks on mount, so it never misses `cobalt://update-available`), told to AIs through `ListProjectRulesOutput.cobalt_update?: CobaltUpdateNotice { current, latest }` (and so the session-start context), and announced with one system notification per version when no window is on screen (`UpdateSettings.notified_version`). `dismiss_update` ("Skip this version") clears all three.
 

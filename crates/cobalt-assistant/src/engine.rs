@@ -384,6 +384,23 @@ impl Run<'_> {
                             "kind":error.kind(), "message":self.provider.scrub(&error.to_string())
                         }}),
                     };
+                // Claims and board entries are not memories, but their text reaches the provider
+                // too: the disclosure footer counts them (v1.46.0). The same items read twice in
+                // one answer count once.
+                if call.name == "agent_coordination" {
+                    let items = ["claims", "board_newest_first"]
+                        .iter()
+                        .filter_map(|key| result[*key].as_array())
+                        .map(Vec::len)
+                        .sum::<usize>();
+                    let items = u32::try_from(items).unwrap_or(u32::MAX);
+                    if items > self.message.sent_board_items {
+                        self.message.sent_board_items = items;
+                        self.store
+                            .assistant_update_message(self.message.clone())
+                            .await?;
+                    }
+                }
                 results.push((call.clone(), result));
             }
             let assistant = Turn::Assistant(reply);
