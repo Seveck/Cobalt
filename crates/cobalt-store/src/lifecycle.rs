@@ -16,7 +16,9 @@ use cobalt_core::traits::{
     BranchRepository, GraphRepository, HandoffRepository, ThemeRepository, TokenCounter,
 };
 use cobalt_embeddings::TiktokenCounter;
-use rusqlite::{Connection, OptionalExtension, Row, params, params_from_iter, types::Value};
+use rusqlite::{
+    Connection, OptionalExtension, Row, TransactionBehavior, params, params_from_iter, types::Value,
+};
 use unicode_categories::UnicodeCategories;
 
 use crate::db::sql_error;
@@ -321,6 +323,7 @@ pub(crate) fn handoff(row: &Row<'_>) -> rusqlite::Result<Handoff> {
         created_at: timestamp(row, "created_at")?,
         expires_at: timestamp(row, "expires_at")?,
         consumed_by: row.get("consumed_by")?,
+        is_auto: row.get("is_auto")?,
     })
 }
 
@@ -342,7 +345,7 @@ fn proposal(row: &Row<'_>) -> rusqlite::Result<MemoryProposal> {
 const NEXT_HANDOFF_ID: &str =
     "SELECT id FROM handoffs WHERE (project_id IS NULL OR project_id = ?1)
     AND expires_at > ?2 AND consumed_by IS NULL
-    ORDER BY project_id IS NULL, created_at DESC, id DESC LIMIT 1";
+    ORDER BY project_id IS NULL, is_auto, created_at DESC, id DESC LIMIT 1";
 
 #[async_trait]
 impl HandoffRepository for SqliteStore {
@@ -365,29 +368,46 @@ impl HandoffRepository for SqliteStore {
                         "handoff requires a client and a summary under 250 tokens".into(),
                     ));
                 }
+                let tx = conn
+                    .transaction_with_behavior(TransactionBehavior::Immediate)
+                    .map_err(sql_error)?;
                 let created = now();
                 let expires = created
                     .checked_add_signed(TimeDelta::hours(i64::from(new.ttl_hours.unwrap_or(48))))
                     .ok_or_else(|| {
                         CobaltError::InvalidInput("handoff expiry exceeds timestamp range".into())
                     })?;
-                conn.query_row(
-                    "INSERT INTO handoffs (id, project_id, source_client, summary, last_error,
-                    open_files_json, created_at, expires_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) RETURNING *",
-                    params![
-                        new_id().to_string(),
-                        new.project_id.map(|id| id.to_string()),
-                        new.source_client,
-                        new.summary,
-                        new.last_error,
-                        serde_json::to_string(&new.open_files)?,
-                        timestamp_to_sql(&created),
-                        timestamp_to_sql(&expires)
-                    ],
-                    handoff,
-                )
-                .map_err(sql_error)
+                let project_id = new.project_id.map(|id| id.to_string());
+                let created_at = timestamp_to_sql(&created);
+                if new.is_auto {
+                    tx.execute(
+                        "DELETE FROM handoffs WHERE project_id IS ?1 AND source_client = ?2
+                         AND is_auto = 1 AND consumed_by IS NULL AND created_at <= ?3",
+                        params![project_id, new.source_client, created_at],
+                    )
+                    .map_err(sql_error)?;
+                }
+                let created = tx
+                    .query_row(
+                        "INSERT INTO handoffs (id, project_id, source_client, summary, last_error,
+                        open_files_json, created_at, expires_at, is_auto)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) RETURNING *",
+                        params![
+                            new_id().to_string(),
+                            project_id,
+                            new.source_client,
+                            new.summary,
+                            new.last_error,
+                            serde_json::to_string(&new.open_files)?,
+                            created_at,
+                            timestamp_to_sql(&expires),
+                            new.is_auto,
+                        ],
+                        handoff,
+                    )
+                    .map_err(sql_error)?;
+                tx.commit().map_err(sql_error)?;
+                Ok(created)
             })
             .await
     }

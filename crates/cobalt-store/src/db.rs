@@ -340,6 +340,27 @@ pub(crate) fn migrate(conn: &mut Connection) -> Result<()> {
             .map_err(sql_error)?;
         }
     }
+    if version < 11 {
+        let has_column = |table: &str, column: &str| {
+            tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM pragma_table_info(?1) WHERE name = ?2)",
+                params![table, column],
+                |row| row.get::<_, bool>(0),
+            )
+            .map_err(sql_error)
+        };
+        if !has_column("memories", "source_hash")? {
+            tx.execute_batch("ALTER TABLE memories ADD COLUMN source_hash TEXT NULL")
+                .map_err(sql_error)?;
+        }
+        if !has_column("handoffs", "is_auto")? {
+            tx.execute_batch(
+                "ALTER TABLE handoffs ADD COLUMN is_auto INTEGER NOT NULL DEFAULT 0;
+                 UPDATE handoffs SET is_auto = 1 WHERE summary LIKE '[auto] %';",
+            )
+            .map_err(sql_error)?;
+        }
+    }
     if version < SCHEMA_VERSION {
         tx.pragma_update(None, "user_version", SCHEMA_VERSION)
             .map_err(sql_error)?;

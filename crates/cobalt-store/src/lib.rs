@@ -34,7 +34,7 @@ use cobalt_core::traits::{Embedder, TokenCounter};
 use db::Database;
 
 pub use cobalt_core;
-pub const SCHEMA_VERSION: u32 = 10;
+pub use cobalt_core::SCHEMA_VERSION;
 #[cfg(feature = "chroma")]
 pub use external::Chroma;
 #[cfg(any(feature = "qdrant", feature = "chroma", feature = "lancedb"))]

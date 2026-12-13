@@ -631,6 +631,126 @@ async fn snapshots_use_online_backup_and_preserve_safety_catalog_and_search() {
 }
 
 #[tokio::test]
+async fn manual_handoff_wins_over_newer_auto_in_the_same_scope() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = sqlite_store(&dir).await;
+    let manual = store
+        .create_handoff(NewHandoff {
+            project_id: None,
+            source_client: "test".into(),
+            summary: "Manual handoff".into(),
+            last_error: None,
+            open_files: vec![],
+            ttl_hours: None,
+            is_auto: false,
+        })
+        .await
+        .unwrap();
+    store
+        .db
+        .write(move |conn| {
+            conn.execute(
+                "UPDATE handoffs SET created_at = '2020-01-01T00:00:00.000Z' WHERE id = ?1",
+                [manual.id.to_string()],
+            )
+            .map_err(crate::db::sql_error)?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+    let automatic = store
+        .create_handoff(NewHandoff {
+            project_id: None,
+            source_client: "test".into(),
+            summary: "Automatic handoff".into(),
+            last_error: None,
+            open_files: vec![],
+            ttl_hours: None,
+            is_auto: true,
+        })
+        .await
+        .unwrap();
+    let preview = store.peek_handoff(None).await.unwrap().unwrap();
+    assert_eq!(preview.id, manual.id);
+    assert!(preview.created_at < automatic.created_at);
+    assert_eq!(
+        store
+            .resume_handoff(None, "consumer")
+            .await
+            .unwrap()
+            .unwrap()
+            .id,
+        manual.id
+    );
+    assert_eq!(store.peek_handoff(None).await.unwrap().unwrap(), automatic);
+}
+
+#[tokio::test]
+async fn automatic_handoff_replaces_only_unconsumed_autos_for_the_same_client_and_project() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = sqlite_store(&dir).await;
+    let project = store
+        .create_project(NewProject {
+            name: "repo".into(),
+            root_path: None,
+            color_hex: None,
+        })
+        .await
+        .unwrap();
+    let new = NewHandoff {
+        project_id: Some(project.id),
+        source_client: "test".into(),
+        summary: "Automatic handoff".into(),
+        last_error: None,
+        open_files: vec![],
+        ttl_hours: None,
+        is_auto: true,
+    };
+    let consumed_id = store.create_handoff(new.clone()).await.unwrap().id;
+    let consumed = store
+        .resume_handoff(Some(project.id), "consumer")
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(consumed.id, consumed_id);
+    store.create_handoff(new.clone()).await.unwrap();
+    let manual = store
+        .create_handoff(NewHandoff {
+            is_auto: false,
+            ..new.clone()
+        })
+        .await
+        .unwrap();
+    let other_client = store
+        .create_handoff(NewHandoff {
+            source_client: "other".into(),
+            ..new.clone()
+        })
+        .await
+        .unwrap();
+    let global = NewHandoff {
+        project_id: None,
+        ..new.clone()
+    };
+    let original_global = store.create_handoff(global.clone()).await.unwrap();
+    let replacement = store.create_handoff(new).await.unwrap();
+    assert_eq!(
+        store.peek_handoff(None).await.unwrap().unwrap(),
+        original_global
+    );
+    let global_replacement = store.create_handoff(global).await.unwrap();
+    let mut expected = vec![
+        consumed,
+        manual,
+        other_client,
+        replacement,
+        global_replacement,
+    ];
+    expected.sort_unstable_by_key(|row| row.id);
+    assert_eq!(store.portable_handoffs().await.unwrap(), expected);
+}
+
+#[tokio::test]
 async fn handoff_theme_and_telemetry_repositories_persist_real_data() {
     let dir = tempfile::tempdir().unwrap();
     let store = sqlite_store(&dir).await;
@@ -649,6 +769,7 @@ async fn handoff_theme_and_telemetry_repositories_persist_real_data() {
         last_error: Some("previous error".into()),
         open_files: vec!["lib.rs".into()],
         ttl_hours: None,
+        is_auto: false,
     };
     let global = store.create_handoff(new.clone()).await.unwrap();
     assert_eq!(global.expires_at - global.created_at, TimeDelta::hours(48));

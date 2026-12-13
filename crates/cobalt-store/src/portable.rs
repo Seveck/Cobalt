@@ -55,15 +55,16 @@ impl SqliteStore {
                     "INSERT INTO memories (id, branch_id, project_id, source_doc_id, content, content_hash,
                       source_type, category, confidence, status, version_reason, is_core_pin, is_reusable,
                       reusable_snippet, reuse_count, chunk_tokens, hit_count, relevance_score, pos_x, pos_y, pos_z,
-                      created_at, updated_at, last_accessed_at, source_client, superseded_by)
+                      created_at, updated_at, last_accessed_at, source_client, superseded_by, source_hash)
                      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13,
-                             ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26)",
+                             ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27)",
                     params![row.id.to_string(), row.branch_id.to_string(), row.project_id.map(|id| id.to_string()),
                         row.source_doc_id.map(|id| id.to_string()), row.content, row.content_hash, row.source_type.as_str(),
                         row.category.as_str(), row.confidence, row.status.as_str(), row.version_reason, row.is_core_pin,
                         row.is_reusable, row.reusable_snippet, row.reuse_count, count, row.hit_count, row.relevance_score,
                         x, y, z, timestamp_to_sql(&row.created_at), timestamp_to_sql(&row.updated_at),
-                        row.last_accessed_at.as_ref().map(timestamp_to_sql), row.source_client, row.superseded_by.map(|id| id.to_string())],
+                        row.last_accessed_at.as_ref().map(timestamp_to_sql), row.source_client,
+                        row.superseded_by.map(|id| id.to_string()), row.source_hash],
                 ).map_err(sql_error)?;
                 if row.location.is_some() {
                     crate::memory::set_location(tx, row.id, row.location)?;
@@ -138,18 +139,20 @@ impl SqliteStore {
                 "history uses schema {schema_version}"
             )));
         }
-        self.import_history(Some(schema_version < 3), edges, versions, handoffs, logs)
+        self.import_history(Some(schema_version), edges, versions, handoffs, logs)
             .await
     }
 
     async fn import_history(
         &self,
-        legacy_telemetry: Option<bool>,
+        schema_version: Option<u32>,
         edges: Vec<MemoryEdge>,
         versions: Vec<(Id, Id)>,
         handoffs: Vec<Handoff>,
         mut logs: Vec<TelemetryLog>,
     ) -> Result<()> {
+        let legacy_telemetry = schema_version.map(|version| version < 3);
+        let legacy_handoffs = schema_version.is_some_and(|version| version < 11);
         logs.sort_unstable_by_key(|log| (log.timestamp, log.id));
         self.db.write(move |conn| {
             let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate).map_err(sql_error)?;
@@ -166,11 +169,14 @@ impl SqliteStore {
             }
             for entry in handoffs {
                 tx.execute("INSERT INTO handoffs (id, project_id, source_client, summary, last_error, open_files_json,
-                            created_at, expires_at, consumed_by) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+                            created_at, expires_at, consumed_by, is_auto)
+                            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9,
+                                    CASE WHEN ?10 THEN ?4 LIKE '[auto] %' ELSE ?11 END)
                             ON CONFLICT(id) DO NOTHING",
                     params![entry.id.to_string(), entry.project_id.map(|id| id.to_string()), entry.source_client,
                         entry.summary, entry.last_error, serde_json::to_string(&entry.open_files)?,
-                        timestamp_to_sql(&entry.created_at), timestamp_to_sql(&entry.expires_at), entry.consumed_by])
+                        timestamp_to_sql(&entry.created_at), timestamp_to_sql(&entry.expires_at),
+                        entry.consumed_by, legacy_handoffs, entry.is_auto])
                     .map_err(sql_error)?;
             }
             for log in logs {

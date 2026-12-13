@@ -34,6 +34,7 @@ pub(crate) fn memory(row: &Row<'_>) -> rusqlite::Result<Memory> {
         branch_id: id(row, "branch_id")?,
         project_id: optional_id(row, "project_id")?,
         source_doc_id: optional_id(row, "source_doc_id")?,
+        source_hash: row.get("source_hash")?,
         content: row.get("content")?,
         content_hash: row.get("content_hash")?,
         source_type: text(row, "source_type")?,
@@ -425,6 +426,23 @@ impl MemoryRepository for SqliteStore {
                         WriteMode::Normal,
                     )
                 })
+            })
+            .await
+    }
+
+    async fn set_memory_source_hash(&self, id: Id, hash: Option<String>) -> Result<()> {
+        self.db
+            .write(move |conn| {
+                let updated = conn
+                    .execute(
+                        "UPDATE memories SET source_hash = ?2 WHERE id = ?1",
+                        params![id.to_string(), hash],
+                    )
+                    .map_err(sql_error)?;
+                if updated == 0 {
+                    return Err(CobaltError::NotFound(format!("memory {id}")));
+                }
+                Ok(())
             })
             .await
     }
@@ -1131,6 +1149,10 @@ pub(crate) fn write_memory(
             best_match = Some((existing, similarity));
         }
     }
+    let source_hash = match &mode {
+        WriteMode::Version(previous, _) => previous.source_hash.clone(),
+        _ => None,
+    };
     let (previous, reason, similarity, action) = match mode {
         WriteMode::Version(previous, reason) => {
             (Some(*previous), Some(reason), None, WriteAction::Superseded)
@@ -1206,14 +1228,14 @@ pub(crate) fn write_memory(
             "INSERT INTO memories (id, branch_id, project_id, source_doc_id, content, content_hash,
                 source_type, category, confidence, is_core_pin, is_reusable, reusable_snippet,
                 chunk_tokens, pos_x, pos_y, pos_z, created_at, updated_at, source_client,
-                line_start, line_end, page_start, page_end)
+                line_start, line_end, page_start, page_end, source_hash)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?17, ?18,
-                     ?19, ?20, ?21, ?22)",
+                     ?19, ?20, ?21, ?22, ?23)",
             params![id.to_string(), branch_id.to_string(), new.project_id.map(|id| id.to_string()),
                 new.source_doc_id.map(|id| id.to_string()), new.content, hash, source_type.as_str(),
                 new.category.as_str(), confidence, is_core_pin, new.is_reusable,
                 new.reusable_snippet, count, x, y, z, stamp(), new.source_client,
-                location.line_start, location.line_end, location.page_start, location.page_end],
+                location.line_start, location.line_end, location.page_start, location.page_end, source_hash],
         ).map_err(sql_error)?;
         if let (Some(previous), Some(reason)) = (previous_id, reason) {
             mark_superseded(conn, previous, id, &reason, similarity.unwrap_or(1.0))?;

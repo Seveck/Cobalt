@@ -1071,6 +1071,13 @@ impl ImportState<'_> {
                 self.remapped.insert(original, saved.memory.id);
                 return Ok(());
             }
+            if saved.memory.source_doc_id == row.source_doc_id
+                && saved.memory.source_hash != row.source_hash
+            {
+                store
+                    .set_memory_source_hash(saved.memory.id, row.source_hash)
+                    .await?;
+            }
             if row.status == MemoryStatus::Archived && !row.is_core_pin {
                 store
                     .patch_memory(

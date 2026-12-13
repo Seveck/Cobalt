@@ -2087,6 +2087,7 @@ async fn capsule_drops_trusted_metadata_and_handoffs_preserved_by_backup() {
             last_error: None,
             open_files: vec![],
             ttl_hours: None,
+            is_auto: false,
         })
         .await
         .unwrap();
@@ -2193,14 +2194,52 @@ async fn capsule_drops_trusted_metadata_and_handoffs_preserved_by_backup() {
 }
 
 #[tokio::test]
-async fn imports_backups_with_schema_specific_telemetry_accounting() {
+async fn imports_backups_with_schema_specific_metadata_and_telemetry() {
     let source = tempfile::tempdir().unwrap();
     let (origin, exporter, _) = setup(source.path(), "test").await;
+    let doc = origin
+        .upsert_source_document(NewSourceDocument {
+            project_id: None,
+            file_path: path(&source.path().join("source.md")),
+            is_dir: false,
+            source_type: None,
+            file_hash: Some(digest(b"The latest document version.")),
+            total_tokens: 10,
+            is_watched: false,
+        })
+        .await
+        .unwrap();
     let row = origin
-        .save_memory(memory("A note from a portable backup."))
+        .save_memory(NewMemory {
+            source_doc_id: Some(doc.id),
+            ..memory("A note from a portable backup.")
+        })
         .await
         .unwrap()
         .memory;
+    let source_hash = digest(b"The document version linked to this note.");
+    origin
+        .set_memory_source_hash(row.id, Some(source_hash.clone()))
+        .await
+        .unwrap();
+    let legacy = NewHandoff {
+        project_id: None,
+        source_client: "local-client".into(),
+        summary: "[auto] Legacy marker".into(),
+        last_error: None,
+        open_files: vec![],
+        ttl_hours: None,
+        is_auto: false,
+    };
+    let marked = origin.create_handoff(legacy.clone()).await.unwrap();
+    let automatic = origin
+        .create_handoff(NewHandoff {
+            summary: "Automatic handoff without a marker".into(),
+            is_auto: true,
+            ..legacy
+        })
+        .await
+        .unwrap();
     let reuse = origin
         .record_event(NewTelemetryEvent {
             client_name: "local-client".into(),
@@ -2232,9 +2271,22 @@ async fn imports_backups_with_schema_specific_telemetry_accounting() {
     assert_eq!(manifest.schema_version, cobalt_store::SCHEMA_VERSION);
 
     let mut current = zip::ZipArchive::new(std::fs::File::open(current).unwrap()).unwrap();
+    let current_data: serde_json::Value =
+        serde_json::from_reader(current.by_name("data.json").unwrap()).unwrap();
     // The same 10 avoided and 6 saved tokens encode zero extra reuse output in v1/v2.
-    for (version, expected_saved) in [(1, 0), (2, 0), (cobalt_store::SCHEMA_VERSION, 6)] {
+    for (version, expected_saved) in [(1, 0), (2, 0), (10, 6), (11, 6)] {
+        let mut data = current_data.clone();
+        if version < 11 {
+            for memory in data["memories"].as_array_mut().unwrap() {
+                memory.as_object_mut().unwrap().remove("source_hash");
+            }
+            for handoff in data["handoffs"].as_array_mut().unwrap() {
+                handoff.as_object_mut().unwrap().remove("is_auto");
+            }
+        }
+        let data = serde_json::to_vec(&data).unwrap();
         manifest.schema_version = version;
+        manifest.checksums.insert("data.json".into(), digest(&data));
         let backup = source
             .path()
             .join(format!("schema-{version}.cobalt-backup"));
@@ -2243,7 +2295,7 @@ async fn imports_backups_with_schema_specific_telemetry_accounting() {
         archive.start_file("manifest.json", options).unwrap();
         serde_json::to_writer(&mut archive, &manifest).unwrap();
         archive.start_file("data.json", options).unwrap();
-        std::io::copy(&mut current.by_name("data.json").unwrap(), &mut archive).unwrap();
+        std::io::Write::write_all(&mut archive, &data).unwrap();
         archive.finish().unwrap();
 
         let target = tempfile::tempdir().unwrap();
@@ -2256,9 +2308,29 @@ async fn imports_backups_with_schema_specific_telemetry_accounting() {
             .await
             .unwrap();
         assert_eq!(report.inserted, 1);
+        let restored = dest.get_memory(row.id).await.unwrap().unwrap();
+        assert_eq!(restored.content, row.content);
         assert_eq!(
-            dest.get_memory(row.id).await.unwrap().unwrap().content,
-            row.content
+            restored.source_hash,
+            (version == 11).then(|| source_hash.clone())
+        );
+        let handoffs = dest.portable_handoffs().await.unwrap();
+        assert_eq!(handoffs.len(), 2);
+        assert_eq!(
+            handoffs
+                .iter()
+                .find(|entry| entry.id == marked.id)
+                .unwrap()
+                .is_auto,
+            version < 11
+        );
+        assert_eq!(
+            handoffs
+                .iter()
+                .find(|entry| entry.id == automatic.id)
+                .unwrap()
+                .is_auto,
+            version == 11
         );
         let restored = dest.get_telemetry_log(reuse.id).await.unwrap().unwrap();
         assert_eq!(restored.saved_tokens, expected_saved, "schema {version}");
@@ -2375,6 +2447,7 @@ async fn backup_retains_version_links_handoff_and_scrubbed_telemetry_history() {
             last_error: None,
             open_files: vec![".env".into(), "README.md".into()],
             ttl_hours: None,
+            is_auto: false,
         })
         .await
         .unwrap();

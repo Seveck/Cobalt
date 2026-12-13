@@ -8,12 +8,15 @@ use cobalt_core::engine::EmbeddingModelSpec;
 use cobalt_core::enums::{FileAvailability, HardwareTier, MemoryCategory, TokenEncoding};
 use cobalt_core::error::{CobaltError, Result};
 use cobalt_core::ids::{MAIN_BRANCH_ID, new_id};
-use cobalt_core::model::{GraphQuery, NewMemory, NewProject, NewSourceDocument, ProjectPatch};
+use cobalt_core::model::{
+    GraphQuery, NewHandoff, NewMemory, NewProject, NewSourceDocument, ProjectPatch,
+    UpdateMemoryRequest,
+};
 use cobalt_core::paths::COBALT_HOME_ENV;
 use cobalt_core::search::{ProjectScope, SearchFilter, SearchRequest, VectorFilter, VectorRecord};
 use cobalt_core::traits::{
-    ConfigRepository, Embedder, MemoryRepository, ProjectRepository, SearchService,
-    SnapshotRepository, SourceDocumentRepository, VectorStore,
+    ConfigRepository, Embedder, HandoffRepository, MemoryRepository, ProjectRepository,
+    SearchService, SnapshotRepository, SourceDocumentRepository, VectorStore,
 };
 use cobalt_embeddings::{TiktokenCounter, default_model_spec};
 use rusqlite::params;
@@ -185,6 +188,8 @@ async fn v9_database_and_snapshot_migrate_without_losing_assistant_messages() {
     fn downgrade(conn: &rusqlite::Connection) {
         conn.execute_batch(
             "ALTER TABLE assistant_messages DROP COLUMN sent_board_items;
+             ALTER TABLE memories DROP COLUMN source_hash;
+             ALTER TABLE handoffs DROP COLUMN is_auto;
              PRAGMA user_version = 9;",
         )
         .unwrap();
@@ -247,7 +252,7 @@ async fn v9_database_and_snapshot_migrate_without_losing_assistant_messages() {
             })
             .await
             .unwrap();
-        assert_eq!(version, 10);
+        assert_eq!(version, SCHEMA_VERSION);
         let history = store
             .assistant_get_conversation(conversation)
             .await
@@ -257,7 +262,7 @@ async fn v9_database_and_snapshot_migrate_without_losing_assistant_messages() {
 }
 
 #[tokio::test]
-async fn assistant_update_message_round_trips_sent_board_items_through_v10_snapshot() {
+async fn assistant_update_message_round_trips_sent_board_items_through_current_snapshot() {
     let dir = tempfile::tempdir().unwrap();
     let store = SqliteStore::open_at(dir.path().join("cobalt.db"))
         .await
@@ -285,7 +290,7 @@ async fn assistant_update_message_round_trips_sent_board_items_through_v10_snaps
     assert_eq!(answer.sent_board_items, u32::MAX);
     let expected = serde_json::to_value(history.messages).unwrap();
 
-    let snapshot = store.create_snapshot("Schema v10").await.unwrap();
+    let snapshot = store.create_snapshot("Current schema").await.unwrap();
     store
         .assistant_delete_conversation(conversation)
         .await
@@ -296,6 +301,141 @@ async fn assistant_update_message_round_trips_sent_board_items_through_v10_snaps
         .await
         .unwrap();
     assert_eq!(serde_json::to_value(history.messages).unwrap(), expected);
+}
+
+#[tokio::test]
+async fn v10_database_and_snapshot_migrate_handoffs_and_preserve_memories() {
+    fn downgrade(conn: &rusqlite::Connection) {
+        conn.execute_batch(
+            "ALTER TABLE memories DROP COLUMN source_hash;
+             ALTER TABLE handoffs DROP COLUMN is_auto;
+             PRAGMA user_version = 10;",
+        )
+        .unwrap();
+    }
+
+    let dir = tempfile::tempdir().unwrap();
+    let store = sqlite_store(&dir).await;
+    let memory = store
+        .save_memory(new_memory("Local note"))
+        .await
+        .unwrap()
+        .memory;
+    let manual = NewHandoff {
+        project_id: None,
+        source_client: "test".into(),
+        summary: "[auto]ish manual handoff".into(),
+        last_error: None,
+        open_files: vec![],
+        ttl_hours: None,
+        is_auto: false,
+    };
+    let mut automatic = store
+        .create_handoff(NewHandoff {
+            summary: "[auto] Legacy handoff".into(),
+            ..manual.clone()
+        })
+        .await
+        .unwrap();
+    let manual = store.create_handoff(manual).await.unwrap();
+    let snapshot = store.create_snapshot("Schema v10").await.unwrap();
+    crate::snapshots::edit_snapshot_for_tests(&snapshot.file_path, downgrade);
+    store
+        .db
+        .write(|conn| {
+            downgrade(conn);
+            Ok(())
+        })
+        .await
+        .unwrap();
+    drop(store);
+
+    automatic.is_auto = true;
+    let store = sqlite_store(&dir).await;
+    let mut expected = vec![manual, automatic];
+    expected.sort_unstable_by_key(|row| row.id);
+    for restore in [false, true] {
+        if restore {
+            store.delete_memory(memory.id).await.unwrap();
+            store.restore_snapshot(snapshot.id).await.unwrap();
+        }
+        let version: u32 = store
+            .db
+            .read(|conn| {
+                conn.pragma_query_value(None, "user_version", |row| row.get(0))
+                    .map_err(crate::db::sql_error)
+            })
+            .await
+            .unwrap();
+        assert_eq!(version, 11);
+        assert_eq!(store.get_memory(memory.id).await.unwrap().unwrap(), memory);
+        assert_eq!(store.portable_handoffs().await.unwrap(), expected);
+    }
+}
+
+#[tokio::test]
+async fn source_hash_is_set_in_place_and_carried_to_the_next_memory_version() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = sqlite_store(&dir).await;
+    let doc = store
+        .upsert_source_document(NewSourceDocument {
+            project_id: None,
+            file_path: "source.md".into(),
+            is_dir: false,
+            source_type: None,
+            file_hash: Some("newer document hash".into()),
+            total_tokens: 10,
+            is_watched: false,
+        })
+        .await
+        .unwrap();
+    let mut original = store
+        .save_memory(NewMemory {
+            source_doc_id: Some(doc.id),
+            ..new_memory("alpha")
+        })
+        .await
+        .unwrap()
+        .memory;
+    assert_eq!(original.source_hash, None);
+    original.source_hash = Some("original document hash".into());
+    store
+        .set_memory_source_hash(original.id, original.source_hash.clone())
+        .await
+        .unwrap();
+    assert_eq!(
+        store.memory_history(original.id).await.unwrap(),
+        vec![original.clone()]
+    );
+
+    let updated = store
+        .update_memory(UpdateMemoryRequest {
+            memory_id: original.id,
+            new_content: "beta".into(),
+            reason: "Revised the note".into(),
+            source_client: None,
+            confidence: None,
+        })
+        .await
+        .unwrap()
+        .memory;
+    assert_ne!(updated.id, original.id);
+    assert_eq!(updated.source_hash, original.source_hash);
+    assert_eq!(
+        store.get_memory(updated.id).await.unwrap().unwrap(),
+        updated
+    );
+
+    store
+        .set_memory_source_hash(updated.id, None)
+        .await
+        .unwrap();
+    let history = store.memory_history(updated.id).await.unwrap();
+    assert_eq!(history.len(), 2);
+    assert_eq!(history[0].id, original.id);
+    assert_eq!(history[0].source_hash, original.source_hash);
+    assert_eq!(history[1].id, updated.id);
+    assert_eq!(history[1].source_hash, None);
 }
 
 #[tokio::test]
