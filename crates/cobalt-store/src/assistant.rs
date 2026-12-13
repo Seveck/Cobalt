@@ -84,6 +84,7 @@ fn message(row: &Row<'_>) -> rusqlite::Result<AssistantMessage> {
         status: atom(row, "status")?,
         citations: json(row, "citations")?,
         sent_memory_ids: json(row, "sent_memory_ids")?,
+        sent_board_items: row.get("sent_board_items")?,
         error,
         created_at: timestamp(row, "created_at")?,
     })
@@ -439,12 +440,13 @@ impl SqliteStore {
                 tx.execute("UPDATE assistant_conversations SET updated_at = ?2 WHERE id = ?1", params![id.to_string(), time]).map_err(sql_error)?;
             }
             tx.execute(
-                "INSERT INTO assistant_messages(id, conversation_id, role, content, status, created_at) VALUES (?1, ?2, 'user', ?3, 'done', ?4)",
+                "INSERT INTO assistant_messages(id, conversation_id, role, content, status, created_at, sent_board_items)
+                    VALUES (?1, ?2, 'user', ?3, 'done', ?4, 0)",
                 params![new_id().to_string(), id.to_string(), content, time],
             ).map_err(sql_error)?;
             let result = tx.query_row(
-                "INSERT INTO assistant_messages(id, conversation_id, provider_id, role, content, status, created_at)
-                    VALUES (?1, ?2, ?3, 'assistant', '', 'streaming', ?4) RETURNING *",
+                "INSERT INTO assistant_messages(id, conversation_id, provider_id, role, content, status, created_at, sent_board_items)
+                    VALUES (?1, ?2, ?3, 'assistant', '', 'streaming', ?4, 0) RETURNING *",
                 params![new_id().to_string(), id.to_string(), provider_id.to_string(), time], message,
             ).map_err(sql_error)?;
             tx.commit().map_err(sql_error)?;
@@ -500,11 +502,12 @@ impl SqliteStore {
             let tx = conn.transaction().map_err(sql_error)?;
             let id = message.id.to_string();
             changed(tx.execute(
-                "UPDATE assistant_messages SET content = ?2, status = ?3, citations = ?4, sent_memory_ids = ?5, error = ?6
+                "UPDATE assistant_messages SET content = ?2, status = ?3, citations = ?4,
+                     sent_memory_ids = ?5, sent_board_items = ?6, error = ?7
                  WHERE id = ?1 AND status = 'streaming'",
                 params![id, message.content, name(message.status)?,
                     serde_json::to_string(&message.citations)?, serde_json::to_string(&message.sent_memory_ids)?,
-                    message.error.as_ref().map(serde_json::to_string).transpose()?],
+                    message.sent_board_items, message.error.as_ref().map(serde_json::to_string).transpose()?],
             ).map_err(sql_error)?, "streaming assistant message")?;
             if let Some((endpoint, contents)) = history {
                 tx.execute(
