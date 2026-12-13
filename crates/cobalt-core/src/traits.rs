@@ -143,6 +143,9 @@ pub trait MemoryRepository: Send + Sync {
     /// Canonical write path: embedding, Check-Before-Write (`dedup_threshold` within the same
     /// project + branch), 3D coordinates, FTS5 + vector indexing, `supersedes` edges.
     async fn save_memory(&self, new: NewMemory) -> Result<SaveOutcome>;
+    /// Records the hash of the linked file as it was when this memory was written (v1.47.0,
+    /// [`Memory::source_hash`]). In-place: no new version.
+    async fn set_memory_source_hash(&self, id: Id, hash: Option<String>) -> Result<()>;
     /// Creates a new version and marks the old one `superseded` with `version_reason`.
     async fn update_memory(&self, req: UpdateMemoryRequest) -> Result<SaveOutcome>;
     async fn patch_memory(&self, id: Id, patch: MemoryPatch) -> Result<Memory>;

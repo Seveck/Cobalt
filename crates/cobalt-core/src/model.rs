@@ -231,6 +231,11 @@ pub struct Memory {
     /// `None` = global.
     pub project_id: Option<Id>,
     pub source_doc_id: Option<Id>,
+    /// SHA-256 of the linked file when this memory was saved (v1.47.0). Memories of the same
+    /// file saved at different versions are checked against their own version, not the
+    /// document's latest hash. `None` without a linked file or for files too large to hash.
+    #[serde(default)]
+    pub source_hash: Option<String>,
     /// Atomic summary (Context -> Decision -> Reason). Empty string when `is_encrypted`.
     pub content: String,
     /// SHA-256 (lowercase hex) of the plaintext content, used for dedup and backups.
@@ -401,6 +406,9 @@ pub struct Handoff {
     pub created_at: Timestamp,
     pub expires_at: Timestamp,
     pub consumed_by: Option<String>,
+    /// See [`NewHandoff::is_auto`] (v1.47.0).
+    #[serde(default)]
+    pub is_auto: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -412,6 +420,11 @@ pub struct NewHandoff {
     pub open_files: Vec<String>,
     /// Defaults to 48 hours.
     pub ttl_hours: Option<u32>,
+    /// Written by Cobalt when an AI's turn ends (v1.47.0), not by an AI on the user's request.
+    /// A manual handoff wins over automatic ones; a new automatic handoff replaces the same
+    /// AI's previous unconsumed automatic one in the same project.
+    #[serde(default)]
+    pub is_auto: bool,
 }
 
 // ---------------------------------------------------------------------------------------
