@@ -56,7 +56,6 @@ use cobalt_core::paths::HEADLESS_FLAG;
 use cobalt_core::telemetry::McpActivity;
 use cobalt_mcp::EventSink;
 use tauri::{AppHandle, Emitter, Manager, WindowEvent};
-use tauri_plugin_notification::NotificationExt;
 use tracing_subscriber::EnvFilter;
 
 use crate::state::AppState;
@@ -142,13 +141,7 @@ impl EventSink for TauriSink {
         } else {
             format!("{client_name} archivó una memoria. Puedes restaurarla en Cobalt.\n«{preview}»")
         };
-        let _ = self
-            .app
-            .notification()
-            .builder()
-            .title("Cobalt")
-            .body(body)
-            .show();
+        desktop::notify(&self.app, "Cobalt", &body);
     }
 
     fn cli_activity(&self, activity: &cobalt_core::events::CliActivity) {
@@ -194,13 +187,11 @@ impl EventSink for TauriSink {
     }
 
     fn firewall_blocked(&self, client_name: &str, detail: &str) {
-        let _ = self
-            .app
-            .notification()
-            .builder()
-            .title("Cobalt · Token Firewall")
-            .body(format!("{client_name}: {detail}"))
-            .show();
+        desktop::notify(
+            &self.app,
+            "Cobalt · Token Firewall",
+            &format!("{client_name}: {detail}"),
+        );
     }
 }
 

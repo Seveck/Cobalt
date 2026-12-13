@@ -387,7 +387,6 @@ pub fn spawn_startup_check(app: AppHandle) {
 }
 
 fn notify_update(app: &AppHandle, latest: &str, language: cobalt_core::enums::Language) {
-    use tauri_plugin_notification::NotificationExt;
     let body = match language {
         cobalt_core::enums::Language::Es => {
             format!("Cobalt {latest} está disponible. Abre Cobalt y pulsa «Actualizar ahora».")
@@ -396,12 +395,7 @@ fn notify_update(app: &AppHandle, latest: &str, language: cobalt_core::enums::La
             format!("Cobalt {latest} is available. Open Cobalt and click \"Update now\".")
         }
     };
-    let _ = app
-        .notification()
-        .builder()
-        .title("Cobalt")
-        .body(body)
-        .show();
+    crate::desktop::notify(app, "Cobalt", &body);
 }
 
 #[cfg(test)]

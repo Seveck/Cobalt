@@ -137,6 +137,35 @@ pub fn set_tray_read_only(app: &AppHandle, read_only: bool, lang: Language) {
     }
 }
 
+/// Cobalt's logo for system notifications.
+const NOTIFICATION_ICON: &[u8] = include_bytes!("../icons/128x128.png");
+
+/// Shows a system notification with Cobalt's logo. On Linux a notification without an icon falls
+/// back to the desktop's generic "document" picture whenever no theme icon is installed under
+/// the app's name (development and AppImage runs), so the logo is written next to Cobalt's data
+/// once and passed by path.
+pub fn notify(app: &AppHandle, title: &str, body: &str) {
+    use tauri_plugin_notification::NotificationExt;
+    let mut builder = app.notification().builder().title(title).body(body);
+    if cfg!(target_os = "linux")
+        && let Some(icon) = notification_icon_path(app)
+    {
+        builder = builder.icon(icon);
+    }
+    let _ = builder.show();
+}
+
+fn notification_icon_path(app: &AppHandle) -> Option<String> {
+    let home = &app.try_state::<crate::state::AppState>()?.home;
+    let path = home.join("assets").join("notification-icon.png");
+    let current = std::fs::read(&path).is_ok_and(|bytes| bytes == NOTIFICATION_ICON);
+    if !current {
+        std::fs::create_dir_all(path.parent()?).ok()?;
+        std::fs::write(&path, NOTIFICATION_ICON).ok()?;
+    }
+    Some(path.to_string_lossy().into_owned())
+}
+
 pub fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window(MAIN_WINDOW) {
         let _ = w.unminimize();
