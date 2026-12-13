@@ -90,6 +90,10 @@ pub struct AssistantMessage {
     pub status: AssistantMessageStatus,
     pub citations: Vec<AssistantCitation>,
     pub sent_memory_ids: Vec<Id>,
+    /// Agent claims and shared-board entries sent to the provider in this answer, so the
+    /// disclosure footer counts them next to the memories (v1.46.0).
+    #[serde(default)]
+    pub sent_board_items: u32,
     pub error: Option<ErrorPayload>,
     pub created_at: Timestamp,
 }
