@@ -1259,7 +1259,7 @@ El chat muestra las memorias incluidas en la información que recibe el modelo.
 Dónde: Asistente → Chat → Enviado al proveedor y Ajustes → Asistente.
 
 1. Comprueba si tu proveedor figura como Local o Remoto.
-2. En el chat, abre Enviado al proveedor para revisar las memorias incluidas.
+2. En el chat, abre Enviado al proveedor para revisar las memorias incluidas. Si el Asistente leyó lo que hacen tus IAs, el pie también cuenta las notas del tablón y reservas enviadas (por ejemplo, «0 memorias y 6 notas del tablón»).
 3. Usa Ollama en tu equipo para mantener allí el procesamiento.
 
 Límites: Un proveedor remoto puede recibir mensajes, historial, reglas, preferencias y fragmentos filtrados. Excluye el contenido de la bóveda.

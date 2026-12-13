@@ -1259,7 +1259,7 @@ Chat shows which memories were included in the information sent to the model.
 Where: Assistant → Chat → Sent to provider and Settings → Assistant.
 
 1. Check whether your provider is marked Local or Remote.
-2. In chat, open Sent to provider to see which memories were included.
+2. In chat, open Sent to provider to see which memories were included. If the Assistant read what your AIs are doing, the footer also counts the board notes and claims sent (for example, "0 memories and 6 board notes").
 3. Use Ollama on your device to keep processing there.
 
 Limits: A remote provider can receive messages, history, rules, preferences, and selected passages. Vault content is excluded.
