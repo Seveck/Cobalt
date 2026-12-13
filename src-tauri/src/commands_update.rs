@@ -81,8 +81,20 @@ fn is_newer(latest: &str, current: &str) -> bool {
     false
 }
 
+/// Version this build reports. Development builds can pretend to be older with
+/// `COBALT_DEV_PRETEND_VERSION` to test the update notices end to end; release builds ignore it.
+fn current_version() -> String {
+    #[cfg(debug_assertions)]
+    if let Ok(v) = std::env::var("COBALT_DEV_PRETEND_VERSION")
+        && !v.trim().is_empty()
+    {
+        return v.trim().to_owned();
+    }
+    env!("CARGO_PKG_VERSION").to_owned()
+}
+
 async fn fetch_update() -> CmdResult<UpdateInfo> {
-    let current = env!("CARGO_PKG_VERSION").to_owned();
+    let current = current_version();
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(8))
         .user_agent("Cobalt-Desktop")
