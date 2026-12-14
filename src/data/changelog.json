@@ -2,6 +2,44 @@
   "$comment": "Single source of release notes: the in-app What's new window, the GitHub release body and the website. Newest first. Plain language, no internal names.",
   "releases": [
     {
+      "version": "0.1.2",
+      "date": "2026-12-14",
+      "new": {
+        "es": [
+          "Aviso de actualización más claro: «Actualizar ahora» va primero, puedes dejarlo para más tarde u omitir esa versión, y aparece a los pocos segundos de abrir Cobalt.",
+          "Aunque Cobalt esté funcionando en segundo plano, te avisa con una notificación del sistema cuando hay una versión nueva, y tus IAs también te lo dicen al empezar a trabajar.",
+          "Botón «Ver en GitHub» en Ayuda → Acerca de Cobalt.",
+          "El pie de las respuestas del Asistente también cuenta las notas del tablón y las reservas que se enviaron al proveedor, no solo las memorias.",
+          "Si pediste a una IA que guardara un relevo, ese relevo tiene prioridad sobre las notas que Cobalt apunta solo cuando una IA se detiene.",
+          "Nuevo símbolo propio, una gema tallada, para las novedades y el Asistente; cada símbolo de la app corresponde ahora a lo que hace."
+        ],
+        "en": [
+          "Clearer update notice: \"Update now\" comes first, you can leave it for later or skip that version, and it shows up a few seconds after Cobalt opens.",
+          "Even when Cobalt runs in the background, a system notification tells you about a new version, and your AIs mention it when they start working.",
+          "\"View on GitHub\" button in Help → About Cobalt.",
+          "The footer of the Assistant's answers also counts the board notes and claims sent to the provider, not only memories.",
+          "When you asked an AI to save a handoff, that handoff comes before the notes Cobalt keeps on its own when an AI stops.",
+          "A new icon of our own, a cut gem, for what's new and the Assistant; every icon in the app now matches what it does."
+        ]
+      },
+      "fixed": {
+        "es": [
+          "Una nota que guardas sobre un archivo que acababa de cambiar ya no aparece como desactualizada; solo avisan las notas anteriores al cambio.",
+          "El Asistente llama a cada IA por su nombre (por ejemplo, Codex o Claude Code) y usa «reservas» y «tablón», como el resto de Cobalt.",
+          "El pie de las respuestas del Asistente ya no se corta.",
+          "Las notificaciones del sistema muestran el logo de Cobalt en Linux.",
+          "Las notas automáticas de cada IA ya no se acumulan: se guarda solo la última de cada una por proyecto."
+        ],
+        "en": [
+          "A note you save about a file that just changed is no longer reported as outdated; only notes from before the change are flagged.",
+          "The Assistant calls each AI by its name (for example, Codex or Claude Code) and uses the same words as the rest of Cobalt for claims and the board.",
+          "The footer of the Assistant's answers is no longer cut off.",
+          "System notifications show Cobalt's logo on Linux.",
+          "Each AI's automatic notes no longer pile up: only the latest one per project is kept."
+        ]
+      }
+    },
+    {
       "version": "0.1.1",
       "date": "2026-12-11",
       "new": {
