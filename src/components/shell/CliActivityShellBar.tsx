@@ -2,7 +2,8 @@ import { memo, useEffect, useMemo, useRef } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
-import { ChevronDown, ChevronUp, Sparkles, Terminal, Trash2, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Terminal, Trash2, X } from "lucide-react";
+import { GemIcon } from "@/components/icons/GemIcon";
 import { focusNodes } from "@/lib/focusNodes";
 import {
   formatAiClientName,
@@ -203,7 +204,7 @@ export const CliActivityShellBar = memo(function CliActivityShellBar() {
               title={t("cliActivity.pulseNodesHint")}
               className="inline-flex items-center gap-1 rounded-[2px] border border-cobalt-rule bg-cobalt-wash px-1.5 py-0.5 font-mono text-[10px] text-cobalt-ink transition-colors hover:bg-cobalt hover:text-bone"
             >
-              <Sparkles size={10} aria-hidden />
+              <GemIcon size={10} aria-hidden />
               <span>{t("cliActivity.nodesPulsed", { count: latest.matchedNodeIds.length })}</span>
             </button>
           )}
@@ -295,7 +296,7 @@ export const CliActivityShellBar = memo(function CliActivityShellBar() {
                         onClick={() => handleFocusNodes(entry)}
                         className="inline-flex items-center gap-1 rounded-[2px] border border-cobalt-rule bg-cobalt-wash px-1.5 py-0.5 text-[9px] text-cobalt-ink hover:bg-cobalt hover:text-bone"
                       >
-                        <Sparkles size={9} aria-hidden />
+                        <GemIcon size={9} aria-hidden />
                         {entry.matchedNodeIds.length}
                       </button>
                     )}

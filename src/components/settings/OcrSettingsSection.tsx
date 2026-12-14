@@ -6,9 +6,9 @@ import {
   Download,
   Loader2,
   ScanText,
-  Sparkles,
   Trash2,
 } from "lucide-react";
+import { GemIcon } from "@/components/icons/GemIcon";
 import { DownloadProgressBar } from "@/components/onboarding/DownloadProgressBar";
 import { ErrorAlert } from "@/components/ui";
 import { formatBytes, formatPercent, isEngineStateInstalled } from "@/lib/format";
@@ -501,7 +501,7 @@ export function OcrSettingsSection({ onSaved }: OcrSettingsSectionProps) {
                       </h3>
                       {paddle && (
                         <span className="inline-flex items-center gap-1 rounded-[2px] border border-cobalt-rule bg-cobalt-wash px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-cobalt-ink">
-                          <Sparkles size={10} aria-hidden />
+                          <GemIcon size={10} aria-hidden />
                           {t("settings.ocr.recommendedBadge")}
                         </span>
                       )}

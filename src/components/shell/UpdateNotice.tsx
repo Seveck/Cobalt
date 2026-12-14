@@ -9,7 +9,8 @@
  */
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowDownToLine, ChevronDown, Loader2, RotateCcw, Sparkles, X } from "lucide-react";
+import { ArrowDownToLine, ChevronDown, Loader2, RotateCcw, X } from "lucide-react";
+import { GemIcon } from "@/components/icons/GemIcon";
 import { backendCall, backendOn } from "@/lib/backend";
 import { toDisplayError } from "@/lib/friendlyError";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
@@ -217,7 +218,7 @@ export function UpdateNotice() {
       <div className="p-4">
         <div className="flex items-center justify-between gap-2.5">
           <div className="flex min-w-0 items-center gap-2">
-            <Sparkles size={15} className="shrink-0 text-cobalt-ink" aria-hidden />
+            <GemIcon size={15} className="shrink-0 text-cobalt-ink" aria-hidden />
             <h2 id={titleId} className="truncate text-sm font-semibold tracking-tight text-bone">
               {t("updates.available", { version: latest })}
             </h2>

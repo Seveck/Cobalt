@@ -17,10 +17,10 @@ import {
   Save,
   Shield,
   SlidersHorizontal,
-  Sparkles,
   Trash2,
   User,
 } from "lucide-react";
+import { GemIcon } from "@/components/icons/GemIcon";
 import { SUPPORTED_LANGUAGES } from "@/i18n";
 import {
   estimateDownloadBytes,
@@ -524,7 +524,7 @@ export function SettingsView() {
         <section className="rounded-[2px] border border-rule bg-surface">
           <div className="border-b border-rule px-5 py-3">
             <h2 className="flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-bone-subtle">
-              <Sparkles size={13} className="text-cobalt-ink" aria-hidden />
+              <GemIcon size={13} className="text-cobalt-ink" aria-hidden />
               03 — {t("settings.captureTitle")}
             </h2>
             <p className="mt-1 text-xs text-bone-muted">{t("settings.captureSubtitle")}</p>

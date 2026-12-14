@@ -15,9 +15,9 @@ import {
   Loader2,
   PlugZap,
   Radio,
-  Sparkles,
   X,
 } from "lucide-react";
+import { GemIcon } from "@/components/icons/GemIcon";
 import { backendCall } from "@/lib/backend";
 import { copyToClipboard } from "@/lib/dialogs";
 import { formatAiClientName } from "@/lib/format";
@@ -117,7 +117,7 @@ function GettingStartedGuide({ onClose }: { onClose: () => void }) {
               id="getting-started-title"
               className="flex items-center gap-2 font-display text-lg font-semibold tracking-tight text-bone"
             >
-              <Sparkles size={16} className="text-cobalt-ink" aria-hidden />
+              <GemIcon size={16} className="text-cobalt-ink" aria-hidden />
               {t("gettingStarted.title")}
             </h2>
             <p className="mt-1 text-xs text-bone-muted">{t("gettingStarted.subtitle")}</p>

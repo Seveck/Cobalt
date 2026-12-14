@@ -6,7 +6,8 @@
  */
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Plus, Sparkles, X } from "lucide-react";
+import { Check, Plus, X } from "lucide-react";
+import { GemIcon } from "@/components/icons/GemIcon";
 import {
   CHANGELOG_RELEASES,
   evaluateWhatsNewOnStartup,
@@ -266,7 +267,7 @@ export function WhatsNewDialog({ open, currentVersion, onClose }: WhatsNewDialog
               id={titleId}
               className="flex items-center gap-2 font-display text-lg font-semibold tracking-tight text-bone"
             >
-              <Sparkles size={16} className="shrink-0 text-cobalt-ink" aria-hidden />
+              <GemIcon size={16} className="shrink-0 text-cobalt-ink" aria-hidden />
               <span>
                 {current ? t("whatsNew.title", { version: current.version }) : t("whatsNew.open")}
               </span>

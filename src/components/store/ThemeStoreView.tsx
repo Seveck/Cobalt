@@ -15,11 +15,11 @@ import {
   Search,
   Share2,
   SlidersHorizontal,
-  Sparkles,
   Sun,
   Trash2,
   Upload,
 } from "lucide-react";
+import { GemIcon } from "@/components/icons/GemIcon";
 import { backendCall } from "@/lib/backend";
 import { pickSavePath, pickSinglePath, useFileDrop } from "@/lib/dialogs";
 import { formatAiClientName, formatBytes } from "@/lib/format";
@@ -488,7 +488,7 @@ export function ThemeStoreView() {
               <span>{t("store.shareExplain")}</span>
             </div>
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-cobalt-ink">
-              <Sparkles size={13} className="shrink-0" aria-hidden />
+              <GemIcon size={13} className="shrink-0" aria-hidden />
               <span>{t("store.askAiHint")}</span>
               <span className="text-bone-muted">
                 (
@@ -635,7 +635,7 @@ export function ThemeStoreView() {
                               {isBusy ? (
                                 <Loader2 size={10} className="shrink-0 animate-spin" aria-hidden />
                               ) : (
-                                <Sparkles size={10} className="shrink-0" aria-hidden />
+                                <GemIcon size={10} className="shrink-0" aria-hidden />
                               )}
                               <span>{t("store.applyShort")}</span>
                             </button>
@@ -823,7 +823,7 @@ export function ThemeStoreView() {
                             {isBusy ? (
                               <Loader2 size={11} className="shrink-0 animate-spin" aria-hidden />
                             ) : (
-                              <Sparkles size={11} className="shrink-0" aria-hidden />
+                              <GemIcon size={11} className="shrink-0" aria-hidden />
                             )}
                             <span>{t("store.applyShort")}</span>
                           </button>
@@ -1047,7 +1047,7 @@ export function ThemeStoreView() {
                                   {isBusy ? (
                                     <Loader2 size={11} className="shrink-0 animate-spin" aria-hidden />
                                   ) : (
-                                    <Sparkles size={11} className="shrink-0" aria-hidden />
+                                    <GemIcon size={11} className="shrink-0" aria-hidden />
                                   )}
                                   <span>{t("store.applyShort")}</span>
                                 </button>

@@ -1,6 +1,7 @@
 import { memo, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Bell, CircleHelp, Shield, Sparkles } from "lucide-react";
+import { Bell, CircleHelp, Shield } from "lucide-react";
+import { GemIcon } from "@/components/icons/GemIcon";
 import { useShallow } from "zustand/react/shallow";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { navGroupOf } from "@/lib/navGroups";
@@ -136,7 +137,7 @@ export const TopShellBar = memo(function TopShellBar() {
               : "border-rule bg-surface-2 text-bone-muted hover:border-cobalt-rule/70 hover:text-bone"
           }`}
         >
-          <Sparkles
+          <GemIcon
             size={13}
             className={
               assistantOpen || assistantStreaming

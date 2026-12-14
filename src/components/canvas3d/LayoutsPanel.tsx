@@ -14,10 +14,10 @@ import {
   Orbit,
   Pencil,
   Plus,
-  Sparkles,
   Trash2,
   type LucideIcon,
 } from "lucide-react";
+import { GemIcon } from "@/components/icons/GemIcon";
 import { backendCall } from "@/lib/backend";
 import { pickSinglePath } from "@/lib/dialogs";
 import { formatAiClientName } from "@/lib/format";
@@ -37,15 +37,15 @@ interface LayoutsPanelProps {
 }
 
 const LAYOUT_ICONS: Record<LayoutType, LucideIcon> = {
-  galaxy: Sparkles,
+  galaxy: GemIcon,
   brain: Brain,
   neural_net: Layers,
   project_islands: LayoutGrid,
   custom_mesh: Box,
   vector_space: Orbit,
   // Retired (v1.32.0): never listed.
-  knowledge_tree: Sparkles,
-  project_clusters: Sparkles,
+  knowledge_tree: GemIcon,
+  project_clusters: GemIcon,
 };
 
 export const LayoutsPanel = memo(function LayoutsPanel({

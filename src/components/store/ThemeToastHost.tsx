@@ -1,6 +1,7 @@
 import { memo, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, ArrowUpRight, Check, FilterX, Loader2, Sparkles, X } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Check, FilterX, Loader2, X } from "lucide-react";
+import { GemIcon } from "@/components/icons/GemIcon";
 import { useShallow } from "zustand/react/shallow";
 import { focusNodes } from "@/lib/focusNodes";
 import { conflictReasonI18nKey } from "@/lib/savings";
@@ -86,7 +87,7 @@ const ThemeToastItem = memo(function ThemeToastItem({ toast }: { toast: ThemeToa
         {isWarning ? (
           <AlertTriangle size={11} aria-hidden />
         ) : toast.kind === "ai_created" ? (
-          <Sparkles size={11} aria-hidden />
+          <GemIcon size={11} aria-hidden />
         ) : (
           <Check size={11} aria-hidden />
         )}
@@ -156,7 +157,7 @@ const ThemeToastItem = memo(function ThemeToastItem({ toast }: { toast: ThemeToa
                 {applying ? (
                   <Loader2 size={10} className="animate-spin" aria-hidden />
                 ) : (
-                  <Sparkles size={10} aria-hidden />
+                  <GemIcon size={10} aria-hidden />
                 )}
                 {t("common.apply")}
               </button>
