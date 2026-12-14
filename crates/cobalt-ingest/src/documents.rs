@@ -52,7 +52,16 @@ pub(crate) fn path_string(path: &Path) -> Result<String> {
     let path = path
         .to_str()
         .ok_or_else(|| CobaltError::InvalidInput("file path must be Unicode".into()))?;
-    if scrub(path).count() != 0 {
+    // Only real credentials count in a path. Random-looking folder names (macOS temp folders,
+    // hashes, UUIDs) and an e-mail in a folder name (Google Drive on macOS) are normal paths.
+    let credential = scrub(path).redactions.iter().any(|r| {
+        !matches!(
+            r.kind,
+            cobalt_core::scrubber::SecretKind::HighEntropy
+                | cobalt_core::scrubber::SecretKind::Email
+        )
+    });
+    if credential {
         return Err(CobaltError::Sandbox(
             "source path contains redacted information".into(),
         ));
