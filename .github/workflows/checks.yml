@@ -1,0 +1,108 @@
+# Tests and an end-to-end smoke test of the real binary on Linux, macOS and Windows.
+# Runs on pushes to main and to checks/** branches, on pull requests, and by hand.
+name: Checks
+
+on:
+  push:
+    branches: [main, "checks/**"]
+    paths-ignore: ["site/**", "**/*.md"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux, os: ubuntu-22.04, exe: target/debug/cobalt }
+          - { name: macOS, os: macos-latest, exe: target/debug/cobalt }
+          - { name: Windows, os: windows-latest, exe: target/debug/cobalt.exe }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
+            libxdo-dev libssl-dev libdbus-1-dev pkg-config build-essential file \
+            xvfb dbus-x11
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: checks-${{ matrix.os }}
+
+      - name: Frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm typecheck
+          pnpm build
+
+      - name: Rust tests
+        run: cargo test --workspace
+
+      - name: Build the app
+        run: cargo build -p cobalt-app
+
+      - name: Embedding model (cached)
+        uses: actions/cache@v4
+        with:
+          path: smoke-models
+          key: e5-small-761b726dd34fb83930e26aab4e9ac3899aa1fa78
+
+      - name: Download the embedding model
+        shell: bash
+        run: |
+          python - <<'EOF'
+          import hashlib, json, pathlib, urllib.request
+          catalog = json.load(open("crates/cobalt-core/catalog/models.json", encoding="utf-8"))
+          files = [f for m in catalog.get("models", catalog if isinstance(catalog, list) else [])
+                   for f in m.get("files", []) if f["id"].startswith("multilingual-e5-small/")]
+          assert files, "multilingual-e5-small not found in the catalog"
+          for f in files:
+              dest = pathlib.Path("smoke-models") / f["id"]
+              if dest.exists() and hashlib.sha256(dest.read_bytes()).hexdigest() == f["sha256"]:
+                  continue
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              data = urllib.request.urlopen(f["url"], timeout=300).read()
+              assert hashlib.sha256(data).hexdigest() == f["sha256"], f["id"]
+              dest.write_bytes(data)
+              (dest.parent / (dest.name + ".sha256")).write_text(f["sha256"])
+          print("model ready:", [f["id"] for f in files])
+          EOF
+
+      - name: Smoke test (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a dbus-run-session -- python scripts/smoke_test.py --exe ${{ matrix.exe }} --models smoke-models
+
+      - name: Smoke test (macOS, Windows)
+        if: runner.os != 'Linux'
+        run: python scripts/smoke_test.py --exe ${{ matrix.exe }} --models smoke-models
+        env:
+          PYTHONUTF8: "1"
