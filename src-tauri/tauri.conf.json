@@ -14,6 +14,7 @@
     "windows": [
       {
         "label": "main",
+        "create": false,
         "title": "Cobalt",
         "url": "index.html",
         "width": 1440,
@@ -26,6 +27,7 @@
       },
       {
         "label": "quicknote",
+        "create": false,
         "title": "Cobalt Quick Note",
         "url": "quicknote.html",
         "width": 620,

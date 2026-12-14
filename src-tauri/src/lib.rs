@@ -271,6 +271,15 @@ pub fn run() {
             // With a window, open it first and start retrieval right after (it may take seconds:
             // the file watcher registers every watched folder). A background daemon serves AIs
             // whose first request is usually a search, so it waits for retrieval.
+            // Development builds can simulate a slow start (a first run on Windows with an
+            // antivirus scanning) to test that the interface waits for it.
+            #[cfg(debug_assertions)]
+            if let Some(secs) = std::env::var("COBALT_DEV_SLOW_START")
+                .ok()
+                .and_then(|v| v.parse::<u64>().ok())
+            {
+                std::thread::sleep(std::time::Duration::from_secs(secs));
+            }
             let state =
                 tauri::async_runtime::block_on(AppState::init(sink, ingest_progress, !headless))
                     .map_err(|e| format!("failed to initialize Cobalt: {e}"))?;
@@ -292,6 +301,20 @@ pub fn run() {
             let daemon = state.daemon.clone();
             tauri::async_runtime::spawn(async move { daemon.replay_hook_queue().await });
             app.manage(state);
+            // The windows are created only now, with the state ready. Tauri creates configured
+            // windows before this setup runs, and on Windows WebView2 runs the page in parallel:
+            // its first commands failed with "state not managed" while the database opened.
+            let windows: Vec<_> = app
+                .config()
+                .app
+                .windows
+                .iter()
+                .filter(|w| [MAIN_WINDOW, QUICKNOTE_WINDOW].contains(&w.label.as_str()))
+                .cloned()
+                .collect();
+            for window in &windows {
+                tauri::WebviewWindowBuilder::from_config(&handle, window)?.build()?;
+            }
             desktop::setup_tray(&handle, &settings)?;
             desktop::register_shortcuts(&handle, &settings);
             spawn_vault_auto_lock(handle.clone());
