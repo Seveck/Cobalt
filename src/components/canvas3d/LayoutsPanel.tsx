@@ -2,6 +2,7 @@ import { memo, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
 import {
+  Atom,
   Box,
   Brain,
   ChartScatter,
@@ -17,7 +18,6 @@ import {
   Trash2,
   type LucideIcon,
 } from "lucide-react";
-import { GemIcon } from "@/components/icons/GemIcon";
 import { backendCall } from "@/lib/backend";
 import { pickSinglePath } from "@/lib/dialogs";
 import { formatAiClientName } from "@/lib/format";
@@ -37,15 +37,16 @@ interface LayoutsPanelProps {
 }
 
 const LAYOUT_ICONS: Record<LayoutType, LucideIcon> = {
-  galaxy: GemIcon,
+  galaxy: Atom,
   brain: Brain,
   neural_net: Layers,
   project_islands: LayoutGrid,
   custom_mesh: Box,
   vector_space: Orbit,
   // Retired (v1.32.0): never listed.
-  knowledge_tree: GemIcon,
-  project_clusters: GemIcon,
+  // Retired views are drawn as the galaxy (see RETIRED_LAYOUT_TYPES).
+  knowledge_tree: Atom,
+  project_clusters: Atom,
 };
 
 export const LayoutsPanel = memo(function LayoutsPanel({
