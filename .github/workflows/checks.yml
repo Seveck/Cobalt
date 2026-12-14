@@ -23,7 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: Linux, os: ubuntu-22.04, exe: target/debug/cobalt }
+          - { name: Linux, os: ubuntu-24.04, exe: target/debug/cobalt }
           - { name: macOS, os: macos-latest, exe: target/debug/cobalt }
           - { name: Windows, os: windows-latest, exe: target/debug/cobalt.exe }
     runs-on: ${{ matrix.os }}
@@ -65,18 +65,21 @@ jobs:
           pnpm build
 
       - name: Rust tests
-        run: cargo test --workspace
+        run: cargo test --workspace --no-fail-fast
 
       - name: Build the app
+        if: ${{ !cancelled() }}
         run: cargo build -p cobalt-app
 
       - name: Embedding model (cached)
+        if: ${{ !cancelled() }}
         uses: actions/cache@v4
         with:
           path: smoke-models
           key: e5-small-761b726dd34fb83930e26aab4e9ac3899aa1fa78
 
       - name: Download the embedding model
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           python - <<'EOF'
@@ -98,11 +101,11 @@ jobs:
           EOF
 
       - name: Smoke test (Linux)
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: xvfb-run -a dbus-run-session -- python scripts/smoke_test.py --exe ${{ matrix.exe }} --models smoke-models
 
       - name: Smoke test (macOS, Windows)
-        if: runner.os != 'Linux'
+        if: ${{ !cancelled() && runner.os != 'Linux' }}
         run: python scripts/smoke_test.py --exe ${{ matrix.exe }} --models smoke-models
         env:
           PYTHONUTF8: "1"
