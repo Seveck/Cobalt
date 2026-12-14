@@ -50,7 +50,7 @@ async fn enabling_project_folder_watch_reconciles_unwatched_changes_after_restar
 
 async fn check_folder_reconciliation(restart: bool) -> TestResult {
     let temp = tempfile::Builder::new().prefix("cobalt watch ").tempdir()?;
-    let base = temp.path().canonicalize()?;
+    let base = dunce::canonicalize(temp.path())?;
     let root = base.join("test files");
     let nested = root.join("nested");
     fs::create_dir_all(&nested)?;

@@ -8,6 +8,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+dunce = "1"
 cobalt-core.workspace = true
 cobalt-embeddings = { path = "../cobalt-embeddings" }
 cobalt-store = { path = "../cobalt-store" }

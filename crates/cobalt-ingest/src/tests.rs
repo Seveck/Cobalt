@@ -281,7 +281,7 @@ async fn code_and_markdown_keep_original_lines_and_reusable_locations() {
 async fn watcher_backfills_matching_legacy_source_without_embedding_or_snapshot() {
     let dir = tempfile::tempdir().unwrap();
     let (store, ingest, tokens) = setup(dir.path(), "test").await;
-    let root = dir.path().canonicalize().unwrap();
+    let root = dunce::canonicalize(dir.path()).unwrap();
     let legacy = "Guide title\n\nLegacy chunk text.\n";
     let mut ids = Vec::new();
     for (name, disk) in [
@@ -369,7 +369,7 @@ async fn watcher_backfills_matching_legacy_source_without_embedding_or_snapshot(
 async fn rechunk_requires_source_evidence_and_keeps_history_and_backup() {
     let dir = tempfile::tempdir().unwrap();
     let (store, ingest, tokens) = setup(dir.path(), "test").await;
-    let root = dir.path().canonicalize().unwrap();
+    let root = dunce::canonicalize(dir.path()).unwrap();
     let text = "Captura base temporal para hoy.\n\nToma rápida en salón.";
     let file = root.join("legacy.md");
     std::fs::write(&file, text).unwrap();
@@ -461,7 +461,7 @@ async fn rechunk_requires_source_evidence_and_keeps_history_and_backup() {
 async fn rechunk_repairs_cuts_inside_camel_case_names_and_numbers() {
     let dir = tempfile::tempdir().unwrap();
     let (store, ingest, tokens) = setup(dir.path(), "test").await;
-    let root = dir.path().canonicalize().unwrap();
+    let root = dunce::canonicalize(dir.path()).unwrap();
     let text = "const isWordMatched = confirmText.trim() === expected;\nconst ratio = 0.941722347;";
     let file = root.join("legacy.ts");
     std::fs::write(&file, text).unwrap();
@@ -665,7 +665,7 @@ async fn reports_large_and_binary_folder_skips() {
     // The revision imported anyway earlier stays; only the oversized one is skipped.
     assert!(
         store
-            .find_source_document_by_path(&path(&large.canonicalize().unwrap()))
+            .find_source_document_by_path(&path(&dunce::canonicalize(&large).unwrap()))
             .await
             .unwrap()
             .is_some()
@@ -716,7 +716,7 @@ async fn cancels_mid_folder_between_embedding_batches() {
                         assert_eq!(event.total, 4);
                         assert_eq!(
                             event.current_path,
-                            Some(path(&second.canonicalize().unwrap()))
+                            Some(path(&dunce::canonicalize(&second).unwrap()))
                         );
                         break;
                     }
@@ -744,7 +744,7 @@ async fn cancels_mid_folder_between_embedding_batches() {
         assert!(store.list_watched().await.unwrap().is_empty());
 
         let find = |file: &Path| {
-            let path = path(&file.canonicalize().unwrap());
+            let path = path(&dunce::canonicalize(file).unwrap());
             let store = store.clone();
             async move { store.find_source_document_by_path(&path).await.unwrap() }
         };
@@ -931,7 +931,7 @@ async fn batches_embeddings_and_emits_eta_before_the_job_finishes() {
                     if let Some(eta) = event.eta_seconds {
                         assert_eq!(
                             event.current_path.as_deref(),
-                            Some(path(&docs.canonicalize().unwrap()).as_str())
+                            Some(path(&dunce::canonicalize(&docs).unwrap()).as_str())
                         );
                         assert!(eta > 0);
                         break;
@@ -986,7 +986,7 @@ async fn ingests_files_with_privacy_metadata_reuse_and_incremental_updates() {
             .contains("excluded by file extension")
     );
     let doc = store
-        .find_source_document_by_path(&path(&file.canonicalize().unwrap()))
+        .find_source_document_by_path(&path(&dunce::canonicalize(&file).unwrap()))
         .await
         .unwrap()
         .unwrap();
@@ -1231,7 +1231,7 @@ async fn wait_for_hash(store: &SqliteStore, file: &Path, hash: Option<String>) {
 async fn directory_ingest_prunes_ignored_mirrors_and_detaches_linked_memories() {
     let dir = tempfile::tempdir().unwrap();
     let (store, ingest, _) = setup(dir.path(), "test").await;
-    let root = dir.path().canonicalize().unwrap().join("project");
+    let root = dunce::canonicalize(dir.path()).unwrap().join("project");
     let generated = root.join("generated");
     std::fs::create_dir_all(&generated).unwrap();
     let first = generated.join("first.json");
@@ -1322,7 +1322,7 @@ async fn directory_ingest_prunes_ignored_mirrors_and_detaches_linked_memories() 
 async fn watcher_prunes_sources_on_start_and_on_git_exclude_changes() {
     let dir = tempfile::tempdir().unwrap();
     let (store, ingest, _) = setup(dir.path(), "test").await;
-    let root = dir.path().canonicalize().unwrap().join("project");
+    let root = dunce::canonicalize(dir.path()).unwrap().join("project");
     std::fs::create_dir_all(root.join(".git/info")).unwrap();
     let first = root.join("first.md");
     let second = root.join("second.md");
@@ -1380,7 +1380,7 @@ async fn watcher_prunes_sources_on_start_and_on_git_exclude_changes() {
 async fn watcher_prunes_a_standalone_file_on_its_next_event() {
     let dir = tempfile::tempdir().unwrap();
     let (store, ingest, _) = setup(dir.path(), "test").await;
-    let root = dir.path().canonicalize().unwrap().join("project");
+    let root = dunce::canonicalize(dir.path()).unwrap().join("project");
     let subdir = root.join("subdir");
     std::fs::create_dir_all(&subdir).unwrap();
     let file = subdir.join("only.md");
@@ -1430,7 +1430,7 @@ async fn watcher_prunes_a_standalone_file_on_its_next_event() {
 async fn watcher_replaces_chunks_and_vectors_without_rewriting_linked_memory() {
     let dir = tempfile::tempdir().unwrap();
     let (store, ingest, tokens) = setup(dir.path(), "test").await;
-    let file = dir.path().canonicalize().unwrap().join("watched.md");
+    let file = dunce::canonicalize(dir.path()).unwrap().join("watched.md");
     std::fs::write(&file, "Original astronomy notes.").unwrap();
     let watch = IngestRequest {
         watch: true,
@@ -1520,7 +1520,7 @@ async fn watcher_replaces_chunks_and_vectors_without_rewriting_linked_memory() {
 async fn watched_directory_discovers_and_retires_files_under_moved_or_deleted_subtrees() {
     let dir = tempfile::tempdir().unwrap();
     let (store, ingest, _) = setup(dir.path(), "test").await;
-    let root = dir.path().canonicalize().unwrap().join("documents");
+    let root = dunce::canonicalize(dir.path()).unwrap().join("documents");
     std::fs::create_dir(&root).unwrap();
     std::fs::write(
         root.join(".memoryignore"),
@@ -1584,7 +1584,7 @@ async fn watched_directory_discovers_and_retires_files_under_moved_or_deleted_su
 async fn a_nested_project_keeps_its_files_when_the_outer_folder_is_walked() {
     let dir = tempfile::tempdir().unwrap();
     let (store, ingest, _) = setup(dir.path(), "test").await;
-    let app = dir.path().canonicalize().unwrap().join("app");
+    let app = dunce::canonicalize(dir.path()).unwrap().join("app");
     let api = app.join("api");
     std::fs::create_dir_all(&api).unwrap();
     let outer_file = app.join("readme.md");
@@ -1659,7 +1659,7 @@ async fn a_nested_project_keeps_its_files_when_the_outer_folder_is_walked() {
 async fn watcher_completes_one_scan_for_a_directory_larger_than_its_event_queue() {
     let dir = tempfile::tempdir().unwrap();
     let (_, ingest, _) = setup(dir.path(), "test").await;
-    let root = dir.path().canonicalize().unwrap().join("project");
+    let root = dunce::canonicalize(dir.path()).unwrap().join("project");
     std::fs::create_dir(&root).unwrap();
     for index in 0..1101 {
         std::fs::write(root.join(format!("notes-{index}.md")), "").unwrap();
@@ -1693,7 +1693,7 @@ async fn watcher_completes_one_scan_for_a_directory_larger_than_its_event_queue(
 async fn watcher_filters_ignored_events_and_reloads_rules_when_they_change() {
     let dir = tempfile::tempdir().unwrap();
     let (store, ingest, _) = setup(dir.path(), "test").await;
-    let root = dir.path().canonicalize().unwrap().join("project");
+    let root = dunce::canonicalize(dir.path()).unwrap().join("project");
     std::fs::create_dir(&root).unwrap();
     let rules = root.join(".memoryignore");
     std::fs::write(&rules, "/excluded/\n").unwrap();
@@ -1756,7 +1756,7 @@ async fn watcher_filters_ignored_events_and_reloads_rules_when_they_change() {
 async fn watcher_coalesces_a_multi_file_burst_and_skips_unchanged_hashes() {
     let dir = tempfile::tempdir().unwrap();
     let (store, mut ingest, tokens) = setup(dir.path(), "test").await;
-    let root = dir.path().canonicalize().unwrap().join("project");
+    let root = dunce::canonicalize(dir.path()).unwrap().join("project");
     std::fs::create_dir(&root).unwrap();
     let project = store
         .create_project(NewProject {
@@ -1940,7 +1940,7 @@ async fn stopping_watcher_stops_active_reconciliation_between_chunks() {
     assert!(updates.try_recv().is_err());
     assert!(embeddings.try_recv().is_err());
     let doc = store
-        .find_source_document_by_path(&path(&file.canonicalize().unwrap()))
+        .find_source_document_by_path(&path(&dunce::canonicalize(&file).unwrap()))
         .await
         .unwrap()
         .unwrap();

@@ -128,7 +128,7 @@ pub fn main_checkout_path(path: &Path) -> Option<std::path::PathBuf> {
         .strip_prefix(&worktree)
         .map(Path::to_path_buf)
         .or_else(|_| {
-            std::fs::canonicalize(path)
+            dunce::canonicalize(path)
                 .ok()
                 .and_then(|p| p.strip_prefix(&worktree).ok().map(Path::to_path_buf))
                 .ok_or(())
@@ -157,9 +157,7 @@ impl Worktree {
             .ok()
             .map(Path::to_path_buf)
             .or_else(|| {
-                let canon = std::fs::canonicalize(p.parent()?)
-                    .ok()?
-                    .join(p.file_name()?);
+                let canon = dunce::canonicalize(p.parent()?).ok()?.join(p.file_name()?);
                 canon.strip_prefix(&self.main).ok().map(Path::to_path_buf)
             })?;
         Some(self.root.join(rel))
@@ -173,12 +171,12 @@ fn worktree_roots(path: &Path) -> Option<(std::path::PathBuf, std::path::PathBuf
     let gitdir = worktree.join(gitdir); // relative gitdirs are relative to the worktree
     // Only linked worktrees have `commondir` (submodules do not).
     let common = std::fs::read_to_string(gitdir.join("commondir")).ok()?;
-    let common = std::fs::canonicalize(gitdir.join(common.trim())).ok()?;
+    let common = dunce::canonicalize(gitdir.join(common.trim())).ok()?;
     if common.file_name()? != ".git" {
         return None; // bare repository: no main checkout
     }
     let main = common.parent()?;
-    let root = std::fs::canonicalize(worktree).unwrap_or_else(|_| worktree.to_path_buf());
+    let root = dunce::canonicalize(worktree).unwrap_or_else(|_| worktree.to_path_buf());
     Some((root, main.to_path_buf()))
 }
 
@@ -375,12 +373,12 @@ mod tests {
         std::fs::create_dir_all(wt.join("src")).unwrap();
         std::fs::write(admin.join("commondir"), "../..\n").unwrap();
         std::fs::write(wt.join(".git"), format!("gitdir: {}\n", admin.display())).unwrap();
-        let main = std::fs::canonicalize(&main).unwrap();
+        let main = dunce::canonicalize(&main).unwrap();
 
         assert_eq!(main_checkout_path(&wt), Some(main.clone()));
         // Files saved under the main checkout map to the worktree's own copy.
         let worktree = Worktree::of(&wt.join("src")).unwrap();
-        let wt_root = std::fs::canonicalize(&wt).unwrap();
+        let wt_root = dunce::canonicalize(&wt).unwrap();
         assert_eq!(worktree.root, wt_root);
         assert_eq!(
             worktree.map(&main.join("src/lib.rs").to_string_lossy()),

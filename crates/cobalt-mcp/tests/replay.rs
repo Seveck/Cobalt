@@ -594,9 +594,9 @@ async fn mcp_replay_baseline() {
     report.case("refetch_respects_project", hit(&leak, &foreign).is_none());
 
     // Phase 3: an agent working in a linked git worktree of the project.
-    let main = std::fs::canonicalize(r.project_dir.path()).unwrap();
+    let main = dunce::canonicalize(r.project_dir.path()).unwrap();
     let worktree_dir = tempfile::tempdir().unwrap();
-    let wt = std::fs::canonicalize(worktree_dir.path())
+    let wt = dunce::canonicalize(worktree_dir.path())
         .unwrap()
         .join("agent-wt");
     let admin = main.join(".git/worktrees/agent-wt");

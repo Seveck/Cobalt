@@ -360,7 +360,7 @@ fn collect(
                 result.skipped.insert(absolute);
                 return Ok(());
             }
-            let path = absolute.canonicalize()?;
+            let path = dunce::canonicalize(&absolute)?;
             if run.from_watcher && path != absolute {
                 result.skipped.insert(path);
                 return Ok(());
@@ -798,7 +798,7 @@ impl FileRevision {
     }
 
     fn verify(&self, path: &Path) -> Result<()> {
-        if *self == Self::read(path)? && path.canonicalize()? == path {
+        if *self == Self::read(path)? && dunce::canonicalize(path)? == path {
             Ok(())
         } else {
             Err(CobaltError::Conflict("file changed during indexing".into()))
@@ -1032,7 +1032,7 @@ impl Context {
             let eligible = self
                 .prepare_document(true, false, move || {
                     let file = checked.symlink_metadata().ok().is_some_and(|m| m.is_file())
-                        && checked.canonicalize().ok().as_ref() == Some(&checked);
+                        && dunce::canonicalize(&checked).ok().as_ref() == Some(&checked);
                     Ok(file && !ignored(&checked, false, root.as_deref(), global.as_deref())?)
                 })
                 .await;
@@ -1136,7 +1136,7 @@ impl Context {
             .paths
             .iter()
             .filter_map(|p| std::path::absolute(p).ok())
-            .map(|p| p.canonicalize().unwrap_or(p))
+            .map(|p| dunce::canonicalize(&p).unwrap_or(p))
             .collect();
         Ok(self
             .store
@@ -1145,7 +1145,7 @@ impl Context {
             .into_iter()
             .filter(|stats| Some(stats.project.id) != req.project_id)
             .filter_map(|stats| stats.project.root_path.map(PathBuf::from))
-            .map(|root| root.canonicalize().unwrap_or(root))
+            .map(|root| dunce::canonicalize(&root).unwrap_or(root))
             .filter(|root| walked.iter().any(|w| root != w && root.starts_with(w)))
             .collect())
     }
@@ -2168,7 +2168,7 @@ impl Context {
                         "file is excluded from ingestion".into(),
                     ));
                 }
-                let path = input.canonicalize()?;
+                let path = dunce::canonicalize(&input)?;
                 if !path.is_file()
                     || ignored(
                         &path,

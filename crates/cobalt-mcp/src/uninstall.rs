@@ -292,7 +292,7 @@ fn remove(plan: &UninstallPlan, item: &UninstallItem) -> Result<bool> {
 }
 
 fn resolved_root(path: &Path) -> PathBuf {
-    fs::canonicalize(path)
+    dunce::canonicalize(path)
         .or_else(|_| std::path::absolute(path))
         .unwrap_or_else(|_| path.to_owned())
 }
@@ -311,7 +311,7 @@ fn checked_metadata(path: &Path) -> Result<Option<fs::Metadata>> {
         Err(error) => return Err(error.into()),
     };
     let parent = path.parent().ok_or_else(|| unexpected_path(path))?;
-    if fs::canonicalize(parent)? != parent {
+    if dunce::canonicalize(parent)? != parent {
         return Err(unexpected_path(path));
     }
     Ok(Some(metadata))
