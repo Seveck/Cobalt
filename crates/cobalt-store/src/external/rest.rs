@@ -56,12 +56,11 @@ impl Http {
             .redirect(reqwest::redirect::Policy::none())
             .timeout(Duration::from_secs(20));
         // A database on this machine is reached directly, never through a system proxy.
-        let local = match url.host() {
-            Some(url::Host::Domain(host)) => host.eq_ignore_ascii_case("localhost"),
-            Some(url::Host::Ipv4(ip)) => ip.is_loopback(),
-            Some(url::Host::Ipv6(ip)) => ip.is_loopback(),
-            None => false,
-        };
+        let host = url.host_str().unwrap_or_default().trim_matches(['[', ']']);
+        let local = host.eq_ignore_ascii_case("localhost")
+            || host
+                .parse::<std::net::IpAddr>()
+                .is_ok_and(|ip| ip.is_loopback());
         if local {
             client = client.no_proxy();
         }
