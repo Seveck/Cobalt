@@ -126,7 +126,7 @@ impl PortableData {
                     .and_then(|id| roots.get(&id))
                     .map(String::as_str),
                 global,
-            )? || scrub(&doc.file_path).text != doc.file_path
+            )? || crate::documents::path_has_credential(&doc.file_path)
             {
                 excluded.insert(doc.id);
             }
@@ -138,7 +138,7 @@ impl PortableData {
             project.root_path = project
                 .root_path
                 .take()
-                .filter(|path| scrub(path).text == *path);
+                .filter(|path| !crate::documents::path_has_credential(path));
         }
         for branch in &mut self.branches {
             branch.name = scrub(&branch.name).text;

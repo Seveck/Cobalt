@@ -2524,3 +2524,19 @@ async fn backup_retains_version_links_handoff_and_scrubbed_telemetry_history() {
 }
 
 mod ocr;
+
+#[test]
+fn only_real_credentials_block_a_path() {
+    use crate::documents::{display_path, path_has_credential};
+    // macOS temp folder, Google Drive on macOS and a UUID folder: ordinary paths.
+    let temp = "/private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/.tmp6xNo2Y/folder/z.md";
+    let drive = "/Users/ana/Library/CloudStorage/GoogleDrive-ana.lopez@gmail.com/My Drive/plan.md";
+    let uuid = "/home/ana/exports/3f2b8c1e-9d4a-4b7e-a1c2-5e6f7a8b9c0d/notes.md";
+    for path in [temp, drive, uuid] {
+        assert!(!path_has_credential(path), "{path}");
+        assert_eq!(display_path(path), path);
+    }
+    let key = "/home/ana/keys/sk-ant-api03-AbCdEfGhIjKlMnOpQrStUvWxYz012345/notes.md";
+    assert!(path_has_credential(key));
+    assert!(!display_path(key).contains("sk-ant-api03"));
+}

@@ -5,7 +5,6 @@ use std::time::Duration;
 
 use cobalt_core::error::{CobaltError, Result};
 use cobalt_core::ids::{Id, new_id};
-use cobalt_core::scrubber::scrub;
 use cobalt_core::traits::ProgressSink;
 use cobalt_core::transfer::*;
 use tokio::sync::watch;
@@ -89,7 +88,7 @@ impl Jobs {
             job_id: id,
             processed: 0,
             total: 0,
-            current_path: path.map(|path| scrub(path).text),
+            current_path: path.map(crate::documents::display_path),
             stage: INGEST_STAGE_SCANNING.into(),
             project_id,
             background: parent.is_some(),
@@ -215,7 +214,7 @@ impl Progress {
 
     pub(crate) fn document(&self, path: &Path, processed: u64, total: u64, stage: &str) {
         if let Some(sender) = &self.sender {
-            let path = scrub(&path.to_string_lossy()).text;
+            let path = crate::documents::display_path(&path.to_string_lossy());
             sender.send_modify(|progress| {
                 progress.current_path = Some(path);
                 progress.file_chunks_done = None;

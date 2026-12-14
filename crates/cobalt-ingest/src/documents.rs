@@ -48,20 +48,32 @@ pub(crate) fn digest(bytes: &[u8]) -> String {
     hex::encode(Sha256::digest(bytes))
 }
 
-pub(crate) fn path_string(path: &Path) -> Result<String> {
-    let path = path
-        .to_str()
-        .ok_or_else(|| CobaltError::InvalidInput("file path must be Unicode".into()))?;
-    // Only real credentials count in a path. Random-looking folder names (macOS temp folders,
-    // hashes, UUIDs) and an e-mail in a folder name (Google Drive on macOS) are normal paths.
-    let credential = scrub(path).redactions.iter().any(|r| {
+/// Only real credentials count in a path. Random-looking folder names (macOS temp folders,
+/// hashes, UUIDs) and an e-mail in a folder name (Google Drive on macOS) are normal paths.
+pub(crate) fn path_has_credential(path: &str) -> bool {
+    scrub(path).redactions.iter().any(|r| {
         !matches!(
             r.kind,
             cobalt_core::scrubber::SecretKind::HighEntropy
                 | cobalt_core::scrubber::SecretKind::Email
         )
-    });
-    if credential {
+    })
+}
+
+/// A path as shown in progress and error reports: hidden only when it holds a credential.
+pub(crate) fn display_path(path: &str) -> String {
+    if path_has_credential(path) {
+        scrub(path).text
+    } else {
+        path.to_owned()
+    }
+}
+
+pub(crate) fn path_string(path: &Path) -> Result<String> {
+    let path = path
+        .to_str()
+        .ok_or_else(|| CobaltError::InvalidInput("file path must be Unicode".into()))?;
+    if path_has_credential(path) {
         return Err(CobaltError::Sandbox(
             "source path contains redacted information".into(),
         ));
@@ -78,7 +90,7 @@ pub(crate) fn is_missing_path(error: &std::io::Error) -> bool {
 
 pub(crate) fn issue(path: &Path, error: CobaltError) -> IngestIssue {
     IngestIssue {
-        path: scrub(&path.to_string_lossy()).text,
+        path: display_path(&path.to_string_lossy()),
         message: scrub(&error.to_string()).text,
     }
 }
