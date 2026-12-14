@@ -61,3 +61,8 @@ lancedb = ["cobalt-store/lancedb"]
 
 [lints]
 workspace = true
+
+# `cobalt --help/--version/--connect` print to the terminal that started them, even though the
+# release binary is a GUI-subsystem program.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_Console"] }

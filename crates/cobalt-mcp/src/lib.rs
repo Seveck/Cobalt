@@ -18,6 +18,7 @@ pub mod project;
 pub mod proposals;
 pub mod protocol;
 mod render;
+pub mod setup;
 pub mod shaping;
 pub mod socket;
 pub mod tools;

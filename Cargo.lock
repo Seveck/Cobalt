@@ -1247,6 +1247,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "uuid",
+ "windows-sys 0.61.2",
  "zeroize",
  "zip",
 ]
@@ -1358,6 +1359,7 @@ dependencies = [
  "cobalt-core",
  "cobalt-embeddings",
  "cobalt-store",
+ "encoding_rs",
  "futures-util",
  "hex",
  "interprocess",

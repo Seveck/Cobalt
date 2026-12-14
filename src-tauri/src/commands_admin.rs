@@ -195,7 +195,20 @@ pub fn list_connectors() -> CmdResult<Vec<ConnectorStatus>> {
 
 #[tauri::command]
 pub fn toggle_connector(args: ConnectorToggleRequest) -> CmdResult<ConnectorToggleResult> {
-    connectors::toggle(args.client, args.enable, &PlatformDirs::detect()?, &exe()?)
+    // One switch, the whole connection (v1.48.0): the MCP entry plus the AI's instructions and
+    // session hooks; turning it off removes all of them.
+    let (dirs, exe) = (PlatformDirs::detect()?, exe()?);
+    if args.enable {
+        let result = connectors::toggle(args.client, true, &dirs, &exe)?;
+        cobalt_mcp::setup::complete_missing(args.client, &dirs, &exe)?;
+        Ok(result)
+    } else {
+        Ok(cobalt_mcp::setup::disconnect_fully(
+            args.client,
+            &dirs,
+            &exe,
+        )?)
+    }
 }
 
 #[tauri::command]

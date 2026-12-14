@@ -480,6 +480,8 @@ pub enum CoordinateAction {
     Claim,
     Renew,
     Release,
+    /// Also accepted as `status`, the word AIs reach for first (v1.48.0).
+    #[serde(alias = "status")]
     List,
     Post,
     Read,

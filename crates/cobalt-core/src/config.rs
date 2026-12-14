@@ -206,6 +206,10 @@ pub struct McpSettings {
     /// An AI may start Cobalt in the background (tray only) when it is closed. Off: AIs only
     /// reach the memory while the user has Cobalt open (contract v1.33.0).
     pub allow_background_start: bool,
+    /// AIs (canonical keys, see [`canonical_client_key`]) whose missing global instructions and
+    /// session hooks Cobalt completed on their first connection (v1.48.0). Done once per AI:
+    /// whatever the user turns off afterwards stays off.
+    pub auto_setup_done: Vec<String>,
 }
 
 /// What one AI client may do with the user's memory (contract v1.15.0).
@@ -313,6 +317,12 @@ pub fn agent_identity(raw: &str) -> (String, Option<String>) {
     }
 }
 
+/// The connectable AI behind a reported client name (`claude-code`, `codex-mcp-client`…), if
+/// Cobalt knows it (v1.48.0).
+pub fn ai_client_for(name: &str) -> Option<crate::enums::AiClient> {
+    canonical_client_key(name).parse().ok()
+}
+
 /// The permission of the AI that reported `client` (contract v1.35.0): every entry for the
 /// same AI (see [`canonical_client_key`]) counts and the most restrictive wins, so blocking
 /// "Codex" in Connectors also blocks it when it connects as `codex-mcp-client`. Default:
@@ -364,6 +374,7 @@ impl Default for McpSettings {
             optional_tools: Vec::new(),
             ai_direct_preferences: false,
             allow_background_start: true,
+            auto_setup_done: Vec::new(),
         }
     }
 }
@@ -566,6 +577,16 @@ impl AppSettings {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn reported_names_map_to_connectable_ais() {
+        use crate::enums::AiClient;
+        assert_eq!(ai_client_for("claude-code"), Some(AiClient::ClaudeCode));
+        assert_eq!(ai_client_for("codex-mcp-client"), Some(AiClient::CodexCli));
+        assert_eq!(ai_client_for("Gemini CLI"), Some(AiClient::GeminiCli));
+        assert_eq!(ai_client_for("agy"), Some(AiClient::Antigravity));
+        assert_eq!(ai_client_for("my-bot"), None);
+    }
 
     #[test]
     fn agents_are_shown_by_their_name() {

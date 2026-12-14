@@ -102,6 +102,11 @@ impl AppState {
             home.clone(),
             sink,
         );
+        // AIs that connect themselves get the rest of their setup (v1.48.0). Development
+        // builds opt in, so a dev binary never lands in the user's AI configs.
+        if !cfg!(debug_assertions) || std::env::var_os("COBALT_DEV_AUTO_SETUP").is_some() {
+            daemon.set_launcher_exe(crate::launcher_exe().ok());
+        }
         let state = Self {
             catalog: Catalog::builtin()?,
             home,

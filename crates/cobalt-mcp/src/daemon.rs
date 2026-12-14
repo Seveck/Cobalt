@@ -37,6 +37,8 @@ pub trait EventSink: Send + Sync {
     fn proposals_changed(&self, _pending: u64) {}
     /// Open a custom graph in the app (v1.25.0).
     fn graph_show(&self, _show: &cobalt_core::events::GraphShow) {}
+    /// Cobalt finished connecting an AI that had connected itself only halfway (v1.48.0).
+    fn ai_setup_completed(&self, _client_name: &str) {}
 }
 
 /// Sink that ignores everything (tests, headless tooling).
@@ -95,6 +97,10 @@ pub struct Daemon {
     last_activity: std::sync::Mutex<std::time::Instant>,
     /// Newer Cobalt found by the desktop app's update check, told to AIs (v1.45.0).
     update_notice: std::sync::Mutex<Option<cobalt_core::mcp::CobaltUpdateNotice>>,
+    /// Executable AI configs must call (set by the desktop app). Unset: no automatic setup.
+    launcher: std::sync::Mutex<Option<std::path::PathBuf>>,
+    /// AIs already checked for a half-done setup in this process (v1.48.0).
+    setup_checked: std::sync::Mutex<std::collections::HashSet<String>>,
 }
 
 impl Daemon {
@@ -131,6 +137,8 @@ impl Daemon {
             last_change_announced: std::sync::Mutex::new(None),
             last_activity: std::sync::Mutex::new(std::time::Instant::now()),
             update_notice: std::sync::Mutex::new(None),
+            launcher: std::sync::Mutex::new(None),
+            setup_checked: std::sync::Mutex::new(std::collections::HashSet::new()),
         })
     }
 
@@ -347,6 +355,83 @@ impl Daemon {
             .update_notice
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = notice;
+    }
+
+    /// Lets the daemon finish the setup of AIs that connect themselves (v1.48.0): their
+    /// configs will call `exe`. Release builds set it; development builds only with
+    /// `COBALT_DEV_AUTO_SETUP`, so a dev binary never lands in the user's AI configs.
+    pub fn set_launcher_exe(&self, exe: Option<std::path::PathBuf>) {
+        *self
+            .launcher
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = exe;
+    }
+
+    /// First time an AI introduces itself (MCP `initialize`): if Cobalt never completed its
+    /// setup and it has only the MCP entry (none of its parts on), turn on its global
+    /// instructions and session hooks and tell the user (v1.48.0). Once per AI, ever, and never
+    /// when some part is already on: what the user turned off stays off.
+    pub(crate) fn client_introduced(self: &Arc<Self>, name: &str) {
+        let Some(client) = cobalt_core::config::ai_client_for(name) else {
+            return;
+        };
+        let key = client.as_str().to_owned();
+        let Some(exe) = self
+            .launcher
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+        else {
+            return;
+        };
+        if !self
+            .setup_checked
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .insert(key.clone())
+        {
+            return;
+        }
+        let settings = self.config.get();
+        if settings.mcp.auto_setup_done.contains(&key)
+            || self.permission(name) == cobalt_core::config::ClientPermission::None
+        {
+            return;
+        }
+        let daemon = self.clone();
+        let display = cobalt_core::config::ai_display_name(name);
+        tokio::spawn(async move {
+            let done = tokio::task::spawn_blocking(move || {
+                let dirs = crate::connectors::PlatformDirs::detect()?;
+                if !crate::setup::only_connected(client, &dirs, &exe) {
+                    return Ok(crate::setup::SetupReport::default());
+                }
+                crate::setup::complete_missing(client, &dirs, &exe)
+            })
+            .await;
+            let report = match done {
+                Ok(Ok(report)) => report,
+                Ok(Err(err)) => {
+                    tracing::warn!(%err, client = %key, "automatic AI setup failed");
+                    return;
+                }
+                Err(_) => return,
+            };
+            let recorded = daemon
+                .config
+                .modify(|s| {
+                    if !s.mcp.auto_setup_done.contains(&key) {
+                        s.mcp.auto_setup_done.push(key.clone());
+                    }
+                })
+                .await;
+            if let Err(err) = recorded {
+                tracing::warn!(%err, "automatic AI setup not recorded");
+            }
+            if report.changed() {
+                daemon.sink.ai_setup_completed(&display);
+            }
+        });
     }
 
     pub(crate) fn update_notice(&self) -> Option<cobalt_core::mcp::CobaltUpdateNotice> {

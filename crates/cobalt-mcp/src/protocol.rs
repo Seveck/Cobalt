@@ -113,6 +113,7 @@ impl Session {
                 self.ctx.client_name = name.chars().take(64).collect();
                 self.daemon
                     .rename_client(self.client_id, &self.ctx.client_name);
+                self.daemon.client_introduced(&self.ctx.client_name);
             }
         }
         self.roots_supported = params.pointer("/capabilities/roots").is_some();

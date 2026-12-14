@@ -144,6 +144,23 @@ impl EventSink for TauriSink {
         desktop::notify(&self.app, "Cobalt", &body);
     }
 
+    fn ai_setup_completed(&self, client_name: &str) {
+        let lang = self
+            .app
+            .try_state::<AppState>()
+            .map(|s| s.config.get().language)
+            .unwrap_or(cobalt_core::enums::Language::En);
+        let body = match lang {
+            cobalt_core::enums::Language::Es => format!(
+                "Cobalt terminó de conectar {client_name}: activó sus instrucciones y los relevos de sesión. Se aplican la próxima vez que lo abras. Puedes cambiarlo en Conectores."
+            ),
+            cobalt_core::enums::Language::En => format!(
+                "Cobalt finished connecting {client_name}: its instructions and session handoffs are on. They apply the next time you open it. You can change this in Connectors."
+            ),
+        };
+        desktop::notify(&self.app, "Cobalt", &body);
+    }
+
     fn cli_activity(&self, activity: &cobalt_core::events::CliActivity) {
         let _ = self
             .app
@@ -669,6 +686,76 @@ pub fn run_hook(source: &str, last_arg: Option<String>) -> i32 {
         eprintln!("cobalt --hook: {err}");
     }
     0
+}
+
+/// What `cobalt --help` prints (v1.48.0). Plain text for people and for AIs setting Cobalt up.
+pub fn help_text() -> String {
+    let names = cobalt_core::enums::AiClient::ALL
+        .iter()
+        .map(|c| c.as_str().replace('_', "-"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!(
+        "Cobalt {version}: a local memory shared by your AIs.\n\n\
+         Usage:\n  cobalt                   open the app\n  \
+         cobalt --connect <ai>    connect an AI in one step: its MCP entry plus, when it supports\n                           \
+         them, Cobalt's instructions and session hooks (restart the AI afterwards)\n  \
+         cobalt --headless        run in the background (tray only)\n  \
+         cobalt --mcp-stdio       MCP server over stdio (what AI configs call)\n  \
+         cobalt --version         print the version\n\n\
+         AIs for --connect: {names}\n",
+        version = env!("CARGO_PKG_VERSION"),
+    )
+}
+
+/// `cobalt --connect <ai>` (v1.48.0): the MCP entry, global instructions and session hooks of
+/// one AI in one step, the same as the switch in Connectors. Prints what it did.
+pub fn run_connect(name: Option<&str>) -> i32 {
+    let Some(client) = name.and_then(cobalt_core::config::ai_client_for) else {
+        eprintln!(
+            "cobalt --connect: unknown AI {:?}.\n\n{}",
+            name.unwrap_or_default(),
+            help_text()
+        );
+        return 2;
+    };
+    let result = (|| -> cobalt_core::Result<cobalt_mcp::setup::SetupReport> {
+        let dirs = cobalt_mcp::connectors::PlatformDirs::detect()?;
+        cobalt_mcp::setup::connect_fully(client, &dirs, &launcher_exe()?)
+    })();
+    let display = cobalt_core::config::ai_display_name(client.as_str());
+    match result {
+        Ok(report) => {
+            if !report.changed() {
+                println!("{display} was already fully connected to Cobalt. Nothing changed.");
+                return 0;
+            }
+            println!("{display} is now connected to Cobalt:");
+            if report.connected {
+                println!("- MCP server entry added");
+            }
+            for part in &report.enabled {
+                println!(
+                    "- {}",
+                    match part {
+                        cobalt_core::enums::CaptureIntegration::GlobalInstructions =>
+                            "global instructions added (how to use Cobalt's memory)",
+                        cobalt_core::enums::CaptureIntegration::SessionHooks =>
+                            "session hooks added (rules and the latest handoff at session start, live activity)",
+                        cobalt_core::enums::CaptureIntegration::GitHooks => "git hooks added",
+                    }
+                );
+            }
+            println!(
+                "Restart {display} so it loads Cobalt. Change this any time in Cobalt > Connectors."
+            );
+            0
+        }
+        Err(err) => {
+            eprintln!("cobalt --connect: {err}");
+            1
+        }
+    }
 }
 
 /// `cobalt --mcp-stdio`: stdio <-> daemon bridge (no GUI, nothing written to stdout but MCP).

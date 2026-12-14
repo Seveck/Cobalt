@@ -502,6 +502,18 @@ async fn write_line<W: tokio::io::AsyncWrite + Unpin>(out: &mut W, line: &str) -
 
 /// Relays between the client and the daemon, reconnecting (and replaying the MCP handshake)
 /// whenever the daemon restarts, so the client never sees "connection closed".
+/// One line from the AI client as text. MCP is UTF-8, but a line typed or piped from a legacy
+/// Windows terminal arrives in its ANSI code page (`é` as one byte): read it as Windows-1252
+/// instead of ending the whole session on the first accent (v1.48.0).
+fn client_line(raw: &[u8]) -> String {
+    let raw = raw.strip_suffix(b"\n").unwrap_or(raw);
+    let raw = raw.strip_suffix(b"\r").unwrap_or(raw);
+    match std::str::from_utf8(raw) {
+        Ok(text) => text.to_owned(),
+        Err(_) => encoding_rs::WINDOWS_1252.decode(raw).0.into_owned(),
+    }
+}
+
 pub async fn run_bridge<I, O>(
     home: &Path,
     respawn: Option<&Path>,
@@ -515,8 +527,18 @@ where
 {
     let (tx, mut rx) = tokio::sync::mpsc::channel::<String>(256);
     tokio::spawn(async move {
-        let mut lines = input.lines();
-        while let Ok(Some(line)) = lines.next_line().await {
+        let mut input = input;
+        let mut raw = Vec::new();
+        loop {
+            raw.clear();
+            match input.read_until(b'\n', &mut raw).await {
+                Ok(0) | Err(_) => break,
+                Ok(_) => {}
+            }
+            let line = client_line(&raw);
+            if line.is_empty() {
+                continue;
+            }
             if tx.send(line).await.is_err() {
                 break;
             }
@@ -700,6 +722,15 @@ pub async fn send_hook(home: &Path, env: &crate::capture::HookEnvelope) -> Resul
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn client_lines_survive_legacy_windows_accents() {
+        // UTF-8 (every MCP client) passes through; CRLF is trimmed.
+        assert_eq!(client_line("decisión\r\n".as_bytes()), "decisión");
+        // "decisión autenticación" typed in a Windows-1252 terminal.
+        let ansi = b"{\"q\":\"decisi\xf3n autenticaci\xf3n \x93ok\x94\"}\n";
+        assert_eq!(client_line(ansi), "{\"q\":\"decisión autenticación “ok”\"}");
+    }
 
     #[test]
     fn background_start_marker_follows_the_setting() {

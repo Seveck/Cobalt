@@ -62,6 +62,21 @@ curl -s http://127.0.0.1:7437/api/v1/health        # → {"status":"ok",...}
 
 ## 2. How to connect — pick ONE way
 
+**Asked to connect yourself to Cobalt?** Run the installed executable with `--connect` and your
+name, then ask the user to restart you:
+
+```
+<path-to-cobalt> --connect claude-code     # also: codex-cli, gemini-cli, antigravity, cursor,
+                                           # windsurf, cline, claude-desktop
+```
+
+It adds Cobalt's MCP entry and, when you support them, Cobalt's instructions and session hooks
+(rules and the latest handoff at session start, live activity), exactly like the switch in
+Connectors, and prints what it changed. Prefer it over editing your config by hand or
+`claude mcp add`, which only add the MCP entry. `<path-to-cobalt> --help` lists the options.
+If you connected yourself anyway, Cobalt completes the rest the first time you connect
+(v1.48.0) and tells the user.
+
 | Your situation | Use |
 |---|---|
 | Your client supports MCP and launches local commands (Claude Desktop/Code, Cursor, Windsurf, Cline, Codex CLI, Gemini CLI, LM Studio, Continue, …) | **2.1 MCP stdio** |
@@ -97,8 +112,10 @@ command = "/absolute/path/to/cobalt"
 args = ["--mcp-stdio"]
 ```
 
-- **Easiest:** Cobalt → *Connectors* configures Claude Desktop, Claude Code, Cursor, Windsurf,
-  Cline, Gemini CLI and Codex CLI with one switch (it backs up the client config first).
+- **Easiest:** Cobalt → *Connectors* (or `cobalt --connect <ai>`) configures Claude Desktop,
+  Claude Code, Cursor, Windsurf, Cline, Gemini CLI, Codex CLI and Antigravity with one switch: the
+  MCP entry plus instructions and session hooks where supported (it backs up the client config
+  first).
 - Binary path: the installed app's executable (development build: `<repo>/target/debug/cobalt`).
 - Identity: Cobalt names you by `clientInfo.name` from `initialize`. Send a stable, honest name
   (e.g. `ollama-agent`); it appears in the user's activity feed and telemetry.

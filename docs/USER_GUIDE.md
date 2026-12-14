@@ -350,9 +350,13 @@ Dónde: Conectores → Asistentes compatibles (1 clic).
 2. Activa su interruptor y reinicia el asistente. Pídele que busque una nota guardada.
 3. Desactiva el interruptor para retirar la conexión.
 
-Límites: Cobalt respalda la configuración y protege archivos inválidos. Usa MCP Doctor si falla.
+El interruptor lo deja todo listo en un paso: la conexión y, si esa IA lo admite, las instrucciones de uso de Cobalt y la actividad con relevos de sesión. Al desactivarlo se quita todo.
 
-Palabras clave: conectar Claude, Codex, Gemini.
+También puedes pedírselo a la propia IA: dile «conéctate a Cobalt». La IA ejecuta `cobalt --connect <nombre de la IA>`, que hace lo mismo que el interruptor. Si una IA se conecta por su cuenta y solo añade la conexión, Cobalt completa el resto la primera vez que se conecta y te avisa con una notificación.
+
+Límites: Cobalt respalda la configuración y protege archivos inválidos. Usa MCP Doctor si falla. Cobalt solo completa una IA una vez y solo si no tiene nada activado; lo que tú desactives en Conectores se queda desactivado. Los cambios se aplican la próxima vez que abras la IA.
+
+Palabras clave: conectar Claude, Codex, Gemini, conéctate a Cobalt, --connect.
 
 [Llévame ahí](cobalt://open/connectors)
 
@@ -1173,7 +1177,7 @@ Palabras clave: preguntar, dudas, soporte, asistente, cómo hago.
 
 ### Actualizaciones
 
-Cobalt busca versiones nuevas unos segundos después de abrirse, también cuando lo abrió una de tus IAs en segundo plano. Si hay una, aparece un aviso con Actualizar ahora y Más tarde.
+Cobalt busca versiones nuevas unos segundos después de abrirse, también cuando lo abrió una de tus IAs en segundo plano, y vuelve a mirar cada 6 horas mientras sigue abierto. Si hay una, aparece un aviso con Actualizar ahora y Más tarde.
 
 Dónde: aviso abajo a la derecha. Interruptor en Ayuda (botón ?) → Acerca de → Buscar actualizaciones al abrir.
 
@@ -1291,7 +1295,7 @@ Para uso personal es gratis (estudio, proyectos propios, productividad personal)
 Sí. En Limpiar memoria → Por origen, pulsa Borrar todo en esa IA. Antes se guarda un punto de restauración.
 
 **¿Puedo saber si hay una versión nueva de Cobalt?**
-Sí. Cobalt lo comprueba al abrirse y te avisa. También puedes pulsar Buscar ahora en Ayuda (botón ?) → Acerca de.
+Sí. Cobalt lo comprueba al abrirse y cada 6 horas mientras sigue abierto, y te avisa. También puedes pulsar Buscar ahora en Ayuda (botón ?) → Acerca de.
 
 **¿Puedo preguntarle al chat cómo se hace algo en Cobalt?**
 Sí. Responde con los pasos y un botón Llévame ahí. También tienes la sección Ayuda.

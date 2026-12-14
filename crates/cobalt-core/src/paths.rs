@@ -35,6 +35,12 @@ pub const MCP_STDIO_FLAG: &str = "--mcp-stdio";
 pub const HEADLESS_FLAG: &str = "--headless";
 /// CLI flag used by client hooks: `cobalt --hook <source>` (event JSON on stdin or as last arg).
 pub const HOOK_FLAG: &str = "--hook";
+/// `cobalt --connect <ai>`: connects an AI to Cobalt in one step (its MCP entry, global
+/// instructions and session hooks, whatever it supports) and prints what it did (v1.48.0).
+pub const CONNECT_FLAG: &str = "--connect";
+/// `cobalt --help` / `cobalt --version`: print and exit, never open the window (v1.48.0).
+pub const HELP_FLAG: &str = "--help";
+pub const VERSION_FLAG: &str = "--version";
 /// Hook events received while the daemon was down, replayed at the next start.
 pub const HOOK_QUEUE_FILE: &str = "hook-queue.jsonl";
 

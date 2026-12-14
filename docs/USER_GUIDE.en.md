@@ -350,9 +350,13 @@ Where: Connectors → Supported AI assistants (1-click).
 2. Turn on its switch and restart the assistant. Ask it to find a saved note.
 3. Turn off the switch to disconnect it.
 
-Limits: Cobalt backs up the settings and protects invalid settings files. Use MCP Doctor if the connection fails.
+The switch sets everything up in one step: the connection and, when that AI supports them, Cobalt's usage instructions and live activity with session handoffs. Turning it off removes all of it.
 
-Keywords: connect Claude, Codex, Gemini.
+You can also ask the AI itself: tell it "connect to Cobalt". The AI runs `cobalt --connect <AI name>`, which does the same as the switch. If an AI connects on its own and only adds the connection, Cobalt completes the rest the first time it connects and tells you with a notification.
+
+Limits: Cobalt backs up the settings and protects invalid settings files. Use MCP Doctor if the connection fails. Cobalt completes an AI only once and only if nothing of it is on; whatever you turn off in Connectors stays off. Changes apply the next time you open the AI.
+
+Keywords: connect Claude, Codex, Gemini, connect to Cobalt, --connect.
 
 [Take me there](cobalt://open/connectors)
 
@@ -1173,7 +1177,7 @@ Keywords: ask a question, help, support, assistant, how do I.
 
 ### Updates
 
-Cobalt checks for new versions a few seconds after it opens, also when one of your AIs started it in the background. If one is available, a notice shows Update now and Later.
+Cobalt checks for new versions a few seconds after it opens, also when one of your AIs started it in the background, and again every 6 hours while it stays open. If one is available, a notice shows Update now and Later.
 
 Where: notice in the bottom right. The switch is in Help (? button) → About → Check for updates on startup.
 
@@ -1291,7 +1295,7 @@ Personal use is free (study, your own projects, personal productivity), and so i
 Yes. In Clean up memory → By origin, press Delete all on that AI. A restore point is saved first.
 
 **Can I see if there's a new version of Cobalt?**
-Yes. Cobalt checks when it opens and tells you if there's one. You can also click Check now in Help (? button) → About.
+Yes. Cobalt checks when it opens and every 6 hours while it stays open, and tells you if there's one. You can also click Check now in Help (? button) → About.
 
 **Can I ask the chat how to do something in Cobalt?**
 Yes. It gives you steps and a Take me there button. You can also open Help.
