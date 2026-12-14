@@ -9,6 +9,7 @@ import {
   Layers,
   Loader2,
   Moon,
+  Paintbrush,
   Palette,
   Pencil,
   RefreshCw,
@@ -635,7 +636,7 @@ export function ThemeStoreView() {
                               {isBusy ? (
                                 <Loader2 size={10} className="shrink-0 animate-spin" aria-hidden />
                               ) : (
-                                <GemIcon size={10} className="shrink-0" aria-hidden />
+                                <Paintbrush size={10} className="shrink-0" aria-hidden />
                               )}
                               <span>{t("store.applyShort")}</span>
                             </button>
@@ -823,7 +824,7 @@ export function ThemeStoreView() {
                             {isBusy ? (
                               <Loader2 size={11} className="shrink-0 animate-spin" aria-hidden />
                             ) : (
-                              <GemIcon size={11} className="shrink-0" aria-hidden />
+                              <Paintbrush size={11} className="shrink-0" aria-hidden />
                             )}
                             <span>{t("store.applyShort")}</span>
                           </button>
@@ -1047,7 +1048,7 @@ export function ThemeStoreView() {
                                   {isBusy ? (
                                     <Loader2 size={11} className="shrink-0 animate-spin" aria-hidden />
                                   ) : (
-                                    <GemIcon size={11} className="shrink-0" aria-hidden />
+                                    <Paintbrush size={11} className="shrink-0" aria-hidden />
                                   )}
                                   <span>{t("store.applyShort")}</span>
                                 </button>

@@ -27,6 +27,7 @@ import {
   Loader2,
   Lock,
   Package,
+  Plug,
   Plus,
   RotateCcw,
   Save,
@@ -35,7 +36,6 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { GemIcon } from "@/components/icons/GemIcon";
 import { backendCall } from "@/lib/backend";
 import { copyToClipboard, pickPaths, pickSavePath, pickSinglePath, useFileDrop } from "@/lib/dialogs";
 import { focusNodes } from "@/lib/focusNodes";
@@ -1349,7 +1349,7 @@ export function ToolsView() {
                         aria-hidden
                       />
                     ) : (
-                      <GemIcon size={12} aria-hidden />
+                      <Plug size={12} aria-hidden />
                     )}
                     {t("tools.webBridge.buildButton")}
                   </button>

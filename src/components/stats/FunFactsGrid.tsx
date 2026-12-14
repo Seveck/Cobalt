@@ -5,12 +5,12 @@ import {
   Calendar,
   CalendarDays,
   Clock,
+  Coins,
   Flame,
   FolderKanban,
   Layers,
   Zap,
 } from "lucide-react";
-import { GemIcon } from "@/components/icons/GemIcon";
 import { formatAiClientName, formatCompactNumber, formatTokenCount } from "@/lib/format";
 import { staggerStyle } from "@/lib/motion";
 import { formatSavingsEstimate } from "@/lib/savings";
@@ -258,7 +258,7 @@ export function FunFactsGrid({ stats, currentYear }: FunFactsGridProps) {
               <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-bone-subtle">
                 {t("stats.facts.tokensSavedTitle")}
               </span>
-              <GemIcon size={14} className="shrink-0 text-verdigris" aria-hidden />
+              <Coins size={14} className="shrink-0 text-verdigris" aria-hidden />
             </div>
 
             <div className="mt-3 font-mono text-2xl font-semibold tabular-nums text-verdigris">

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
+  BrushCleaning,
   Check,
   CheckCircle2,
   GitMerge,
@@ -11,7 +12,6 @@ import {
   Scale,
   X,
 } from "lucide-react";
-import { GemIcon } from "@/components/icons/GemIcon";
 import { backendCall } from "@/lib/backend";
 import { toDisplayError, type DisplayError } from "@/lib/friendlyError";
 import { isUnsupportedError } from "@/lib/ipc";
@@ -726,7 +726,7 @@ export function CleanBrainPanel({ onClose, onInspectMemory }: CleanBrainPanelPro
       <div className="flex items-center justify-between gap-2 border-b border-rule px-4 py-3">
         <div>
           <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-cobalt-ink">
-            <GemIcon size={11} aria-hidden />
+            <BrushCleaning size={11} aria-hidden />
             {t("cleanBrain.title")}
           </div>
           <p className="mt-0.5 text-[11px] text-bone-muted">{t("cleanBrain.subtitle")}</p>

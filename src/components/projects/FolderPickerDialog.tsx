@@ -4,6 +4,7 @@ import {
   Check,
   FileText,
   Folder,
+  FolderCheck,
   FolderCode,
   FolderInput,
   FolderPlus,
@@ -14,7 +15,6 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { GemIcon } from "@/components/icons/GemIcon";
 import { backendCall } from "@/lib/backend";
 import { formatCount } from "@/lib/format";
 import { toDisplayError, type DisplayError } from "@/lib/friendlyError";
@@ -470,7 +470,7 @@ export function FolderPickerDialog({
 
         {autoDetectedProject && (
           <div className="flex items-center gap-2 border-b border-verdigris-rule/60 bg-verdigris-wash/45 px-4 py-2 text-[11px] text-verdigris">
-            <GemIcon size={12} className="shrink-0" aria-hidden />
+            <FolderCheck size={12} className="shrink-0" aria-hidden />
             <span className="truncate">
               {t("folders.dropDialog.autoDetectedBanner", {
                 project: autoDetectedProject.name,

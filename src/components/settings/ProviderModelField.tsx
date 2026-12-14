@@ -12,6 +12,7 @@ import {
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import {
+  BadgeCheck,
   Check,
   ChevronDown,
   List,
@@ -21,7 +22,6 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { GemIcon } from "@/components/icons/GemIcon";
 import { ErrorAlert } from "@/components/ui";
 import {
   isNonChatModel,
@@ -525,7 +525,7 @@ export function ProviderModelField({
                         <span className="truncate">{modelId}</span>
                         {recommended && (
                           <span className="inline-flex shrink-0 items-center gap-1 rounded-[2px] border border-verdigris-rule bg-verdigris-wash px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.06em] text-verdigris">
-                            <GemIcon size={9} aria-hidden />
+                            <BadgeCheck size={9} aria-hidden />
                             {t("assistant.settings.form.modelRecommendedBadge")}
                           </span>
                         )}
@@ -639,7 +639,7 @@ export function ProviderModelField({
                 <span className="truncate text-bone">{value}</span>
                 {selectedIsRecommended && (
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-[2px] border border-verdigris-rule bg-verdigris-wash px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.06em] text-verdigris">
-                    <GemIcon size={9} aria-hidden />
+                    <BadgeCheck size={9} aria-hidden />
                     {t("assistant.settings.form.modelRecommendedBadge")}
                   </span>
                 )}

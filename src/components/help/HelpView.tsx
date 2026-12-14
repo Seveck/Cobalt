@@ -5,8 +5,7 @@
  */
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LifeBuoy, MessageSquare, ScrollText, Search } from "lucide-react";
-import { GemIcon } from "@/components/icons/GemIcon";
+import { LifeBuoy, Map as MapIcon, MessageSquare, ScrollText, Search } from "lucide-react";
 import guideEs from "../../../docs/USER_GUIDE.md?raw";
 import guideEn from "../../../docs/USER_GUIDE.en.md?raw";
 import { AssistantMarkdown } from "@/components/assistant/AssistantMarkdown";
@@ -149,7 +148,7 @@ export function HelpView() {
                 onClick={() => useUiStore.getState().setGettingStartedOpen(true)}
                 className="inline-flex items-center gap-1.5 rounded-[2px] border border-rule-strong bg-surface-2 px-3 py-1.5 font-mono text-[11px] font-semibold text-bone transition-colors hover:bg-surface-3 focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none"
               >
-                <GemIcon size={12} aria-hidden />
+                <MapIcon size={12} aria-hidden />
                 {t("gettingStarted.open")}
               </button>
               <button

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Clock, GitBranch, MoreHorizontal, SearchCode } from "lucide-react";
-import { GemIcon } from "@/components/icons/GemIcon";
+import { BrushCleaning, Clock, GitBranch, MoreHorizontal, SearchCode } from "lucide-react";
 
 export type MapTool = "rag" | "timeTravel" | "clean" | "branches";
 
@@ -12,7 +11,7 @@ interface MapToolsMenuProps {
 }
 
 const ITEMS: { tool: MapTool; icon: ReactNode }[] = [
-  { tool: "clean", icon: <GemIcon size={13} aria-hidden /> },
+  { tool: "clean", icon: <BrushCleaning size={13} aria-hidden /> },
   { tool: "timeTravel", icon: <Clock size={13} aria-hidden /> },
   { tool: "rag", icon: <SearchCode size={13} aria-hidden /> },
   { tool: "branches", icon: <GitBranch size={13} aria-hidden /> },

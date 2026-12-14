@@ -1,6 +1,6 @@
 import { memo, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, ArrowUpRight, Check, FilterX, Loader2, X } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Check, FilterX, Loader2, Paintbrush, X } from "lucide-react";
 import { GemIcon } from "@/components/icons/GemIcon";
 import { useShallow } from "zustand/react/shallow";
 import { focusNodes } from "@/lib/focusNodes";
@@ -157,7 +157,7 @@ const ThemeToastItem = memo(function ThemeToastItem({ toast }: { toast: ThemeToa
                 {applying ? (
                   <Loader2 size={10} className="animate-spin" aria-hidden />
                 ) : (
-                  <GemIcon size={10} aria-hidden />
+                  <Paintbrush size={10} aria-hidden />
                 )}
                 {t("common.apply")}
               </button>
