@@ -78,8 +78,11 @@ impl QdrantSidecar {
     }
 
     async fn wait_ready(&mut self, timeout: Duration) -> Result<()> {
+        // The sidecar is always on this machine: never through a system proxy (macOS and
+        // corporate networks set one, and it cannot reach 127.0.0.1).
         let client = reqwest::Client::builder()
             .timeout(Duration::from_secs(2))
+            .no_proxy()
             .build()
             .map_err(|e| CobaltError::Engine(e.to_string()))?;
         let url = format!("{}/readyz", self.http_endpoint());

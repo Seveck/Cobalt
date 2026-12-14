@@ -52,11 +52,20 @@ impl Http {
                 Ok::<_, CobaltError>((header, key))
             })
             .transpose()?;
-        let client = reqwest::Client::builder()
+        let mut client = reqwest::Client::builder()
             .redirect(reqwest::redirect::Policy::none())
-            .timeout(Duration::from_secs(20))
-            .build()
-            .map_err(engine_error)?;
+            .timeout(Duration::from_secs(20));
+        // A database on this machine is reached directly, never through a system proxy.
+        let local = match url.host() {
+            Some(url::Host::Domain(host)) => host.eq_ignore_ascii_case("localhost"),
+            Some(url::Host::Ipv4(ip)) => ip.is_loopback(),
+            Some(url::Host::Ipv6(ip)) => ip.is_loopback(),
+            None => false,
+        };
+        if local {
+            client = client.no_proxy();
+        }
+        let client = client.build().map_err(engine_error)?;
         Ok(Self { client, url, key })
     }
 }
