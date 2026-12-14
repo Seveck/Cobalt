@@ -10,6 +10,7 @@ Cobalt it starts does not meet another running Cobalt. Exits non-zero on the fir
 """
 
 import argparse
+import http.server
 import json
 import os
 import shutil
@@ -17,6 +18,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.request
 from pathlib import Path
@@ -29,6 +31,35 @@ def check(name, ok, detail=""):
     print(f"{'PASS' if ok else 'FAIL'}  {name}{('  -- ' + detail) if detail and not ok else ''}", flush=True)
     if not ok:
         raise SystemExit(f"smoke test failed: {name}: {detail}")
+
+
+# A local stand-in for the GitHub "latest release" API (debug builds read COBALT_DEV_UPDATE_API).
+FAKE_RELEASE = {
+    "tag_name": "v9.9.9",
+    "html_url": "https://github.com/Seveck/Cobalt/releases",
+    "body": "Smoke test release",
+    "published_at": "2026-01-01T00:00:00Z",
+    "draft": False,
+    "prerelease": False,
+}
+
+
+class _FakeReleaseHandler(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        body = json.dumps(FAKE_RELEASE).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *_):
+        pass
+
+
+_fake_server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _FakeReleaseHandler)
+threading.Thread(target=_fake_server.serve_forever, daemon=True).start()
+FAKE_RELEASE_API = f"http://127.0.0.1:{_fake_server.server_address[1]}/releases/latest"
 
 
 class Env:
@@ -49,6 +80,7 @@ class Env:
             COBALT_HOME=str(self.cobalt_home),
             COBALT_DEV_AUTO_SETUP="1",
             COBALT_DEV_PRETEND_VERSION="0.1.0",
+            COBALT_DEV_UPDATE_API=FAKE_RELEASE_API,
             RUST_LOG="warn",
         )
         self.env = env
@@ -324,14 +356,9 @@ def run_all(env, models):
           new_id in by_id and by_id[new_id].get("file_changed") is not True and not by_id[new_id].get("source_state"), text[:500])
     s.close()
 
-    # 9. Update notice: a background Cobalt finds the newer release and the AI is told.
-    latest = None
-    try:
-        req = urllib.request.Request("https://api.github.com/repos/Seveck/Cobalt/releases/latest",
-                                     headers={"User-Agent": "cobalt-smoke-test"})
-        latest = json.load(urllib.request.urlopen(req, timeout=20)).get("tag_name")
-    except Exception as e:  # rate limited or offline: the app cannot check either
-        print(f"SKIP  update notice (GitHub API unavailable here: {e})")
+    # 9. Update notice: a background Cobalt finds the newer release (served by a local fake
+    # release API, so GitHub rate limits never skip it) and the AI is told.
+    latest = FAKE_RELEASE["tag_name"]
     if latest:
         deadline = time.time() + 60
         text = ""

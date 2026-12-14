@@ -185,7 +185,9 @@ mod tests {
         // Fake qdrant: serves a `readyz` file over HTTP on the port Cobalt assigned.
         let bin = script(
             dir.path(),
-            r#"cd "$QDRANT__STORAGE__STORAGE_PATH" && echo ok > readyz && exec python3 -m http.server "$QDRANT__SERVICE__HTTP_PORT" --bind 127.0.0.1"#,
+            // TCPServer, not `-m http.server`: that one looks up the host name first, which takes
+            // over 30 s on some macOS machines.
+            r#"cd "$QDRANT__STORAGE__STORAGE_PATH" && echo ok > readyz && exec python3 -c 'import http.server as h, os, socketserver as s; s.TCPServer(("127.0.0.1", int(os.environ["QDRANT__SERVICE__HTTP_PORT"])), h.SimpleHTTPRequestHandler).serve_forever()'"#,
         );
         let started = QdrantSidecar::start(&config(dir.path(), bin, Duration::from_secs(30))).await;
         if let Err(err) = &started {

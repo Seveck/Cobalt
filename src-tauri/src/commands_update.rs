@@ -95,15 +95,32 @@ fn current_version() -> String {
     env!("CARGO_PKG_VERSION").to_owned()
 }
 
+/// Where the latest release is read. Development builds can point it at a local test server
+/// with `COBALT_DEV_UPDATE_API` (end-to-end tests); release builds always ask GitHub.
+fn latest_release_api() -> String {
+    #[cfg(debug_assertions)]
+    if let Ok(url) = std::env::var("COBALT_DEV_UPDATE_API")
+        && !url.trim().is_empty()
+    {
+        return url.trim().to_owned();
+    }
+    LATEST_RELEASE_API.to_owned()
+}
+
 async fn fetch_update() -> CmdResult<UpdateInfo> {
     let current = current_version();
-    let client = reqwest::Client::builder()
+    let api = latest_release_api();
+    let mut client = reqwest::Client::builder()
         .timeout(Duration::from_secs(8))
-        .user_agent("Cobalt-Desktop")
+        .user_agent("Cobalt-Desktop");
+    if api != LATEST_RELEASE_API {
+        client = client.no_proxy();
+    }
+    let client = client
         .build()
         .map_err(|e| CobaltError::Internal(e.to_string()))?;
     let response = client
-        .get(LATEST_RELEASE_API)
+        .get(&api)
         .header("Accept", "application/vnd.github+json")
         .send()
         .await
