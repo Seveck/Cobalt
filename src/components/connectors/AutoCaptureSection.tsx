@@ -8,8 +8,8 @@ import {
   Puzzle,
   Radio,
   ShieldCheck,
+  Radar,
 } from "lucide-react";
-import { GemIcon } from "@/components/icons/GemIcon";
 import { backendCall } from "@/lib/backend";
 import { formatAiClientName, pathBasename } from "@/lib/format";
 import { toDisplayError, type DisplayError } from "@/lib/friendlyError";
@@ -176,7 +176,7 @@ export function AutoCaptureSection({
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-rule pb-4">
         <div className="max-w-3xl">
           <h2 className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-bone">
-            <GemIcon size={13} className="text-cobalt-ink" aria-hidden />
+            <Radar size={13} className="text-cobalt-ink" aria-hidden />
             03 — {t("capture.title")}
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-bone-muted">{t("capture.subtitle")}</p>
