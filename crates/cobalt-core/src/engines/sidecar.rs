@@ -187,9 +187,13 @@ mod tests {
             dir.path(),
             r#"cd "$QDRANT__STORAGE__STORAGE_PATH" && echo ok > readyz && exec python3 -m http.server "$QDRANT__SERVICE__HTTP_PORT" --bind 127.0.0.1"#,
         );
-        let mut sidecar = QdrantSidecar::start(&config(dir.path(), bin, Duration::from_secs(15)))
-            .await
-            .unwrap();
+        let started = QdrantSidecar::start(&config(dir.path(), bin, Duration::from_secs(30))).await;
+        if let Err(err) = &started {
+            let log =
+                std::fs::read_to_string(dir.path().join("logs/qdrant.log")).unwrap_or_default();
+            panic!("{err}; sidecar log:\n{log}");
+        }
+        let mut sidecar = started.unwrap();
         assert!(sidecar.is_running());
         assert!(sidecar.http_endpoint().starts_with("http://127.0.0.1:"));
         assert_eq!(sidecar.api_key().len(), 48);

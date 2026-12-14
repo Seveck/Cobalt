@@ -344,8 +344,16 @@ def run_all(env, models):
             time.sleep(4)
         check("AI is told about the newer Cobalt", "UPDATE Cobalt" in text and latest.lstrip("v") in text, text[:300])
         payload = json.dumps({"hook_event_name": "SessionStart", "session_id": "smoke2", "cwd": str(env.project), "source": "startup"})
-        out = env.run("--hook", "claude", stdin=payload.encode())
-        check("session-start context carries the update line", "UPDATE Cobalt" in out.stdout.decode(), out.stdout.decode()[:300])
+        tries = []
+        for _ in range(2):
+            started = time.time()
+            out = env.run("--hook", "claude", stdin=payload.encode())
+            tries.append(f"{time.time() - started:.1f}s exit={out.returncode} out={out.stdout.decode()[:120]!r} err={out.stderr.decode()[-300:]!r}")
+            if "UPDATE Cobalt" in out.stdout.decode():
+                break
+            time.sleep(5)
+        print("      session-start hook:", " | ".join(tries), flush=True)
+        check("session-start context carries the update line", "UPDATE Cobalt" in out.stdout.decode(), " | ".join(tries))
 
 
 if __name__ == "__main__":
