@@ -35,18 +35,16 @@ export const GemIcon: LucideIcon = forwardRef<SVGSVGElement, LucideProps>(functi
       fill="none"
       stroke={color}
       strokeWidth={resolvedStrokeWidth}
-      strokeLinecap="square"
-      strokeLinejoin="miter"
-      strokeMiterlimit={10}
+      strokeLinecap="round"
+      strokeLinejoin="round"
       className={className}
       {...rest}
     >
-      <polygon points="2,9 8,9 12,21" fill="currentColor" fillOpacity={0.35} stroke="none" />
-      <polygon points="7,3 17,3 22,9 12,21 2,9" vectorEffect={vectorEffect} />
-      <line x1="2" y1="9" x2="22" y2="9" vectorEffect={vectorEffect} />
-      <polyline points="8,9 12,21 16,9" vectorEffect={vectorEffect} />
-      <polyline points="7,3 8,9" vectorEffect={vectorEffect} />
-      <polyline points="17,3 16,9" vectorEffect={vectorEffect} />
+      <polygon points="6.5,4 17.5,4 21.5,9.5 12,20 2.5,9.5" vectorEffect={vectorEffect} />
+      <line x1="2.5" y1="9.5" x2="21.5" y2="9.5" vectorEffect={vectorEffect} />
+      <polyline points="8,9.5 12,20 16,9.5" vectorEffect={vectorEffect} />
+      <polyline points="10,4 8,9.5" vectorEffect={vectorEffect} />
+      <polyline points="14,4 16,9.5" vectorEffect={vectorEffect} />
       {children}
     </svg>
   );
