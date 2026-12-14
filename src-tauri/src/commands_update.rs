@@ -31,6 +31,8 @@ const RELEASES_PAGE: &str = "https://github.com/Seveck/Cobalt/releases";
 /// Short pause so the check never competes with the first paint; the request itself runs in the
 /// background and does not slow startup.
 const STARTUP_DELAY: Duration = Duration::from_secs(2);
+/// Later checks while Cobalt keeps running.
+const RECHECK_INTERVAL: Duration = Duration::from_secs(6 * 60 * 60);
 
 /// Newer, not skipped version found by this run's automatic check.
 static PENDING: Mutex<Option<UpdateInfo>> = Mutex::new(None);
@@ -343,47 +345,57 @@ fn open_in_browser(url: &str) -> std::io::Result<()> {
 pub fn spawn_startup_check(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(STARTUP_DELAY).await;
-        let state = app.state::<AppState>();
-        let Ok(settings) = state.store().load_settings().await else {
-            return;
-        };
-        if !settings.updates.check_on_start {
-            return;
+        // Cobalt often stays open for days in the tray: look again now and then, so a release
+        // published after it started is still announced (the notification stays once per
+        // version).
+        loop {
+            check_once(&app).await;
+            tokio::time::sleep(RECHECK_INTERVAL).await;
         }
-        let info = match fetch_update().await {
-            Ok(info) => info,
-            Err(err) => {
-                tracing::debug!(%err, "update check skipped");
-                return;
-            }
-        };
-        let Some(latest) = info.latest.clone() else {
-            return;
-        };
-        if !info.newer || settings.updates.dismissed_version.as_deref() == Some(latest.as_str()) {
-            return;
-        }
-        set_pending(Some(info.clone()));
-        state
-            .daemon
-            .set_update_notice(Some(cobalt_core::mcp::CobaltUpdateNotice {
-                current: info.current.clone(),
-                latest: latest.clone(),
-            }));
-        let _ = app.emit(EVENT_UPDATE_AVAILABLE, info);
-        let on_screen = app
-            .get_webview_window(crate::MAIN_WINDOW)
-            .and_then(|w| w.is_visible().ok())
-            .unwrap_or(false);
-        if on_screen || settings.updates.notified_version.as_deref() == Some(latest.as_str()) {
-            return;
-        }
-        notify_update(&app, &latest, settings.language);
-        let _ = state
-            .config
-            .modify(|s| s.updates.notified_version = Some(latest.clone()))
-            .await;
     });
+}
+
+async fn check_once(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    let Ok(settings) = state.store().load_settings().await else {
+        return;
+    };
+    if !settings.updates.check_on_start {
+        return;
+    }
+    let info = match fetch_update().await {
+        Ok(info) => info,
+        Err(err) => {
+            tracing::debug!(%err, "update check skipped");
+            return;
+        }
+    };
+    let Some(latest) = info.latest.clone() else {
+        return;
+    };
+    if !info.newer || settings.updates.dismissed_version.as_deref() == Some(latest.as_str()) {
+        return;
+    }
+    set_pending(Some(info.clone()));
+    state
+        .daemon
+        .set_update_notice(Some(cobalt_core::mcp::CobaltUpdateNotice {
+            current: info.current.clone(),
+            latest: latest.clone(),
+        }));
+    let _ = app.emit(EVENT_UPDATE_AVAILABLE, info);
+    let on_screen = app
+        .get_webview_window(crate::MAIN_WINDOW)
+        .and_then(|w| w.is_visible().ok())
+        .unwrap_or(false);
+    if on_screen || settings.updates.notified_version.as_deref() == Some(latest.as_str()) {
+        return;
+    }
+    notify_update(app, &latest, settings.language);
+    let _ = state
+        .config
+        .modify(|s| s.updates.notified_version = Some(latest.clone()))
+        .await;
 }
 
 fn notify_update(app: &AppHandle, latest: &str, language: cobalt_core::enums::Language) {

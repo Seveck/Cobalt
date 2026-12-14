@@ -114,25 +114,31 @@ export function UpdateNotice() {
       setInfo((prev) => prev ?? payload);
     };
 
-    void backendCall("pending_update", {})
-      .then(showIfEligible)
-      .catch(() => {
-        // Ignore if the backend is unavailable (e.g. non-Tauri browser preview).
-      });
+    const askPending = () => {
+      void backendCall("pending_update", {})
+        .then(showIfEligible)
+        .catch(() => {
+          // Ignore if the backend is unavailable (e.g. non-Tauri browser preview).
+        });
+    };
 
+    // Listen first, then ask: a check that finishes in between is never lost.
     void backendOn("cobalt://update-available", (payload) => {
       if (cancelled || !payload || !payload.newer || !payload.latest) return;
       if (hiddenVersionRef.current === payload.latest) return;
       clearCloseTimer();
       setClosing(false);
       setInfo(payload);
-    }).then((u) => {
-      if (cancelled) {
-        u();
-      } else {
-        off = u;
-      }
-    });
+    })
+      .then((u) => {
+        if (cancelled) {
+          u();
+        } else {
+          off = u;
+        }
+      })
+      .catch(() => {})
+      .finally(askPending);
 
     const local = (e: Event) => {
       const detail = (e as CustomEvent<UpdateInfo>).detail;
