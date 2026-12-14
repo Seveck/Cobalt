@@ -13,6 +13,7 @@ chroma = ["dep:reqwest"]
 lancedb = ["dep:lancedb", "dep:arrow-array", "dep:arrow-schema", "dep:futures-util"]
 
 [dependencies]
+dunce = "1"
 cobalt-core.workspace = true
 cobalt-embeddings = { path = "../cobalt-embeddings" }
 chrono.workspace = true

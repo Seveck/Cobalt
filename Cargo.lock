@@ -1389,6 +1389,7 @@ dependencies = [
  "chrono",
  "cobalt-core",
  "cobalt-embeddings",
+ "dunce",
  "futures-util",
  "hex",
  "lancedb",

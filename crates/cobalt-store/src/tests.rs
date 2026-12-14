@@ -578,6 +578,18 @@ async fn settings_projects_and_source_documents_round_trip() {
             .unwrap(),
         None
     );
+    // The same folder written another way (a symlink here; a Windows short name or macOS
+    // /private/var elsewhere) still finds its project.
+    #[cfg(unix)]
+    {
+        let alias = dir.path().join("alias");
+        std::os::unix::fs::symlink(&root, &alias).unwrap();
+        let found = store
+            .resolve_project_by_path(alias.join("README.md").to_str().unwrap(), false)
+            .await
+            .unwrap();
+        assert_eq!(found.map(|p| p.id), Some(outer.id));
+    }
     assert!(
         store
             .update_project(

@@ -277,23 +277,59 @@ fn path_components(path: &Path) -> Vec<String> {
 }
 
 fn resolve_path(conn: &Connection, path: &Path) -> Result<Option<Project>> {
-    let parts = path_components(path);
     let mut stmt = conn
         .prepare("SELECT * FROM projects WHERE root_path IS NOT NULL ORDER BY id")
         .map_err(sql_error)?;
-    let mut best = None;
-    let mut best_len = 0;
-    for row in stmt.query_map([], project).map_err(sql_error)? {
-        let project = row.map_err(sql_error)?;
-        if let Some(root) = &project.root_path {
-            let root = path_components(Path::new(root));
+    let projects = stmt
+        .query_map([], project)
+        .map_err(sql_error)?
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .map_err(sql_error)?;
+    let deepest = |parts: &[String], real: bool| {
+        let mut best: Option<&Project> = None;
+        let mut best_len = 0;
+        for project in &projects {
+            let Some(root) = project.root_path.as_deref() else {
+                continue;
+            };
+            let root = if real {
+                match dunce::canonicalize(root) {
+                    Ok(root) => path_components(&root),
+                    Err(_) => continue,
+                }
+            } else {
+                path_components(Path::new(root))
+            };
             if root.len() > best_len && parts.starts_with(&root) {
                 best_len = root.len();
                 best = Some(project);
             }
         }
+        best.cloned()
+    };
+    if let Some(found) = deepest(&path_components(path), false) {
+        return Ok(Some(found));
     }
-    Ok(best)
+    // The same folder written another way (a Windows short name like RUNNER~1, a macOS
+    // /var -> /private/var link, a symlink): compare the real paths on disk.
+    let Some(real) = real_path(path) else {
+        return Ok(None);
+    };
+    Ok(deepest(&path_components(&real), true))
+}
+
+/// `path` as it really is on disk: its deepest existing ancestor resolved, the rest (a file
+/// not created yet) appended unchanged.
+fn real_path(path: &Path) -> Option<PathBuf> {
+    let mut rest = Vec::new();
+    let mut current = path;
+    loop {
+        if let Ok(real) = dunce::canonicalize(current) {
+            return Some(rest.iter().rev().fold(real, |acc, part| acc.join(part)));
+        }
+        rest.push(current.file_name()?);
+        current = current.parent()?;
+    }
 }
 
 #[async_trait]
