@@ -28,6 +28,7 @@ fn background_sink(
 ) -> ProgressSink<IngestProgress> {
     let app = app.clone();
     Arc::new(move |mut p: IngestProgress| {
+        crate::touch_ingest();
         p.background = true;
         p.project_id = p.project_id.or(project_id);
         let _ = app.emit(EVENT_INGEST_PROGRESS, &p);
@@ -37,6 +38,7 @@ fn background_sink(
 fn progress_sink(app: &AppHandle) -> ProgressSink<IngestProgress> {
     let app = app.clone();
     Arc::new(move |p: IngestProgress| {
+        crate::touch_ingest();
         let _ = app.emit(EVENT_INGEST_PROGRESS, &p);
     })
 }

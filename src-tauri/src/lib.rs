@@ -506,9 +506,23 @@ const IDLE_EXIT_AFTER: Duration = Duration::from_secs(15 * 60);
 /// …and only when no indexing job reported progress for this long.
 const INGEST_QUIET_FOR: Duration = Duration::from_secs(2 * 60);
 
+/// Development builds can shorten the idle exit with `COBALT_DEV_IDLE_EXIT_SECS` (tests).
+fn idle_exit_after() -> Duration {
+    #[cfg(debug_assertions)]
+    if let Some(secs) = std::env::var("COBALT_DEV_IDLE_EXIT_SECS")
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+    {
+        return Duration::from_secs(secs);
+    }
+    IDLE_EXIT_AFTER
+}
+
 static LAST_INGEST: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
 
-fn touch_ingest() {
+/// Marks indexing as active: a background Cobalt never closes itself in the middle of a job.
+/// Every progress sink calls it (the automatic indexing of a project folder too).
+pub(crate) fn touch_ingest() {
     *LAST_INGEST.lock().unwrap_or_else(|p| p.into_inner()) = Some(std::time::Instant::now());
 }
 
@@ -524,7 +538,7 @@ fn ingest_quiet() -> bool {
 /// The next AI that needs the memory starts it again (unless the user turned that off).
 fn spawn_idle_exit(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
-        let mut tick = tokio::time::interval(Duration::from_secs(60));
+        let mut tick = tokio::time::interval(Duration::from_secs(60).min(idle_exit_after()));
         loop {
             tick.tick().await;
             let window_open = [MAIN_WINDOW, QUICKNOTE_WINDOW].iter().any(|label| {
@@ -535,7 +549,7 @@ fn spawn_idle_exit(app: AppHandle) {
             let state = app.state::<AppState>();
             if !window_open
                 && state.daemon.bridge_sessions() == 0
-                && state.daemon.idle_for() >= IDLE_EXIT_AFTER
+                && state.daemon.idle_for() >= idle_exit_after()
                 && ingest_quiet()
             {
                 tracing::info!("background Cobalt unused for 15 minutes; closing");
