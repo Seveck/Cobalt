@@ -889,11 +889,12 @@ Where: Settings → Advanced options → Uninstall Cobalt.
 1. Click Uninstall Cobalt… and review the list of what will be removed.
 2. Choose what to do with your memories: save a copy and then delete everything (recommended), delete everything, or keep your data on this computer.
 3. Type UNINSTALL to confirm and press the red button. If you chose to save a copy, you first pick where to save the .cobalt-backup file.
-4. When it finishes you see what was removed and how to delete the program on your system. Click Close Cobalt.
+4. When it finishes you see what was removed and the step left: removing the program from your system. On Windows and macOS a button opens that screen. Click Close Cobalt.
+5. Close and reopen your AIs: sessions that were still open keep Cobalt's instructions until they restart.
 
-Limits: It cannot be undone. If the backup fails, nothing is deleted. The program itself is removed with your system's software manager (or by deleting the AppImage). The copy can be imported in Tools on another computer.
+Limits: It cannot be undone. If the backup fails, nothing is deleted. The program itself is removed with your system's software manager (or by deleting the AppImage). An AI left open can no longer start Cobalt again in the background; if you open the app again, everything works as before. The copy can be imported in Tools on another computer.
 
-Keywords: uninstall, delete everything, remove Cobalt, remove connections, start over.
+Keywords: uninstall, delete everything, remove Cobalt, remove connections, start over, still running in the background, comes back.
 
 [Take me there](cobalt://open/settings)
 
