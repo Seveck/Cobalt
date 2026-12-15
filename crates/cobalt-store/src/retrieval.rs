@@ -67,6 +67,149 @@ const ES_STOPWORDS: &[&str] = &[
     "te", "tu", "un", "una", "unas", "unos", "y", "ya", "yo",
 ];
 
+/// Spanish technical words and the English word stems code and docs use for them. A Spanish
+/// question about English code shares no words with it: each Spanish term also matches these
+/// prefixes (`"schema"*` matches `schema`, `schemas` and `schema_version`).
+const ES_EN_GLOSSARY: &[(&str, &[&str])] = &[
+    ("accion", &["action"]),
+    ("acciones", &["action"]),
+    ("acepta", &["accept"]),
+    ("actualizacion", &["update"]),
+    ("actualizaciones", &["update"]),
+    ("ahorro", &["saving", "saved"]),
+    ("ajustes", &["setting"]),
+    ("almacena", &["store", "storage"]),
+    ("archivo", &["file"]),
+    ("archivos", &["file"]),
+    ("arranque", &["start", "launch", "boot"]),
+    ("aviso", &["notice", "notif", "warning"]),
+    ("base", &["database"]),
+    ("bloqueo", &["lock"]),
+    ("borrar", &["delete", "remove"]),
+    ("busca", &["search", "check", "find"]),
+    ("buscar", &["search", "find"]),
+    ("busqueda", &["search", "query"]),
+    ("calcula", &["comput", "calculat"]),
+    ("calculo", &["comput", "calculat"]),
+    ("carpeta", &["folder", "dir", "path"]),
+    ("carpetas", &["folder", "dir", "path"]),
+    ("cifra", &["encrypt", "cipher"]),
+    ("cifrado", &["encrypt", "cipher"]),
+    ("clave", &["key", "secret"]),
+    ("claves", &["key", "secret"]),
+    ("cliente", &["client"]),
+    ("cola", &["queue"]),
+    ("columna", &["column"]),
+    ("columnas", &["column"]),
+    ("conecta", &["connect"]),
+    ("conexion", &["connect"]),
+    ("configuracion", &["config", "setting"]),
+    ("contrasena", &["password", "passphrase"]),
+    ("datos", &["data"]),
+    ("detecta", &["detect"]),
+    ("duplicado", &["duplicat", "dedup"]),
+    ("elimina", &["delete", "remove"]),
+    ("encuentra", &["find", "resolv"]),
+    ("enlace", &["link"]),
+    ("entrada", &["entry", "entries"]),
+    ("entropia", &["entropy"]),
+    ("error", &["error"]),
+    ("errores", &["error"]),
+    ("escritorio", &["desktop"]),
+    ("esquema", &["schema"]),
+    ("exporta", &["export"]),
+    ("exportado", &["export"]),
+    ("exportar", &["export"]),
+    ("gancho", &["hook"]),
+    ("ganchos", &["hook"]),
+    ("grafo", &["graph"]),
+    ("guarda", &["save", "store"]),
+    ("guardar", &["save", "store"]),
+    ("herramienta", &["tool"]),
+    ("herramientas", &["tool"]),
+    ("hilo", &["thread"]),
+    ("idioma", &["language", "locale"]),
+    ("importa", &["import"]),
+    ("importar", &["import"]),
+    ("inicio", &["start"]),
+    ("lectura", &["read"]),
+    ("limite", &["limit"]),
+    ("memoria", &["memor"]),
+    ("memorias", &["memor"]),
+    ("migracion", &["migrat"]),
+    ("modelo", &["model"]),
+    ("muestra", &["show", "display"]),
+    ("nodo", &["node"]),
+    ("notificacion", &["notif"]),
+    ("pendiente", &["pending"]),
+    ("permiso", &["permission"]),
+    ("pertenece", &["belong"]),
+    ("peso", &["weight"]),
+    ("prueba", &["test"]),
+    ("pruebas", &["test"]),
+    ("proyecto", &["project"]),
+    ("proyectos", &["project"]),
+    ("puntuacion", &["score"]),
+    ("rama", &["branch"]),
+    ("red", &["network"]),
+    ("registro", &["log"]),
+    ("respaldo", &["backup"]),
+    ("respaldos", &["backup"]),
+    ("ruta", &["path"]),
+    ("rutas", &["path"]),
+    ("secreta", &["secret"]),
+    ("secretas", &["secret"]),
+    ("secreto", &["secret"]),
+    ("secretos", &["secret"]),
+    ("servidor", &["server"]),
+    ("sesion", &["session"]),
+    ("similitud", &["similar"]),
+    ("tabla", &["table"]),
+    ("tamano", &["size"]),
+    ("tarea", &["task", "job"]),
+    ("tiempo", &["time", "interval"]),
+    ("umbral", &["threshold"]),
+    ("usuario", &["user"]),
+    ("vector", &["vector", "embedding"]),
+    ("vectores", &["vector", "embedding"]),
+    ("ventana", &["window"]),
+    ("version", &["version"]),
+    ("vigila", &["watch"]),
+];
+
+/// Accent- and case-folded form used for stopwords and the glossary (like unicode61).
+fn fold(term: &str) -> String {
+    term.chars()
+        .flat_map(char::to_lowercase)
+        .filter(|c| !matches!(c, '\u{0301}' | '\u{0303}' | '\u{0308}'))
+        .map(|c| match c {
+            'á' => 'a',
+            'é' => 'e',
+            'í' => 'i',
+            'ñ' => 'n',
+            'ó' => 'o',
+            'ú' | 'ü' => 'u',
+            _ => c,
+        })
+        .collect()
+}
+
+/// Each query term as FTS alternatives: the term itself plus, for a Spanish technical word, the
+/// English stems it stands for. A group matches when any alternative does.
+fn fts_term_groups(input: &str) -> Vec<Vec<String>> {
+    fts_terms(input)
+        .into_iter()
+        .map(|term| {
+            let key = fold(term.trim_matches('"'));
+            let mut group = vec![term];
+            if let Some((_, stems)) = ES_EN_GLOSSARY.iter().find(|(es, _)| *es == key) {
+                group.extend(stems.iter().map(|stem| format!("\"{stem}\"*")));
+            }
+            group
+        })
+        .collect()
+}
+
 fn fts_terms(input: &str) -> Vec<String> {
     let mut seen = HashSet::new();
     input
@@ -83,20 +226,7 @@ fn fts_terms(input: &str) -> Vec<String> {
         })
         .filter(|term| {
             // Match unicode61's case and diacritic folding for English and Spanish words.
-            let key: String = term
-                .chars()
-                .flat_map(char::to_lowercase)
-                .filter(|c| !matches!(c, '\u{0301}' | '\u{0303}' | '\u{0308}'))
-                .map(|c| match c {
-                    'á' => 'a',
-                    'é' => 'e',
-                    'í' => 'i',
-                    'ñ' => 'n',
-                    'ó' => 'o',
-                    'ú' | 'ü' => 'u',
-                    _ => c,
-                })
-                .collect();
+            let key = fold(term);
             !EN_STOPWORDS.contains(&key.as_str())
                 && !ES_STOPWORDS.contains(&key.as_str())
                 && seen.insert(key)
@@ -172,7 +302,7 @@ fn lexical(
     scope: Scope,
     identifier: Option<&str>,
 ) -> Result<Vec<(u32, Id, f64)>> {
-    let terms = fts_terms(query);
+    let terms = fts_term_groups(query);
     if terms.is_empty() && identifier.is_none() {
         return Ok(Vec::new());
     }
@@ -186,7 +316,7 @@ fn lexical(
         .map_err(sql_error)?;
     let expression = identifier
         .map(|term| format!("content : \"{term}\""))
-        .unwrap_or_else(|| terms.join(" OR "));
+        .unwrap_or_else(|| terms.concat().join(" OR "));
     let args = [Value::Text(expression)]
         .into_iter()
         .chain(scope.params)
@@ -210,8 +340,11 @@ fn lexical(
             // Use the same FTS tokenizer and indexed columns for BM25 and term coverage.
             let rowid: i64 = row.get("rowid").map_err(sql_error)?;
             let mut matched = 0;
-            for term in &terms {
-                if term_match.exists(params![rowid, term]).map_err(sql_error)? {
+            for group in &terms {
+                if term_match
+                    .exists(params![rowid, group.join(" OR ")])
+                    .map_err(sql_error)?
+                {
                     matched += 1;
                     if matched == required {
                         break;
@@ -403,6 +536,18 @@ fn collect_hits(
             0.0
         };
         let scope_weight = scope_weight(mixed_scope, &memory);
+        // Structured data (interface translations, configs, markup) repeats ordinary words
+        // with no explanation behind them: like its vector evidence, it ranks lower unless the
+        // query names an identifier it contains.
+        let structure_weight = if !exact
+            && matches!(
+                memory.source_type,
+                SourceType::Json | SourceType::Html | SourceType::Css
+            ) {
+            0.75
+        } else {
+            1.0
+        };
         // Preserve the exact-match tier and penalize its reciprocal lexical rank too.
         let exact_rank = fts_rank.filter(|_| exact).map_or(f64::INFINITY, |rank| {
             let rank = f64::from(rank);
@@ -413,7 +558,7 @@ fn collect_hits(
             scope_weight,
             hit: SearchHit {
                 memory,
-                score: (rrf_score * confidence + boost) * scope_weight,
+                score: (rrf_score * confidence + boost) * scope_weight * structure_weight,
                 rrf_score,
                 vector_rank,
                 fts_rank,
@@ -425,9 +570,28 @@ fn collect_hits(
         });
     }
     hits.sort_by(rank_hits);
-    hits.truncate(top_k as usize);
-    Ok(hits)
+    // A long document (a user guide, a large source file) splits into many chunks that share
+    // the query's words: a few of them first, so other sources keep a place in the answer; the
+    // rest only fill the places nobody else needs.
+    let mut per_source: HashMap<Id, usize> = HashMap::new();
+    let (mut kept, extra): (Vec<_>, Vec<_>) =
+        hits.into_iter()
+            .partition(|ranked| match ranked.hit.memory.source_doc_id {
+                Some(doc) if !ranked.hit.memory.is_core_pin => {
+                    let seen = per_source.entry(doc).or_default();
+                    *seen += 1;
+                    *seen <= MAX_CHUNKS_PER_SOURCE
+                }
+                _ => true,
+            });
+    kept.truncate(top_k as usize);
+    let room = (top_k as usize).saturating_sub(kept.len());
+    kept.extend(extra.into_iter().take(room));
+    Ok(kept)
 }
+
+/// Chunks of one source document kept among the direct results of a search.
+const MAX_CHUNKS_PER_SOURCE: usize = 2;
 
 fn expand_hits(
     conn: &Connection,
