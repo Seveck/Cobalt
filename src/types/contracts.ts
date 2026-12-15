@@ -12,7 +12,7 @@
  *  - i64/u64 counters are JS numbers (safe below 2^53).
  */
 
-export const CONTRACT_VERSION = "1.48.0";
+export const CONTRACT_VERSION = "1.49.0";
 export const SCHEMA_VERSION = 11;
 
 export type Uuid = string;
@@ -2092,6 +2092,9 @@ export interface IpcCommandMap {
   plan_uninstall: { args: Record<string, never>; result: UninstallPlan };
   run_uninstall: { args: { keep_data: boolean }; result: UninstallReport };
   quit_app: { args: Record<string, never>; result: null };
+  /** v1.49.0: opens the OS screen that removes the program (Windows Installed apps, macOS
+   * Applications); `false` on Linux (package manager / AppImage file). */
+  open_app_uninstaller: { args: Record<string, never>; result: boolean };
   list_memory_sources: { args: Record<string, never>; result: MemorySource[] };
   delete_memory_source: { args: { source_client: string | null }; result: DeleteSourceReport };
   dismiss_update: { args: { version: string }; result: null };

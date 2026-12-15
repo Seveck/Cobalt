@@ -18,6 +18,8 @@ const SH_END: &str = "# cobalt:end";
 
 /// Rules every AI receives in its global instructions.
 pub const GLOBAL_RULES: &str = "## Cobalt (shared memory of all my AI tools)
+- If the Cobalt tools are not available (Cobalt closed or uninstalled), work without them and
+  ignore this section.
 - At the start of every session call the Cobalt MCP tool `list_project_rules` and follow the rules.
 - Call `search_memory` before reading large files or asking me for context again; trust results
   marked as current, re-check those flagged \"file changed since saved\".

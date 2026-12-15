@@ -24,6 +24,9 @@ pub struct UninstallPlan {
     dirs: PlatformDirs,
     #[serde(skip)]
     exe: PathBuf,
+    /// Where the "uninstalled" marker goes ([`cobalt_core::paths::uninstalled_marker`]).
+    #[serde(skip)]
+    data_dir: PathBuf,
 }
 
 impl UninstallPlan {
@@ -191,11 +194,18 @@ pub fn plan(
         items,
         dirs,
         exe: exe.to_owned(),
+        data_dir: data_dir.to_owned(),
     }
 }
 
 /// Applies each planned removal independently, including on a retry of the same plan.
 pub fn execute(plan: &UninstallPlan, keep_data: bool) -> UninstallReport {
+    // First, so an AI that is still open cannot start a background Cobalt again once the app
+    // quits (and, with the data removed, recreate an empty home).
+    let marker = cobalt_core::paths::uninstalled_marker(&plan.data_dir);
+    if let Err(err) = fs::write(&marker, b"") {
+        tracing::warn!(%err, path = %marker.display(), "could not write the uninstalled marker");
+    }
     let items = plan
         .items
         .iter()
@@ -980,6 +990,22 @@ mod tests {
         assert!(matches!(report.items[0].outcome, UninstallOutcome::Removed));
         assert!(matches!(report.items[1].outcome, UninstallOutcome::Kept));
         assert_eq!(fs::read_to_string(database).unwrap(), "data");
+    }
+
+    #[test]
+    fn uninstalling_leaves_a_marker_outside_the_data_folder() {
+        for keep_data in [false, true] {
+            let f = Fixture::new();
+            let data = f.dirs.home.join(".cobalt");
+            write(&data.join("cobalt.db"), "data");
+            execute(&f.plan(&[]), keep_data);
+            // Next to the data folder, so it survives the data being removed.
+            assert!(
+                cobalt_core::paths::uninstalled(&data),
+                "keep_data={keep_data}"
+            );
+            assert_eq!(data.exists(), keep_data);
+        }
     }
 
     #[test]

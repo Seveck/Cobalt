@@ -1,7 +1,7 @@
 //! Well-known locations and local endpoints. Everything lives under `~/.cobalt/`
 //! (overridable with the `COBALT_HOME` environment variable, used by tests).
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::error::{CobaltError, Result};
 
@@ -21,6 +21,23 @@ pub const MCP_HTTP_TOKEN_FILE: &str = "mcp-http.token";
 /// Present while `McpSettings.allow_background_start` is off: the stdio bridge then never
 /// starts `cobalt --headless` (it cannot read the settings database itself). v1.33.0.
 pub const BACKGROUND_START_OFF_FILE: &str = "background-start.off";
+/// Left next to the Cobalt home (`~/.cobalt-uninstalled`) by the in-app uninstaller, so AIs that
+/// were still open cannot bring a background Cobalt back (their bridges stop relaunching it and a
+/// `--headless` start exits at once). It lives outside the home because the uninstaller may delete
+/// the home itself. Opening the desktop app again removes it. v1.49.0.
+pub fn uninstalled_marker(home: &Path) -> PathBuf {
+    let name = home
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| ".cobalt".into());
+    home.with_file_name(format!("{name}-uninstalled"))
+}
+
+/// `true` while the in-app uninstaller's marker is present ([`uninstalled_marker`]).
+pub fn uninstalled(home: &Path) -> bool {
+    uninstalled_marker(home).exists()
+}
+
 /// Unix domain socket file name (Linux / macOS), created inside the Cobalt home.
 pub const DAEMON_SOCKET_FILE: &str = "daemon.sock";
 /// Windows named pipe.

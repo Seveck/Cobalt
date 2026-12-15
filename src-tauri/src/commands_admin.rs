@@ -884,6 +884,30 @@ pub async fn run_uninstall(
     Ok(cobalt_mcp::uninstall::execute(&plan, args.keep_data))
 }
 
+/// Opens the system screen where the program itself is removed, after the in-app uninstall:
+/// Windows "Installed apps", macOS Finder showing Applications. `false` where there is no such
+/// screen (Linux: the package manager or the AppImage file; the UI says how). v1.49.0.
+#[tauri::command]
+pub fn open_app_uninstaller() -> bool {
+    use std::process::{Command, Stdio};
+    let mut cmd = if cfg!(target_os = "windows") {
+        let mut c = Command::new("explorer.exe");
+        c.arg("ms-settings:appsfeatures");
+        c
+    } else if cfg!(target_os = "macos") {
+        let mut c = Command::new("open");
+        c.arg("/Applications");
+        c
+    } else {
+        return false;
+    };
+    cmd.stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .is_ok()
+}
+
 /// Closes Cobalt completely (used after uninstalling).
 #[tauri::command]
 pub fn quit_app(app: AppHandle) {

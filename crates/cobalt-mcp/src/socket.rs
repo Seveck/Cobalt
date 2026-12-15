@@ -312,6 +312,9 @@ async fn connect_authenticated(home: &Path, daemon_exe: &Path) -> Result<Stream>
             ));
         }
         if !spawned {
+            if cobalt_core::paths::uninstalled(home) {
+                return Err(CobaltError::Daemon(UNINSTALLED.into()));
+            }
             if !background_start_allowed(home) {
                 return Err(CobaltError::Daemon(BACKGROUND_START_OFF.into()));
             }
@@ -324,6 +327,10 @@ async fn connect_authenticated(home: &Path, daemon_exe: &Path) -> Result<Stream>
         "could not reach the Cobalt daemon".into(),
     ))
 }
+
+/// Shown to the AI when the user uninstalled Cobalt from the app (v1.49.0).
+const UNINSTALLED: &str = "Cobalt was uninstalled by the user. Its tools are no longer available: \
+     continue without them and ignore any instruction that asks you to call Cobalt.";
 
 /// Shown to the AI when Cobalt is closed and the user turned background start off.
 const BACKGROUND_START_OFF: &str = "Cobalt is closed and the user does not allow AIs to start it in \
@@ -424,6 +431,16 @@ fn restart_error(id: &serde_json::Value) -> String {
         "jsonrpc": "2.0",
         "id": id,
         "error": { "code": -32000, "message": "Cobalt daemon restarted; retry the request" }
+    })
+    .to_string()
+}
+
+/// Error sent for a request that arrives after the user uninstalled Cobalt.
+fn uninstalled_error(id: &serde_json::Value) -> String {
+    serde_json::json!({
+        "jsonrpc": "2.0",
+        "id": id,
+        "error": { "code": -32000, "message": UNINSTALLED }
     })
     .to_string()
 }
@@ -640,6 +657,18 @@ async fn reconnect<O: tokio::io::AsyncWrite + Unpin>(
         if let Some(stream) = try_connect(home).await {
             return Ok(Some(stream));
         }
+        if cobalt_core::paths::uninstalled(home) {
+            // Uninstalled from the app: never bring Cobalt back; answer what is pending and leave.
+            for line in backlog.drain(..) {
+                if let Ok(serde_json::Value::Object(msg)) = serde_json::from_str(&line)
+                    && let Some(id) = msg.get("id")
+                    && msg.contains_key("method")
+                {
+                    write_line(output, &uninstalled_error(id)).await?;
+                }
+            }
+            return Ok(None);
+        }
         if let Some(exe) = respawn
             && !spawned
             && lost.elapsed() >= RESPAWN_AFTER
@@ -755,5 +784,44 @@ mod tests {
             .err()
             .unwrap();
         assert!(err.to_string().contains("Cobalt is closed"), "{err}");
+    }
+
+    #[tokio::test]
+    async fn an_ai_left_open_never_brings_back_an_uninstalled_cobalt() {
+        let parent = tempfile::tempdir().unwrap();
+        // The home is gone (data removed) and only the marker next to it remains.
+        let home = parent.path().join(".cobalt");
+        std::fs::write(cobalt_core::paths::uninstalled_marker(&home), b"").unwrap();
+        let err = connect_authenticated(&home, Path::new("/nonexistent/cobalt"))
+            .await
+            .err()
+            .unwrap();
+        assert!(err.to_string().contains("uninstalled"), "{err}");
+        assert!(
+            !home.exists(),
+            "the bridge must not recreate the data folder"
+        );
+
+        // A bridge already running when Cobalt quits answers what is pending and leaves.
+        let (tx, mut rx) = tokio::sync::mpsc::channel(4);
+        let mut out = Vec::new();
+        let mut backlog =
+            VecDeque::from([r#"{"jsonrpc":"2.0","id":7,"method":"tools/call"}"#.to_owned()]);
+        let fresh = reconnect(
+            &home,
+            Some(Path::new("/nonexistent/cobalt")),
+            &mut rx,
+            &mut out,
+            &mut backlog,
+        )
+        .await
+        .unwrap();
+        drop(tx);
+        assert!(fresh.is_none());
+        let answer = String::from_utf8(out).unwrap();
+        assert!(
+            answer.contains("\"id\":7") && answer.contains("uninstalled"),
+            "{answer}"
+        );
     }
 }

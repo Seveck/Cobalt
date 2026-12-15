@@ -233,6 +233,19 @@ pub fn run() {
 
     let headless = std::env::args().any(|a| a == HEADLESS_FLAG);
     tracing::info!(headless, "startup: launching");
+    // Uninstalled from the app: an AI that was left open must not bring Cobalt back. Opening the
+    // app on purpose (reinstalled or not) clears the mark.
+    if let Ok(home) = cobalt_core::paths::cobalt_home()
+        && cobalt_core::paths::uninstalled(&home)
+    {
+        if headless {
+            tracing::warn!(
+                "startup: Cobalt was uninstalled from the app; not starting in the background"
+            );
+            return;
+        }
+        let _ = std::fs::remove_file(cobalt_core::paths::uninstalled_marker(&home));
+    }
 
     let builder = tauri::Builder::default()
         // Must be first: a second launch focuses the running instance instead.
@@ -480,6 +493,7 @@ pub fn run() {
             commands_admin::plan_uninstall,
             commands_admin::run_uninstall,
             commands_admin::quit_app,
+            commands_admin::open_app_uninstaller,
             commands_ingest::ingest_paths,
             commands_ingest::cancel_ingest,
             commands_ingest::rechunk_documents,
