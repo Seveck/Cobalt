@@ -1,11 +1,11 @@
 /**
- * Ajustes → Desinstalar Cobalt (contract v1.29.0). Lists what Cobalt installed on this
+ * Ajustes → Desinstalar Cobalt (contract v1.29.0, v1.49.0). Lists what Cobalt installed on this
  * computer, offers a full backup first, asks for a typed confirmation, removes everything
  * and explains how to remove the program itself.
  */
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, Check, Loader2, LogOut, Trash2, X } from "lucide-react";
+import { AlertTriangle, Check, ExternalLink, Loader2, LogOut, Trash2, X } from "lucide-react";
 import { ErrorAlert } from "@/components/ui";
 import { backendCall } from "@/lib/backend";
 import { pickSavePath } from "@/lib/dialogs";
@@ -29,6 +29,8 @@ export function UninstallSection({ index }: { index: string }) {
   const [choice, setChoice] = useState<DataChoice>("backup");
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<unknown>(null);
+  const [openingUninstaller, setOpeningUninstaller] = useState(false);
+  const [uninstallerUnavailable, setUninstallerUnavailable] = useState(false);
   const confirmWord = t("settings.uninstall.confirmWord");
 
   const itemLabel = (item: UninstallItem): string => {
@@ -56,6 +58,8 @@ export function UninstallSection({ index }: { index: string }) {
     setError(null);
     setTyped("");
     setChoice("backup");
+    setOpeningUninstaller(false);
+    setUninstallerUnavailable(false);
     setStep({ kind: "loading" });
     try {
       setStep({ kind: "review", plan: await backendCall("plan_uninstall", {}) });
@@ -94,11 +98,29 @@ export function UninstallSection({ index }: { index: string }) {
     }
   };
 
-  const programHint = os.includes("windows")
+  const normalizedOs = os.toLowerCase();
+  const isWindows = normalizedOs.includes("windows");
+  const isMac = normalizedOs.includes("mac") || normalizedOs.includes("darwin");
+  const programHint = isWindows
     ? t("settings.uninstall.programWindows")
-    : os.includes("mac")
+    : isMac
       ? t("settings.uninstall.programMac")
       : t("settings.uninstall.programLinux");
+  const showUninstallerButton = (isWindows || isMac) && !uninstallerUnavailable;
+
+  const openAppUninstaller = async () => {
+    setOpeningUninstaller(true);
+    try {
+      const opened = await backendCall("open_app_uninstaller", {});
+      if (!opened) {
+        setUninstallerUnavailable(true);
+      }
+    } catch {
+      setUninstallerUnavailable(true);
+    } finally {
+      setOpeningUninstaller(false);
+    }
+  };
 
   return (
     <section className="rounded-[2px] border border-cinnabar-rule bg-surface">
@@ -233,7 +255,7 @@ export function UninstallSection({ index }: { index: string }) {
         )}
 
         {step.kind === "done" && (
-          <div className="space-y-3 rounded-[2px] border border-rule bg-void p-4 text-bone">
+          <div className="cobalt-panel-enter-down space-y-3 rounded-[2px] border border-rule bg-void p-4 text-bone">
             <div className="flex items-center gap-2 font-medium text-verdigris">
               <Check size={14} aria-hidden />
               {t("settings.uninstall.doneTitle", {
@@ -261,11 +283,33 @@ export function UninstallSection({ index }: { index: string }) {
                 </ul>
               </div>
             )}
-            <p className="text-bone-muted">{programHint}</p>
+            <p className="text-bone-muted">{t("settings.uninstall.restartAisNote")}</p>
+            <div className="flex items-start gap-2 rounded-[2px] border border-ochre-rule bg-ochre-wash p-3.5">
+              <AlertTriangle size={14} className="mt-0.5 shrink-0 text-ochre" aria-hidden />
+              <div className="min-w-0 space-y-2">
+                <div className="font-medium text-ochre">{t("settings.uninstall.removeProgramTitle")}</div>
+                <p className="text-bone-muted">{programHint}</p>
+                {showUninstallerButton && (
+                  <button
+                    type="button"
+                    disabled={openingUninstaller}
+                    onClick={() => void openAppUninstaller()}
+                    className="inline-flex items-center gap-1.5 rounded-[2px] border border-ochre-rule bg-void px-3 py-1.5 font-mono text-[11px] font-medium text-ochre transition-colors duration-200 ease-out hover:bg-ochre hover:text-void disabled:opacity-50 focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none"
+                  >
+                    {openingUninstaller ? (
+                      <Loader2 size={12} className="animate-spin" aria-hidden />
+                    ) : (
+                      <ExternalLink size={12} aria-hidden />
+                    )}
+                    {t(isWindows ? "settings.uninstall.openUninstallerWindows" : "settings.uninstall.openUninstallerMac")}
+                  </button>
+                )}
+              </div>
+            </div>
             <button
               type="button"
               onClick={() => void backendCall("quit_app", {})}
-              className="inline-flex items-center gap-1.5 rounded-[2px] border border-rule px-3 py-1.5 font-mono text-[11px] text-bone hover:border-cobalt-rule focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none"
+              className="inline-flex items-center gap-1.5 rounded-[2px] border border-rule px-3 py-1.5 font-mono text-[11px] text-bone transition-colors duration-200 ease-out hover:border-cobalt-rule focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none"
             >
               <LogOut size={12} aria-hidden />
               {t("settings.uninstall.quit")}

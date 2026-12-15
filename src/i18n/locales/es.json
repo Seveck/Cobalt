@@ -677,9 +677,13 @@
       "doneTitle_other": "Listo: se quitaron {{count}} elementos.",
       "backupSaved": "Tu copia quedó guardada en:",
       "someFailed": "Algunos elementos no se pudieron quitar; puedes borrarlos a mano:",
+      "removeProgramTitle": "Falta un paso: quitar el programa",
       "programLinux": "Para quitar el programa: si usas el AppImage, borra ese archivo; si lo instalaste como paquete, usa tu gestor de software (por ejemplo, «sudo dnf remove cobalt» o «sudo apt remove cobalt»).",
       "programWindows": "Para quitar el programa: Configuración → Aplicaciones → Cobalt → Desinstalar.",
       "programMac": "Para quitar el programa: arrastra Cobalt desde Aplicaciones a la Papelera.",
+      "openUninstallerWindows": "Abrir Aplicaciones instaladas",
+      "openUninstallerMac": "Abrir Aplicaciones",
+      "restartAisNote": "Cierra y vuelve a abrir tus IAs: las sesiones que siguen abiertas conservan las instrucciones de Cobalt hasta reiniciarse.",
       "quit": "Cerrar Cobalt",
       "item": {
         "connector": "Conexión MCP con {{client}}",
