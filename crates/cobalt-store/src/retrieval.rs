@@ -265,6 +265,116 @@ fn contains_identifier(content: &str, identifier: &str) -> bool {
     })
 }
 
+/// Groups language variants such as `guide.en.md` and `guide_es.json` with their source file.
+fn source_family(path: &str) -> String {
+    let path = std::path::Path::new(path);
+    let file_name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("");
+    let extension = path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .unwrap_or("")
+        .to_lowercase();
+    let mut stem = path
+        .file_stem()
+        .and_then(|name| name.to_str())
+        .unwrap_or(file_name);
+    for (index, separator) in stem.char_indices() {
+        if matches!(separator, '.' | '_' | '-') && is_locale_tag(&stem[index + 1..]) {
+            stem = &stem[..index];
+            break;
+        }
+    }
+    format!(
+        "{}/{stem}.{extension}",
+        path.parent()
+            .unwrap_or_else(|| std::path::Path::new(""))
+            .to_string_lossy()
+            .to_lowercase()
+    )
+}
+
+fn is_locale_tag(tag: &str) -> bool {
+    let mut parts = tag.split('-');
+    parts.next().is_some_and(|language| {
+        (2..=3).contains(&language.len())
+            && language.chars().all(|ch| ch.is_ascii_alphabetic())
+            && parts.all(|part| {
+                (part.len() == 2 && part.chars().all(|ch| ch.is_ascii_alphabetic()))
+                    || (part.len() == 3 && part.chars().all(|ch| ch.is_ascii_digit()))
+            })
+    })
+}
+
+/// Translation catalogs tend to be JSON maps of short strings, not explanations.
+fn is_string_table(source_type: SourceType, content: &str) -> bool {
+    if source_type != SourceType::Json {
+        return false;
+    }
+    let bytes = content.as_bytes();
+    let mut index = 0;
+    let mut pairs = 0;
+    while index < bytes.len() {
+        if bytes[index] != b'"' {
+            index += 1;
+            continue;
+        }
+        index += 1;
+        while index < bytes.len() {
+            match bytes[index] {
+                b'\\' => index = (index + 2).min(bytes.len()),
+                b'"' => {
+                    index += 1;
+                    break;
+                }
+                _ => index += 1,
+            }
+        }
+        let mut next = index;
+        while bytes.get(next).is_some_and(u8::is_ascii_whitespace) {
+            next += 1;
+        }
+        if bytes.get(next) != Some(&b':') {
+            continue;
+        }
+        next += 1;
+        while bytes.get(next).is_some_and(u8::is_ascii_whitespace) {
+            next += 1;
+        }
+        if bytes.get(next) == Some(&b'"') {
+            pairs += 1;
+        }
+    }
+    pairs >= 8
+}
+
+fn vector_candidate_allowed(
+    source_type: SourceType,
+    similarity: f64,
+    evidence: f64,
+    floor: f64,
+    has_lexical: bool,
+) -> bool {
+    (similarity > 0.0 && similarity >= floor && evidence >= floor)
+        || (has_lexical
+            && matches!(
+                source_type,
+                SourceType::Rs
+                    | SourceType::Ts
+                    | SourceType::Js
+                    | SourceType::Py
+                    | SourceType::Java
+                    | SourceType::Sql
+                    | SourceType::Bash
+            ))
+}
+
+fn lexical_score_multiplier(coverage: f64) -> f64 {
+    1.0 + coverage.clamp(0.0, 1.0) * 0.25
+}
+
 fn vector_evidence(memory: &Memory, similarity: f64) -> f64 {
     // Attribute-heavy markup and structured JSON produced recurring false positives
     // on the E5-small snapshot, reaching 0.45 even on unrelated queries.
@@ -301,7 +411,7 @@ fn lexical(
     limit: u32,
     scope: Scope,
     identifier: Option<&str>,
-) -> Result<Vec<(u32, Id, f64)>> {
+) -> Result<Vec<(u32, Id, f64, f64)>> {
     let terms = fts_term_groups(query);
     if terms.is_empty() && identifier.is_none() {
         return Ok(Vec::new());
@@ -333,29 +443,37 @@ fn lexical(
             break;
         };
         let memory_id = id(row, "id").map_err(sql_error)?;
-        if identifier.is_none()
-            && required > 1
-            && !row.get::<_, bool>("is_core_pin").map_err(sql_error)?
-        {
+        let mut matched =
+            if identifier.is_some() || row.get::<_, bool>("is_core_pin").map_err(sql_error)? {
+                terms.len()
+            } else {
+                0
+            };
+        if identifier.is_none() && !row.get::<_, bool>("is_core_pin").map_err(sql_error)? {
             // Use the same FTS tokenizer and indexed columns for BM25 and term coverage.
             let rowid: i64 = row.get("rowid").map_err(sql_error)?;
-            let mut matched = 0;
             for group in &terms {
                 if term_match
                     .exists(params![rowid, group.join(" OR ")])
                     .map_err(sql_error)?
                 {
                     matched += 1;
-                    if matched == required {
-                        break;
-                    }
                 }
             }
             if matched < required {
                 continue;
             }
         }
-        matches.push((rank, memory_id, row.get("bm25").map_err(sql_error)?));
+        matches.push((
+            rank,
+            memory_id,
+            row.get("bm25").map_err(sql_error)?,
+            if terms.is_empty() {
+                1.0
+            } else {
+                matched as f64 / terms.len() as f64
+            },
+        ));
     }
     Ok(matches)
 }
@@ -369,7 +487,7 @@ struct VectorMatch {
 struct Candidate {
     memory: Memory,
     vector: Option<VectorMatch>,
-    fts: Option<(u32, f64)>,
+    fts: Option<(u32, f64, f64)>,
 }
 
 // In a mixed project search, global hits need about 18% more relevance to lead.
@@ -388,6 +506,7 @@ struct RankedHit {
     hit: SearchHit,
     exact_rank: f64,
     scope_weight: f64,
+    source_family: String,
 }
 
 fn rank_hits(a: &RankedHit, b: &RankedHit) -> Ordering {
@@ -451,29 +570,27 @@ fn collect_hits(
         for (rank, entry) in (1..=vector_limit).zip(vectors) {
             let similarity =
                 calibrated_similarity(model_id, SimilarityKind::Query, f64::from(entry.similarity));
-            if similarity >= settings.min_similarity {
-                let memory = load(entry.memory_id)?;
-                let evidence = vector_evidence(&memory, similarity);
-                if evidence >= settings.min_similarity {
-                    candidates.insert(
-                        entry.memory_id,
-                        Candidate {
-                            memory,
-                            vector: Some(VectorMatch {
-                                rank,
-                                similarity,
-                                evidence,
-                            }),
-                            fts: None,
-                        },
-                    );
-                }
-            }
+            let memory = load(entry.memory_id)?;
+            let evidence = vector_evidence(&memory, similarity);
+            candidates.insert(
+                entry.memory_id,
+                Candidate {
+                    memory,
+                    vector: Some(VectorMatch {
+                        rank,
+                        similarity,
+                        evidence,
+                    }),
+                    fts: None,
+                },
+            );
         }
     }
     let identifier = identifier_query(&req.query);
     if weights.fts_weight > 0.0 {
-        for (rank, id, score) in lexical(conn, &req.query, lexical_limit, scope(), identifier)? {
+        for (rank, id, score, coverage) in
+            lexical(conn, &req.query, lexical_limit, scope(), identifier)?
+        {
             let candidate = match candidates.entry(id) {
                 std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
                 std::collections::hash_map::Entry::Vacant(entry) => entry.insert(Candidate {
@@ -482,7 +599,7 @@ fn collect_hits(
                     fts: None,
                 }),
             };
-            candidate.fts = Some((rank, score));
+            candidate.fts = Some((rank, score, coverage));
         }
     }
     // A weaker semantic hit needs lexical corroboration when the query has a clear leader.
@@ -506,16 +623,28 @@ fn collect_hits(
     let vector_only_floor = semantic_floor.max(best_evidence * 0.8);
     let identifier = identifier.map(str::to_lowercase);
     let mut hits = Vec::with_capacity(candidates.len());
-    for candidate in candidates.into_values() {
+    let mut source_path = conn
+        .prepare_cached("SELECT file_path FROM source_documents WHERE id = ?1")
+        .map_err(sql_error)?;
+    for mut candidate in candidates.into_values() {
         let memory = candidate.memory;
-        if !memory.is_core_pin
-            && candidate.fts.is_none()
-            && candidate
-                .vector
-                .as_ref()
-                .is_none_or(|entry| entry.evidence < vector_only_floor)
+        let has_lexical = candidate.fts.is_some();
+        if let Some(entry) = candidate.vector.as_ref()
+            && !vector_candidate_allowed(
+                memory.source_type,
+                entry.similarity,
+                entry.evidence,
+                vector_only_floor,
+                has_lexical,
+            )
         {
-            continue;
+            if has_lexical {
+                // Keep a lexically supported hit without letting a below-floor ANN match
+                // inflate its fused score or make it appear as a semantic hit.
+                candidate.vector = None;
+            } else {
+                continue;
+            }
         }
         let exact = !memory.is_core_pin
             && candidate.fts.is_some()
@@ -523,7 +652,8 @@ fn collect_hits(
                 .as_ref()
                 .is_some_and(|term| contains_identifier(&memory.content, term));
         let vector_rank = candidate.vector.as_ref().map(|entry| entry.rank);
-        let fts_rank = candidate.fts.map(|(rank, _)| rank);
+        let fts_rank = candidate.fts.map(|(rank, _, _)| rank);
+        let lexical_coverage = candidate.fts.map_or(0.0, |(_, _, coverage)| coverage);
         let rrf_score = vector_rank.map_or(0.0, |rank| {
             weights.vector_weight / (weights.k + f64::from(rank))
         }) + fts_rank.map_or(0.0, |rank| {
@@ -540,11 +670,16 @@ fn collect_hits(
         // with no explanation behind them: like its vector evidence, it ranks lower unless the
         // query names an identifier it contains.
         let structure_weight = if !exact
-            && matches!(
+            && (matches!(
                 memory.source_type,
                 SourceType::Json | SourceType::Html | SourceType::Css
-            ) {
-            0.75
+            ) || is_string_table(memory.source_type, &memory.content))
+        {
+            if is_string_table(memory.source_type, &memory.content) {
+                0.4
+            } else {
+                0.75
+            }
         } else {
             1.0
         };
@@ -553,17 +688,33 @@ fn collect_hits(
             let rank = f64::from(rank);
             rank + (weights.k + rank) * ((1.0 - scope_weight) / scope_weight)
         });
+        let fallback_family = memory
+            .source_doc_id
+            .map_or_else(|| memory.id.to_string(), |id| id.to_string());
+        let family = if let Some(doc_id) = memory.source_doc_id {
+            source_path
+                .query_row([doc_id.to_string()], |row| row.get::<_, String>(0))
+                .optional()
+                .map_err(sql_error)?
+                .map_or(fallback_family.clone(), |path| source_family(&path))
+        } else {
+            fallback_family
+        };
         hits.push(RankedHit {
             exact_rank,
             scope_weight,
+            source_family: family,
             hit: SearchHit {
                 memory,
-                score: (rrf_score * confidence + boost) * scope_weight * structure_weight,
+                score: (rrf_score * lexical_score_multiplier(lexical_coverage) * confidence
+                    + boost)
+                    * scope_weight
+                    * structure_weight,
                 rrf_score,
                 vector_rank,
                 fts_rank,
                 similarity_score: candidate.vector.map_or(0.0, |entry| entry.similarity),
-                bm25: candidate.fts.map(|(_, score)| score),
+                bm25: candidate.fts.map(|(_, score, _)| score),
                 related_to: None,
                 outranked_by: None,
             },
@@ -573,12 +724,12 @@ fn collect_hits(
     // A long document (a user guide, a large source file) splits into many chunks that share
     // the query's words: a few of them first, so other sources keep a place in the answer; the
     // rest only fill the places nobody else needs.
-    let mut per_source: HashMap<Id, usize> = HashMap::new();
+    let mut per_source: HashMap<String, usize> = HashMap::new();
     let (mut kept, extra): (Vec<_>, Vec<_>) =
         hits.into_iter()
             .partition(|ranked| match ranked.hit.memory.source_doc_id {
-                Some(doc) if !ranked.hit.memory.is_core_pin => {
-                    let seen = per_source.entry(doc).or_default();
+                Some(_) if !ranked.hit.memory.is_core_pin => {
+                    let seen = per_source.entry(ranked.source_family.clone()).or_default();
                     *seen += 1;
                     *seen <= MAX_CHUNKS_PER_SOURCE
                 }
@@ -678,6 +829,9 @@ fn expand_hits(
                 hits.push(RankedHit {
                     exact_rank: f64::INFINITY,
                     scope_weight: scope_weight(mixed_scope, &memory),
+                    source_family: memory
+                        .source_doc_id
+                        .map_or_else(|| memory.id.to_string(), |id| id.to_string()),
                     hit: SearchHit {
                         memory,
                         score: parent_score * weight,
@@ -1144,5 +1298,97 @@ impl SqliteStore {
                     .collect()
             })
             .await
+    }
+}
+
+#[cfg(test)]
+mod retrieval_tests {
+    use super::{
+        is_string_table, lexical_score_multiplier, source_family, vector_candidate_allowed,
+    };
+    use cobalt_core::enums::SourceType;
+
+    #[test]
+    fn translated_paths_share_a_source_family() {
+        assert_eq!(
+            source_family("docs/guide.md"),
+            source_family("docs/guide.en.md")
+        );
+        assert_eq!(
+            source_family("docs/guide_es.md"),
+            source_family("docs/guide.md")
+        );
+        assert_eq!(
+            source_family("docs/guide-pt-BR.md"),
+            source_family("docs/guide.md")
+        );
+        assert_ne!(
+            source_family("other/guide.en.md"),
+            source_family("docs/guide.md")
+        );
+        assert_ne!(
+            source_family("docs/guide.rs"),
+            source_family("docs/guide.md")
+        );
+    }
+
+    #[test]
+    fn translation_string_tables_are_detected_from_structure() {
+        let table = (0..8)
+            .map(|index| format!("  \"key{index}\": \"short value\","))
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(is_string_table(SourceType::Json, &table));
+        let compact = format!(
+            "{{{}}}",
+            (0..8)
+                .map(|index| format!("\"key{index}\":\"short\""))
+                .collect::<Vec<_>>()
+                .join(",")
+        );
+        assert!(is_string_table(SourceType::Json, &compact));
+        assert!(!is_string_table(
+            SourceType::Json,
+            "{\n  \"title\": \"A title\"\n}"
+        ));
+        assert!(!is_string_table(SourceType::Toml, &table));
+    }
+
+    #[test]
+    fn lexical_code_evidence_can_pass_the_semantic_floor() {
+        assert!(vector_candidate_allowed(
+            SourceType::Rs,
+            0.18,
+            0.18,
+            0.30,
+            true
+        ));
+        assert!(!vector_candidate_allowed(
+            SourceType::Md,
+            0.18,
+            0.18,
+            0.30,
+            true
+        ));
+        assert!(vector_candidate_allowed(
+            SourceType::Md,
+            0.31,
+            0.31,
+            0.30,
+            false
+        ));
+        assert!(!vector_candidate_allowed(
+            SourceType::Md,
+            0.0,
+            0.0,
+            0.0,
+            false
+        ));
+    }
+
+    #[test]
+    fn chunks_with_more_query_term_coverage_rank_higher() {
+        assert!(lexical_score_multiplier(1.0) > lexical_score_multiplier(0.5));
+        assert_eq!(lexical_score_multiplier(0.0), 1.0);
     }
 }
