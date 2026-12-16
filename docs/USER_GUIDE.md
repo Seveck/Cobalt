@@ -892,7 +892,7 @@ Dónde: Ajustes → Opciones avanzadas → Desinstalar Cobalt.
 4. Al terminar verás qué se quitó y el paso que falta: quitar el programa de tu sistema. En Windows y macOS, un botón abre esa pantalla. Pulsa Cerrar Cobalt.
 5. Cierra y vuelve a abrir tus IAs: las sesiones que seguían abiertas conservan las instrucciones de Cobalt hasta reiniciarse.
 
-Límites: No se puede deshacer. Si la copia falla, no se borra nada. El programa en sí se quita con el gestor de software de tu sistema (o borrando el AppImage). Una IA que siga abierta ya no puede volver a abrir Cobalt en segundo plano; si abres la app de nuevo, todo vuelve a funcionar. La copia puede importarse en Herramientas de otro equipo.
+Límites: No se puede deshacer. Si la copia falla, no se borra nada. El programa en sí se quita con el gestor de software de tu sistema (o borrando el AppImage). En Windows, quitarlo desde Aplicaciones instaladas también desconecta tus IAs (tus memorias se conservan); en Linux y macOS, si borras el programa sin pasar por aquí, ejecuta antes cobalt --remove-integrations. Una IA que siga abierta ya no puede volver a abrir Cobalt en segundo plano; si abres la app de nuevo, todo vuelve a funcionar. La copia puede importarse en Herramientas de otro equipo.
 
 Palabras clave: desinstalar, borrar todo, eliminar Cobalt, quitar conexiones, empezar de cero, sigue en segundo plano, vuelve a abrirse.
 

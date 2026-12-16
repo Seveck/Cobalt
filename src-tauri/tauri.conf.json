@@ -81,6 +81,11 @@
       "rpm": {
         "depends": []
       }
+    },
+    "windows": {
+      "nsis": {
+        "installerHooks": "./windows/hooks.nsh"
+      }
     }
   },
   "plugins": {

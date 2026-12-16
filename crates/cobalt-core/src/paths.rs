@@ -55,6 +55,9 @@ pub const HOOK_FLAG: &str = "--hook";
 /// `cobalt --connect <ai>`: connects an AI to Cobalt in one step (its MCP entry, global
 /// instructions and session hooks, whatever it supports) and prints what it did (v1.48.0).
 pub const CONNECT_FLAG: &str = "--connect";
+/// CLI flag run by the Windows uninstaller before it deletes the program (never on updates):
+/// takes Cobalt out of every AI and leaves the uninstalled marker; the data stays. v1.49.0.
+pub const REMOVE_INTEGRATIONS_FLAG: &str = "--remove-integrations";
 /// `cobalt --help` / `cobalt --version`: print and exit, never open the window (v1.48.0).
 pub const HELP_FLAG: &str = "--help";
 pub const VERSION_FLAG: &str = "--version";

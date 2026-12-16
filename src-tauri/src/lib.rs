@@ -752,11 +752,66 @@ pub fn help_text() -> String {
          cobalt --connect <ai>    connect an AI in one step: its MCP entry plus, when it supports\n                           \
          them, Cobalt's instructions and session hooks (restart the AI afterwards)\n  \
          cobalt --headless        run in the background (tray only)\n  \
+         cobalt --remove-integrations\n                           \
+         remove Cobalt from every AI (connections, instructions, hooks), keeping your memories;\n                           \
+         run it before deleting the program by hand\n  \
          cobalt --mcp-stdio       MCP server over stdio (what AI configs call)\n  \
          cobalt --version         print the version\n\n\
          AIs for --connect: {names}\n",
         version = env!("CARGO_PKG_VERSION"),
     )
+}
+
+/// `cobalt --remove-integrations` (v1.49.0): what the Windows uninstaller runs before it deletes
+/// the program, never on updates. Removes Cobalt from every AI (MCP entries, global instructions,
+/// session and git hooks), autostart and the launcher, and leaves the uninstalled marker so an AI
+/// left open cannot start it again. Memories stay on disk.
+pub fn run_remove_integrations() -> i32 {
+    use cobalt_core::traits::ProjectRepository;
+    let result = (|| -> cobalt_core::Result<cobalt_mcp::uninstall::UninstallReport> {
+        let home = cobalt_core::paths::cobalt_home()?;
+        let db = home.join(cobalt_core::paths::DATABASE_FILE);
+        // Projects with a folder, for their git hooks. Never create a database here, and a
+        // locked or damaged one must not stop the rest from being removed.
+        let repos = if db.is_file() {
+            let found: cobalt_core::Result<Vec<(cobalt_core::Id, std::path::PathBuf)>> =
+                tauri::async_runtime::block_on(async {
+                    let store = cobalt_store::SqliteStore::open_at(db).await?;
+                    Ok(store
+                        .list_projects(true)
+                        .await?
+                        .into_iter()
+                        .filter_map(|p| {
+                            p.project
+                                .root_path
+                                .map(|r| (p.project.id, std::path::PathBuf::from(r)))
+                        })
+                        .collect())
+                });
+            found.unwrap_or_default()
+        } else {
+            Vec::new()
+        };
+        let plan = cobalt_mcp::uninstall::plan(
+            &cobalt_mcp::connectors::PlatformDirs::detect()?,
+            &launcher_exe()?,
+            &home,
+            &repos,
+        );
+        Ok(cobalt_mcp::uninstall::execute(&plan, true))
+    })();
+    match result {
+        Ok(report) => {
+            for row in &report.items {
+                println!("{:?}: {:?}", row.item.kind, row.outcome);
+            }
+            0
+        }
+        Err(err) => {
+            eprintln!("cobalt --remove-integrations: {err}");
+            1
+        }
+    }
 }
 
 /// `cobalt --connect <ai>` (v1.48.0): the MCP entry, global instructions and session hooks of

@@ -2,7 +2,9 @@
 // `cobalt --mcp-stdio` with redirected pipes, which GUI-subsystem processes still inherit.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use cobalt_core::paths::{CONNECT_FLAG, HELP_FLAG, HOOK_FLAG, MCP_STDIO_FLAG, VERSION_FLAG};
+use cobalt_core::paths::{
+    CONNECT_FLAG, HELP_FLAG, HOOK_FLAG, MCP_STDIO_FLAG, REMOVE_INTEGRATIONS_FLAG, VERSION_FLAG,
+};
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -10,7 +12,14 @@ fn main() {
     if has(&[MCP_STDIO_FLAG]) {
         std::process::exit(cobalt_app_lib::run_mcp_stdio_bridge());
     }
-    if has(&[HELP_FLAG, "-h", VERSION_FLAG, "-V", CONNECT_FLAG]) {
+    if has(&[
+        HELP_FLAG,
+        "-h",
+        VERSION_FLAG,
+        "-V",
+        CONNECT_FLAG,
+        REMOVE_INTEGRATIONS_FLAG,
+    ]) {
         attach_terminal();
     }
     if has(&[HELP_FLAG, "-h"]) {
@@ -24,6 +33,9 @@ fn main() {
     if let Some(pos) = args.iter().position(|a| a == CONNECT_FLAG) {
         let ai = args.get(pos + 1).map(String::as_str);
         std::process::exit(cobalt_app_lib::run_connect(ai));
+    }
+    if has(&[REMOVE_INTEGRATIONS_FLAG]) {
+        std::process::exit(cobalt_app_lib::run_remove_integrations());
     }
     if let Some(pos) = args.iter().position(|a| a == HOOK_FLAG) {
         let source = args.get(pos + 1).cloned().unwrap_or_default();
