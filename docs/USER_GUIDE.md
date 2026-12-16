@@ -1338,7 +1338,7 @@ Sí. Responde con los pasos y un botón Llévame ahí. También tienes la secci�
 - **¿Conectar varias IAs a la misma memoria?** Sí. Activa los clientes compatibles en **Conectores**. Si cada una trabaja en su propia copia del proyecto (worktree de git), todas comparten las memorias del proyecto y cada una comprueba los archivos de su copia. Para que no se pisen, activa **Coordinar agentes** en Herramientas opcionales.
 - **¿Dejar que una IA lea sin cambiar nada?** Sí. Elige **Solo lectura** en su **Acceso**.
 - **¿Usar una IA que solo tengo en el navegador?** Sí. Lleva y trae información manualmente con **Puente Web AI**.
-- **¿Retomar con otra IA donde me quedé?** Sí. Pídele a una IA conectada que guarde un relevo y a la siguiente que lo retome en el mismo proyecto. El relevo es temporal. Cobalt también apunta solo dónde se detuvo cada IA, pero un relevo que tú pediste siempre tiene prioridad sobre esas notas automáticas.
+- **¿Retomar con otra IA donde me quedé?** Sí. Pídele a una IA conectada que guarde un relevo y a la siguiente que lo retome en el mismo proyecto. El relevo es temporal. Cobalt también apunta solo dónde se detuvo cada IA, pero un relevo que tú pediste siempre tiene prioridad sobre esas notas automáticas. Al empezar, cada IA ve el relevo pendiente, pero solo se da por recogido cuando una IA lo retoma de verdad: otra IA que arranque en el mismo proyecto ya no se lo lleva.
 - **¿Impedir que se guarden sugerencias sin revisarlas?** Sí. **Propuestas** requiere que apruebes qué se guarda.
 - **¿Recuperar una propuesta pendiente después de un mes?** Las pendientes caducan a los 30 días.
 - **¿Chatear con mis notas sin enviarlas a internet?** Sí. Configura Ollama en tu propio equipo.

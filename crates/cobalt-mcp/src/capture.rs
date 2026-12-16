@@ -248,13 +248,7 @@ impl Daemon {
         {
             parts.push(out.text);
         }
-        if let Ok(out) = self
-            .call_tool(
-                cobalt_core::mcp::TOOL_RESUME_HANDOFF,
-                serde_json::json!({}),
-                &ctx,
-            )
-            .await
+        if let Ok(out) = self.session_start_handoff(&ctx).await
             && out.structured.get("handoff").is_some_and(|h| !h.is_null())
         {
             parts.push(out.text);

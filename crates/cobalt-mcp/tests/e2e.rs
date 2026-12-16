@@ -882,9 +882,10 @@ async fn session_start_hook_receives_rules_and_handoff() {
     let second = cobalt_mcp::socket::request_context(home.path(), &env)
         .await
         .unwrap();
+    // Shown again to the next session (v1.49.0): only an explicit resume_handoff takes it.
     assert!(
-        !second.contains("OCR settings card"),
-        "handoff consumed once: {second}"
+        second.contains("OCR settings card"),
+        "handoff shown until taken: {second}"
     );
 
     // Codex has no SessionStart hook: nothing is returned for other sources/events.
@@ -1227,6 +1228,30 @@ async fn context_cost_counts_the_actual_mcp_and_hook_payloads_without_consuming_
         .await;
     assert!(injection.contains("Prefiere documentación"));
     assert!(injection.contains("Next step: check the Unicode examples."));
+    // Shown, not taken: another AI starting in the project (an agent in a worktree, a resumed
+    // session) still sees it; only an explicit resume_handoff takes it.
+    assert_eq!(
+        store
+            .peek_handoff(Some(project.id))
+            .await
+            .unwrap()
+            .unwrap()
+            .id,
+        handoff.id
+    );
+    let again = daemon
+        .session_context(&HookEnvelope {
+            source: "claude".into(),
+            cwd: Some(cwd.into()),
+            payload: json!({"hook_event_name":"SessionStart"}),
+        })
+        .await;
+    assert!(again.contains("Next step: check the Unicode examples."));
+    store
+        .resume_handoff(Some(project.id), "claude-code")
+        .await
+        .unwrap()
+        .unwrap();
     assert!(
         store
             .peek_handoff(Some(project.id))

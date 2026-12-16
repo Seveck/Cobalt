@@ -1857,22 +1857,55 @@ impl Daemon {
         args: ResumeHandoffArgs,
         ctx: &ClientContext,
     ) -> Result<ToolOutput> {
+        self.handoff_output(args, ctx, true).await
+    }
+
+    /// The handoff shown at session start (v1.49.0): exactly what `resume_handoff` would return,
+    /// but only SHOWN, not taken. Every AI that starts in the project (another AI in a worktree, a
+    /// resumed or compacted session) used to consume it, so the session that really wanted to
+    /// continue found nothing; now only an explicit `resume_handoff` takes it, else it expires.
+    pub(crate) async fn session_start_handoff(&self, ctx: &ClientContext) -> Result<ToolOutput> {
+        if !self.tool_enabled(TOOL_RESUME_HANDOFF) {
+            return Err(CobaltError::PermissionDenied(
+                "the tool 'resume_handoff' is turned off".into(),
+            ));
+        }
+        self.handoff_output(ResumeHandoffArgs::default(), ctx, false)
+            .await
+    }
+
+    async fn handoff_output(
+        &self,
+        args: ResumeHandoffArgs,
+        ctx: &ClientContext,
+        take: bool,
+    ) -> Result<ToolOutput> {
         let started = Instant::now();
         self.guard_read(ctx)?;
         let resolved = self
             .resolve_project_for_read(args.project.as_deref(), ctx)
             .await?;
-        let handoff = self
-            .store()
-            .resume_handoff(resolved.project_id(), &ctx.client_name)
-            .await?;
+        let handoff = if take {
+            self.store()
+                .resume_handoff(resolved.project_id(), &ctx.client_name)
+                .await?
+        } else {
+            self.store().peek_handoff(resolved.project_id()).await?
+        };
         let output = ResumeHandoffOutput { handoff };
         let text = render::resume_handoff(&output);
         let injected = self.count(&text);
         self.record(
             ctx,
             TelemetryOperation::Handoff,
-            Some("resume_handoff".into()),
+            Some(
+                if take {
+                    "resume_handoff"
+                } else {
+                    "session_start_handoff"
+                }
+                .into(),
+            ),
             Vec::new(),
             injected,
             0,
