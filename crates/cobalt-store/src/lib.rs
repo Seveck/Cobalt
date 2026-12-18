@@ -27,7 +27,9 @@ mod vector_map;
 use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
 
-use cobalt_core::engine::{MODEL_MULTILINGUAL_E5_BASE, MODEL_MULTILINGUAL_E5_SMALL};
+use cobalt_core::engine::{
+    MODEL_GRANITE_97M_R2, MODEL_MULTILINGUAL_E5_BASE, MODEL_MULTILINGUAL_E5_SMALL,
+};
 use cobalt_core::error::{CobaltError, Result};
 use cobalt_core::paths::{DATABASE_FILE, home_path};
 use cobalt_core::traits::{Embedder, TokenCounter};
@@ -212,16 +214,18 @@ pub enum SimilarityKind {
 // Fit (cosine - baseline) / scale to map the largest unrelated cosine to 0.39
 // and the largest different-fact document cosine to 0.84, then round the coefficients.
 // This leaves a 0.01 margin below each fixture limit (0.40 and the 0.85 write threshold).
-const DOCUMENT_CALIBRATIONS: [(&str, f64, f64); 2] = [
+const DOCUMENT_CALIBRATIONS: [(&str, f64, f64); 3] = [
     (MODEL_MULTILINGUAL_E5_SMALL, 0.8521, 0.0971),
     (MODEL_MULTILINGUAL_E5_BASE, 0.8285, 0.0983),
+    (MODEL_GRANITE_97M_R2, 0.5687, 0.3702),
 ];
 
 // Place the 0.30 retrieval cutoff just below the lower quartile of different-fact
 // query cosines and map the unrelated median to about 0.08 for each model.
-const QUERY_CALIBRATIONS: [(&str, f64, f64); 2] = [
+const QUERY_CALIBRATIONS: [(&str, f64, f64); 3] = [
     (MODEL_MULTILINGUAL_E5_SMALL, 0.772, 0.137),
     (MODEL_MULTILINGUAL_E5_BASE, 0.744, 0.074),
+    (MODEL_GRANITE_97M_R2, 0.6153, 0.5514),
 ];
 
 /// Maps a raw cosine to a score in `0..=1` using the measured model calibration.

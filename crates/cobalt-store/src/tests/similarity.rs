@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 
 use cobalt_core::config::SearchSettings;
+use cobalt_core::engine::MODEL_GRANITE_97M_R2;
 use cobalt_core::traits::Embedder;
 use cobalt_embeddings::FastembedEmbedder;
 use sha2::{Digest, Sha256};
@@ -8,7 +9,11 @@ use sha2::{Digest, Sha256};
 use crate::governance::cosine;
 use crate::{SimilarityKind, calibrated_similarity};
 
-const MODELS: [&str; 2] = ["multilingual-e5-small", "multilingual-e5-base"];
+const MODELS: [&str; 3] = [
+    "multilingual-e5-small",
+    "multilingual-e5-base",
+    MODEL_GRANITE_97M_R2,
+];
 const PAIRS: &str = include_str!("../../tests/fixtures/similarity-pairs.tsv");
 const COSINES: &str = include_str!("../../tests/fixtures/similarity-cosines.tsv");
 const LABELS: [&str; 3] = ["paraphrase", "different_fact", "unrelated"];
@@ -46,7 +51,7 @@ fn fixture_hash() -> String {
 
 #[test]
 fn uses_model_calibration_with_a_clamped_fallback() {
-    let [small, base] = MODELS;
+    let [small, base, _granite] = MODELS;
     let probe = 0.9;
     assert!(
         (calibrated_similarity(small, SimilarityKind::Document, probe) - 0.4933058702).abs() < 1e-9
@@ -62,7 +67,7 @@ fn uses_model_calibration_with_a_clamped_fallback() {
         for model in ["bge-m3", "custom-model", "multilingual-e5-large"] {
             assert_eq!(calibrated_similarity(model, kind, probe), probe);
         }
-        for model in [small, base, "bge-m3", "custom-model"] {
+        for model in [small, base, MODEL_GRANITE_97M_R2, "bge-m3", "custom-model"] {
             let score = |cosine| calibrated_similarity(model, kind, cosine);
             assert_eq!(score(-0.1), 0.0);
             assert!(score(1.0_f64.next_down()) < 1.0);
@@ -101,7 +106,7 @@ fn recorded_cosines_preserve_fixture_decisions() {
     // Measured recall at the write threshold, subject to zero different-fact replacements.
     // The largest unrelated cosine by itself ranks above 5 Small and 4 Base paraphrases,
     // so a monotone mapping that keeps those unrelated pairs below 0.40 cannot reach 95%.
-    for (model, expected_dedup_hits) in MODELS.into_iter().zip([7, 10]) {
+    for (model, expected_dedup_hits) in MODELS.into_iter().zip([7, 10, 11]) {
         let mut dedup_hits = 0;
         let mut query_scores = [Vec::new(), Vec::new(), Vec::new()];
         for pair in &pairs {
@@ -169,9 +174,9 @@ fn recorded_cosines_preserve_fixture_decisions() {
 }
 
 // Re-record the TSV header and data rows with:
-// cargo test -p cobalt-store measure_similarity_distributions -- --ignored --nocapture
+// COBALT_HOME=<model-home> cargo test -p cobalt-store measure_similarity_distributions -- --ignored --nocapture
 #[tokio::test]
-#[ignore = "requires the installed multilingual E5 Small and Base ONNX models"]
+#[ignore = "requires the installed embedding ONNX model being measured"]
 async fn measure_similarity_distributions() {
     let pairs = pairs();
     let texts: Vec<_> = pairs
@@ -184,7 +189,7 @@ async fn measure_similarity_distributions() {
     println!(
         "model\tpair\tdocument_document\tleft_query_right_document\tright_query_left_document"
     );
-    for model in MODELS {
+    for model in [MODEL_GRANITE_97M_R2] {
         let embedder = FastembedEmbedder::from_catalog(model).unwrap();
         let documents = embedder.embed_documents(&texts).await.unwrap();
         assert_eq!(documents.len(), texts.len());

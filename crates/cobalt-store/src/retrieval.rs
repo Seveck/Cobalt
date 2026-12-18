@@ -608,7 +608,8 @@ fn collect_hits(
         .filter(|candidate| !candidate.memory.is_core_pin)
         .filter_map(|candidate| candidate.vector.as_ref().map(|entry| entry.evidence))
         .fold(0.0, f64::max);
-    // E5-small's uncorroborated matches need extra headroom above the configured cutoff.
+    // E5-small's uncorroborated matches need extra headroom. Granite's measured query
+    // calibration places the lower quartile of different facts at the configured cutoff.
     let semantic_floor = if vector.is_some_and(|(retrieval, _)| {
         retrieval
             .embedder
