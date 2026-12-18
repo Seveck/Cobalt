@@ -368,6 +368,7 @@ export function createDefaultSettings(): AppSettings {
       tokens_per_second: 1000,
     },
     updates: { check_on_start: true, dismissed_version: null, notified_version: null },
+    dismissed_model_upgrade: null,
   };
 }
 

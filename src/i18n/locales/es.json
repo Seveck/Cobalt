@@ -2466,5 +2466,33 @@
     "notesRegion": "Notas de la versión",
     "empty": "Todavía no hay notas para esta versión.",
     "gotIt": "Entendido"
+  },
+  "modelUpgrade": {
+    "title": "Hay un motor de búsqueda mejor",
+    "intro": "Granite encuentra mejor lo que buscas, sobre todo si preguntas en español por contenido en inglés, y usa la mitad de memoria. Compáralos y decide:",
+    "colCurrent": "Actual",
+    "colNew": "Nuevo",
+    "rowHits": "Aciertos en nuestra prueba",
+    "rowSpanish": "Preguntas en español",
+    "rowMemory": "Memoria del modelo",
+    "rowDownload": "Descarga",
+    "rowIndexing": "Velocidad al indexar",
+    "outOf": "{{hits}} de {{total}}",
+    "installed": "Ya instalado",
+    "indexingSlower": "≈10 % más lento",
+    "howItWorks": "Al cambiar, Cobalt descarga el modelo y vuelve a indexar tus memorias en segundo plano; puede tardar varios minutos. Si algo falla, sigue con el motor actual.",
+    "switch": "Cambiar a Granite",
+    "later": "Más tarde",
+    "dismiss": "No cambiar",
+    "settingsHint": "Puedes cambiar de motor cuando quieras en Ajustes.",
+    "downloading": "Descargando el modelo… {{percent}} %",
+    "downloadingStart": "Descargando el modelo…",
+    "reindexing": "Reindexando memorias… {{processed}} de {{total}}",
+    "reindexingStart": "Preparando la reindexación…",
+    "done": "Listo: la búsqueda ya usa Granite.",
+    "removeOld": "Borrar el motor anterior ({{size}})",
+    "removedOld": "Motor anterior borrado.",
+    "failed": "No se pudo cambiar; Cobalt sigue con el motor actual.",
+    "close": "Cerrar"
   }
 }

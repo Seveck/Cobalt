@@ -37,12 +37,12 @@ pub struct EmbeddingModelSpec {
 // English memories); English-only models stay selectable in Pro mode.
 // ---------------------------------------------------------------------------------------
 
-/// Eco default: `intfloat/multilingual-e5-small`, 384 dims, INT8.
+/// Former Eco default (kept for existing installs): `intfloat/multilingual-e5-small`, 384 dims, INT8.
 pub const MODEL_MULTILINGUAL_E5_SMALL: &str = "multilingual-e5-small";
 /// Balanced default: `intfloat/multilingual-e5-base`, 768 dims.
 pub const MODEL_MULTILINGUAL_E5_BASE: &str = "multilingual-e5-base";
 /// `ibm-granite/granite-embedding-97m-multilingual-r2`, 384 dims, INT8, CLS pooling, no
-/// prefixes. Smaller and more accurate than E5 Small on Spanish/English retrieval.
+/// prefixes. Eco default: smaller and more accurate than E5 Small on Spanish/English retrieval.
 pub const MODEL_GRANITE_97M_R2: &str = "granite-embedding-97m-multilingual-r2";
 /// Ultra default: `BAAI/bge-m3`, 1024 dims (no prefixes).
 pub const MODEL_BGE_M3: &str = "bge-m3";
@@ -56,7 +56,7 @@ pub const E5_PASSAGE_PREFIX: &str = "passage: ";
 /// Default embedding model for a hardware tier.
 pub const fn default_model_for_tier(tier: HardwareTier) -> &'static str {
     match tier {
-        HardwareTier::Eco => MODEL_MULTILINGUAL_E5_SMALL,
+        HardwareTier::Eco => MODEL_GRANITE_97M_R2,
         HardwareTier::Balanced => MODEL_MULTILINGUAL_E5_BASE,
         HardwareTier::Ultra => MODEL_BGE_M3,
     }
@@ -203,7 +203,7 @@ mod tests {
     fn multilingual_defaults_per_tier() {
         assert_eq!(
             default_model_for_tier(HardwareTier::Eco),
-            "multilingual-e5-small"
+            "granite-embedding-97m-multilingual-r2"
         );
         assert_eq!(
             default_model_for_tier(HardwareTier::Balanced),
@@ -227,6 +227,7 @@ mod tests {
             (Some("query: "), Some("passage: "))
         );
         assert_eq!(prefixes_for_model("bge-m3"), (None, None));
+        assert_eq!(prefixes_for_model(MODEL_GRANITE_97M_R2), (None, None));
         assert_eq!(prefixes_for_model("all-minilm-l6-v2"), (None, None));
     }
 }

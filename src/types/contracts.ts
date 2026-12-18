@@ -12,7 +12,7 @@
  *  - i64/u64 counters are JS numbers (safe below 2^53).
  */
 
-export const CONTRACT_VERSION = "1.49.0";
+export const CONTRACT_VERSION = "1.50.0";
 export const SCHEMA_VERSION = 11;
 
 export type Uuid = string;
@@ -998,7 +998,7 @@ export interface EmbeddingModelSpec {
 
 /** Default embedding models (multilingual on every tier; English-only ones are Pro-only). */
 export const DEFAULT_MODEL_BY_TIER: Record<HardwareTier, string> = {
-  eco: "multilingual-e5-small",
+  eco: "granite-embedding-97m-multilingual-r2",
   balanced: "multilingual-e5-base",
   ultra: "bge-m3",
 };
@@ -1267,7 +1267,17 @@ export interface AppSettings {
   savings: SavingsSettings;
   /** v1.26.0 */
   updates: UpdateSettings;
+  /** Embedding model whose upgrade offer the user turned down; not offered again (v1.50.0). */
+  dismissed_model_upgrade: string | null;
 }
+
+/**
+ * Embedding models with a better replacement the app offers to switch to (v1.50.0):
+ * current model id -> recommended model id. Switching downloads it and re-indexes.
+ */
+export const EMBEDDING_MODEL_UPGRADES: Readonly<Record<string, string>> = {
+  "multilingual-e5-small": "granite-embedding-97m-multilingual-r2",
+};
 
 // ============================================================================ themes
 

@@ -250,7 +250,11 @@ export function SettingsView() {
     if (!swapReport) return;
     setRemovingOld(true);
     try {
-      await removeEngineArtifacts(swapReport.from_engine, swapReport.from_model_id);
+      // The active engine and model cannot be removed: send only what was replaced.
+      await removeEngineArtifacts(
+        swapReport.from_engine === swapReport.to_engine ? null : swapReport.from_engine,
+        swapReport.from_model_id === swapReport.to_model_id ? null : swapReport.from_model_id,
+      );
       showSavedFlash();
     } finally {
       setRemovingOld(false);

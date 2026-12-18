@@ -847,6 +847,23 @@ Keywords: low memory, Eco profile, reinstall engine.
 
 [Take me there](cobalt://open/settings)
 
+### Switch to the new search model (Granite)
+
+New installs use Granite, a search model that finds the right memory more often and uses half the memory. If you already used Cobalt with the previous model (E5 Small), Cobalt offers the switch with a notice and a table comparing both.
+
+Where: the notice appears at the bottom right. You can also switch in Settings → Advanced options → Hardware profile & engine.
+
+1. Check the comparison: hits, questions in Spanish, memory, download and indexing speed.
+2. Click Switch to Granite. Cobalt downloads the model and re-indexes your memories; the notice shows the progress.
+3. When it finishes, click Delete the previous engine to free space.
+4. If you don't want to switch, click Later (it comes back the next time you open Cobalt) or Don't switch (it doesn't come back).
+
+Limits: Re-indexing can take several minutes if you have many memories. Meanwhile, what your AIs save waits in a queue. If anything fails, Cobalt keeps the previous model. Indexing with Granite is a little slower.
+
+Keywords: new model, Granite, E5, better search, search in Spanish, engine notice.
+
+[Take me there](cobalt://open/settings)
+
 ### Set up the assistant's model
 
 The provider you select answers in Cobalt's chat.

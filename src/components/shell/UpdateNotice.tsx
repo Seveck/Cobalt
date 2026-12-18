@@ -211,7 +211,7 @@ export function UpdateNotice() {
           later();
         }
       }}
-      className={`fixed right-4 bottom-4 z-50 w-[min(368px,calc(100vw-2rem))] overflow-hidden rounded-[2px] border border-cobalt-rule bg-surface/96 shadow-[0_18px_44px_rgba(0,0,0,0.62)] backdrop-blur-sm ${
+      className={`w-full overflow-hidden rounded-[2px] border border-cobalt-rule bg-surface/96 shadow-[0_18px_44px_rgba(0,0,0,0.62)] backdrop-blur-sm ${
         reducedMotion
           ? ""
           : closing

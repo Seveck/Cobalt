@@ -458,6 +458,9 @@ pub struct AppSettings {
     pub savings: SavingsSettings,
     /// v1.26.0
     pub updates: UpdateSettings,
+    /// Embedding model whose upgrade offer the user turned down ("No cambiar"): that offer is
+    /// not shown again. The model stays selectable in Ajustes (v1.50.0).
+    pub dismissed_model_upgrade: Option<String>,
 }
 
 /// Update check at startup (v1.26.0). Only the latest version number is fetched from the
@@ -491,7 +494,7 @@ pub const BUILTIN_THEME_IDS: [&str; 5] =
     [BUILTIN_THEME_ID, "grafito", "porcelana", "abisal", "niebla"];
 
 /// Default embedding model (Eco profile, multilingual ES/EN).
-pub const DEFAULT_EMBEDDING_MODEL_ID: &str = crate::engine::MODEL_MULTILINGUAL_E5_SMALL;
+pub const DEFAULT_EMBEDDING_MODEL_ID: &str = crate::engine::MODEL_GRANITE_97M_R2;
 
 impl Default for AppSettings {
     fn default() -> Self {
@@ -519,6 +522,7 @@ impl Default for AppSettings {
             capture: CaptureSettings::default(),
             savings: SavingsSettings::default(),
             updates: UpdateSettings::default(),
+            dismissed_model_upgrade: None,
         }
     }
 }

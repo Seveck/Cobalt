@@ -84,13 +84,29 @@ impl AppState {
     ) -> Result<Self> {
         let started = std::time::Instant::now();
         tokio::fs::create_dir_all(&home).await?;
+        let existing_database = tokio::fs::try_exists(home.join(DATABASE_FILE))
+            .await
+            .unwrap_or(true);
         let base_store = SqliteStore::open_at(home.join(DATABASE_FILE)).await?;
         tracing::info!(
             ms = started.elapsed().as_millis() as u64,
             "startup: database open"
         );
         base_store.assistant_interrupt_streams().await?;
+        // Before v1.50.0 the default model was E5 Small. A database that never saved its model
+        // keeps it, so its vectors stay searchable; the app offers the upgrade instead. Checked
+        // before loading: repairing invalid settings saves every key, the new default included.
+        let keeps_old_default =
+            existing_database && base_store.get_raw("embedding_model_id").await?.is_none();
         let config = Arc::new(ConfigManager::load(Arc::new(base_store.clone())).await?);
+        if keeps_old_default {
+            config
+                .modify(|s| {
+                    s.embedding_model_id =
+                        cobalt_core::engine::MODEL_MULTILINGUAL_E5_SMALL.to_owned();
+                })
+                .await?;
+        }
         let engines = Arc::new(EngineManager::new(home.clone())?);
         let settings = config.get();
         let vault = Arc::new(Vault::open(&home, settings.vault.auto_lock_minutes));

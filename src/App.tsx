@@ -36,6 +36,7 @@ import { IngestShellIndicator } from "@/components/shell/IngestShellIndicator";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { TopShellBar } from "@/components/shell/TopShellBar";
 import { WelcomeGreeting } from "@/components/shell/WelcomeGreeting";
+import { ModelUpgradeNotice } from "@/components/shell/ModelUpgradeNotice";
 import { UpdateNotice } from "@/components/shell/UpdateNotice";
 import { GettingStartedHost } from "@/components/shell/GettingStartedGuide";
 import { WhatsNewHost } from "@/components/shell/WhatsNewDialog";
@@ -551,7 +552,11 @@ function DesktopApp() {
                   </Suspense>
                 </div>
                 <WelcomeGreeting />
-                <UpdateNotice />
+                {/* Bottom-right notices stack instead of covering each other. */}
+                <div className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-[min(368px,calc(100vw-2rem))] flex-col gap-3 [&>*]:pointer-events-auto">
+                  <ModelUpgradeNotice />
+                  <UpdateNotice />
+                </div>
               </main>
               {assistantOpen && (
                 <Suspense fallback={null}>

@@ -2466,5 +2466,33 @@
     "notesRegion": "Release notes",
     "empty": "No release notes for this version yet.",
     "gotIt": "Got it"
+  },
+  "modelUpgrade": {
+    "title": "A better search engine is available",
+    "intro": "Granite finds what you look for more often, especially when you ask in Spanish about English content, and it uses half the memory. Compare them and decide:",
+    "colCurrent": "Current",
+    "colNew": "New",
+    "rowHits": "Hits in our test",
+    "rowSpanish": "Questions in Spanish",
+    "rowMemory": "Model memory",
+    "rowDownload": "Download",
+    "rowIndexing": "Indexing speed",
+    "outOf": "{{hits}} of {{total}}",
+    "installed": "Already installed",
+    "indexingSlower": "≈10% slower",
+    "howItWorks": "Switching downloads the model and re-indexes your memories in the background; it can take several minutes. If anything fails, Cobalt keeps the current engine.",
+    "switch": "Switch to Granite",
+    "later": "Later",
+    "dismiss": "Don't switch",
+    "settingsHint": "You can change the engine at any time in Settings.",
+    "downloading": "Downloading the model… {{percent}}%",
+    "downloadingStart": "Downloading the model…",
+    "reindexing": "Re-indexing memories… {{processed}} of {{total}}",
+    "reindexingStart": "Preparing to re-index…",
+    "done": "Done: search now uses Granite.",
+    "removeOld": "Delete the previous engine ({{size}})",
+    "removedOld": "Previous engine deleted.",
+    "failed": "The switch failed; Cobalt keeps the current engine.",
+    "close": "Close"
   }
 }

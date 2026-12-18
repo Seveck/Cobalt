@@ -252,11 +252,11 @@ mod tests {
         let catalog = Catalog::builtin().unwrap();
         let full = build_recommendation(catalog, HardwareTier::Eco, "r", |_| false).unwrap();
         assert_eq!(full.engine, EngineKind::SqliteVec);
-        assert_eq!(full.model_id, "multilingual-e5-small");
+        assert_eq!(full.model_id, "granite-embedding-97m-multilingual-r2");
         assert_eq!(
             full.download_bytes,
             catalog
-                .model("multilingual-e5-small")
+                .model("granite-embedding-97m-multilingual-r2")
                 .unwrap()
                 .spec
                 .size_bytes
