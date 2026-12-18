@@ -458,6 +458,8 @@ Dónde: Conectores → Captura automática.
 
 Con las instrucciones globales, la IA te pregunta antes de guardar algo en Cobalt y te muestra lo que guardaría. Si dices que sí, lo guarda (y abre Cobalt en segundo plano si está cerrado). Si dices que no, no guarda nada. Las instrucciones se actualizan solas cuando Cobalt se actualiza.
 
+Las instrucciones también le dicen a la IA en qué idioma buscar, porque eso cambia lo que encuentra: el código se busca en inglés (casi siempre está escrito en inglés) y tus decisiones y notas, en el idioma en que las escribiste. Si una búsqueda no trae la respuesta, la IA la repite una vez en el otro idioma y con más texto antes de leer archivos. Te sigue respondiendo en tu idioma. La primera vez, la IA te recomienda escribir el código en inglés para que Cobalt lo encuentre mejor; si aceptas, lo escribe en inglés aunque le hables en español, y te ofrece guardar tu respuesta para no volver a preguntar.
+
 Límites: Codex CLI envía relevos al fin de turno. Claude Code, Gemini CLI y Antigravity también admiten eventos de inicio. Solo lectura pausa las escrituras capturadas.
 
 Palabras clave: guardar automáticamente, preguntar antes de guardar, hooks, enganchar CLI.

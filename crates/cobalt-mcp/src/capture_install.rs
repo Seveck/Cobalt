@@ -23,6 +23,14 @@ pub const GLOBAL_RULES: &str = "## Cobalt (shared memory of all my AI tools)
 - At the start of every session call the Cobalt MCP tool `list_project_rules` and follow the rules.
 - Call `search_memory` before reading large files or asking me for context again; trust results
   marked as current, re-check those flagged \"file changed since saved\".
+- Write `search_memory` queries in English for code and technical docs (code is written in
+  English). For my decisions, preferences and notes, query in the language I wrote them in. If a
+  search does not answer, retry once in the other language with `max_tokens: 2500` before reading
+  files. Keep answering me in my language.
+- If my rules and saved preferences say nothing about the language of code, tell me once that
+  Cobalt recommends writing all code (names and comments) in English so searches find it. If I
+  agree, write code in English from then on, even when I talk to you in another language. Either
+  way, ask whether to save my answer as a preference so you don't ask again.
 - Call `search_reusable_assets` before writing boilerplate or utilities from scratch.
 - `search_memory` returns the closest matches, not proof. When it finds nothing (`no_evidence`) or
   none of the results really answers my question, tell me Cobalt had no record of it and that you

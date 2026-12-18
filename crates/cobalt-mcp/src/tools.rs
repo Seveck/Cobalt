@@ -47,7 +47,7 @@ pub const TOOLS: [ToolSpec; 12] = [
     ToolSpec {
         name: TOOL_SEARCH_MEMORY,
         read_only: true,
-        description: "Search the user's memory (shared by all their AIs) before re-reading files, re-asking for context or re-deriving decisions. Hybrid semantic + exact search over this project and global memories; returns facts, the project's Nuclear Laws (obey them) and token savings. Query with identifiers, error text or the decision you need.",
+        description: "Search the user's memory (shared by all their AIs) before re-reading files, re-asking for context or re-deriving decisions. Hybrid semantic + exact search over this project and global memories; returns facts, the project's Nuclear Laws (obey them) and token savings. Query with identifiers, error text or the decision you need; code in English, the user's notes in their language. On a miss, retry in the other language (max_tokens 2500).",
     },
     ToolSpec {
         name: TOOL_SEARCH_REUSABLE_ASSETS,
@@ -2327,7 +2327,8 @@ mod schema_budget {
             all.len() / 4
         );
         assert!(
-            core.len() <= 4_400,
+            // 4_480 since v1.50.0: search_memory says which language to query in (~16 tokens).
+            core.len() <= 4_480,
             "core tool schemas grew to {} chars",
             core.len()
         );
@@ -2335,7 +2336,8 @@ mod schema_budget {
             // Optional tools (v1.25.0 adds create_graph) only cost tokens when enabled.
             // 8_200 since save_memory explains `confidence` (AIs now rate how sure they are).
             // 9_650 since v1.42.0 adds the optional `coordinate` tool (~1_400 chars).
-            all.len() <= 9_650,
+            // 9_740 since v1.50.0: search_memory says which language to query in.
+            all.len() <= 9_740,
             "all tool schemas grew to {} chars",
             all.len()
         );
