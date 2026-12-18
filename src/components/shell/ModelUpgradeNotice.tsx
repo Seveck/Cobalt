@@ -27,8 +27,8 @@ const EXIT_DURATION_MS = 200;
 /** Engines that need an endpoint from the user switch through Ajustes instead. */
 const SELF_CONTAINED_ENGINES: readonly EngineKind[] = ["sqlite_vec", "usearch", "qdrant_sidecar"];
 
-// Full benchmark of the same build and corpus (scripts/benchmark.py): answers that reached the
-// AI over the 68 questions, the Spanish ones among them, and Cobalt's background memory (USS).
+// Measured with the same build and corpus: answers that reached the AI over 68 questions, the
+// Spanish ones among them, and Cobalt's background memory (USS).
 const COMPARISON = {
   hits: { current: 37, next: 39, total: 68 },
   spanish: { current: 6, next: 7, total: 10 },
