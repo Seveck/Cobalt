@@ -25,12 +25,7 @@ type Step =
 
 const EXIT_DURATION_MS = 200;
 /** Engines that need an endpoint from the user switch through Ajustes instead. */
-const SELF_CONTAINED_ENGINES: readonly EngineKind[] = [
-  "sqlite_vec",
-  "usearch",
-  "qdrant_sidecar",
-  "lance_db",
-];
+const SELF_CONTAINED_ENGINES: readonly EngineKind[] = ["sqlite_vec", "usearch", "qdrant_sidecar"];
 
 // Full benchmark of the same build and corpus (scripts/benchmark.py): answers that reached the
 // AI over the 68 questions, the Spanish ones among them, and Cobalt's background memory (USS).
@@ -63,6 +58,7 @@ export function ModelUpgradeNotice() {
   const [hidden, setHidden] = useState(false);
   const [closing, setClosing] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [dismissFailed, setDismissFailed] = useState(false);
   // Kept for the whole switch: once it succeeds the settings no longer point at the old model.
   const [flowTarget, setFlowTarget] = useState<string | null>(null);
 
@@ -102,6 +98,11 @@ export function ModelUpgradeNotice() {
 
   const dismiss = async () => {
     await patchSettings({ dismissed_model_upgrade: targetId });
+    // A failed save keeps the card open with a message: closing would bring the offer back.
+    if (useSettingsStore.getState().error) {
+      setDismissFailed(true);
+      return;
+    }
     setClosing(true);
   };
 
@@ -309,6 +310,11 @@ export function ModelUpgradeNotice() {
               </button>
               <span className="text-[11px] text-bone-subtle">{t("modelUpgrade.settingsHint")}</span>
             </div>
+            {dismissFailed && (
+              <p role="alert" className="mt-2 text-[11px] leading-relaxed text-cinnabar">
+                {t("modelUpgrade.dismissFailed")}
+              </p>
+            )}
           </>
         )}
 

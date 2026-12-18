@@ -590,12 +590,13 @@ selectable only in Pro mode (`PRO_ENGLISH_MODELS`). Defaults come from
 
 | Tier | Model id | Source (HF) | Dims | Precision | Vector engine | Prefixes |
 |---|---|---|---|---|---|---|
-| Eco (default) | `multilingual-e5-small` | `intfloat/multilingual-e5-small` | 384 | INT8 | `sqlite_vec` | `query: ` / `passage: ` |
+| Eco (default, v1.50.0) | `granite-embedding-97m-multilingual-r2` | `ibm-granite/granite-embedding-97m-multilingual-r2` | 384 | INT8 | `sqlite_vec` | none |
+| Former Eco default (kept by installs that indexed with it; offered the switch) | `multilingual-e5-small` | `intfloat/multilingual-e5-small` | 384 | INT8 | `sqlite_vec` | `query: ` / `passage: ` |
 | Balanced | `multilingual-e5-base` | `intfloat/multilingual-e5-base` | 768 | FP32 (INT8 if available) | `usearch` | `query: ` / `passage: ` |
 | Ultra | `bge-m3` | `BAAI/bge-m3` | 1024 | FP32 (GPU optional) | `qdrant_sidecar` | none |
 | Pro only | `all-minilm-l6-v2`, `bge-small-en-v1.5`, `bge-large-en-v1.5` | — | 384 / 384 / 1024 | INT8 / FP32 | any | none |
 
-- **Pooling**: e5 family = `mean` (attention-mask weighted), bge family = `cls`; always
+- **Pooling**: e5 family = `mean` (attention-mask weighted), bge family and Granite = `cls`; always
   L2-normalize. Declared in `EmbeddingModelSpec.pooling`.
 - **Model files** (downloaded and SHA-256-verified by the `EngineManager`, revision-pinned in
   `crates/cobalt-core/catalog/models.json`): `~/.cobalt/models/<model_id>/model.onnx`

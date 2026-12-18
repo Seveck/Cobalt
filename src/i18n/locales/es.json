@@ -2493,6 +2493,7 @@
     "removedOld": "Motor anterior borrado.",
     "failed": "No se pudo cambiar; Cobalt sigue con el motor actual.",
     "close": "Cerrar",
-    "indexingSimilar": "Similar"
+    "indexingSimilar": "Similar",
+    "dismissFailed": "No se pudo guardar tu elección. Inténtalo de nuevo."
   }
 }

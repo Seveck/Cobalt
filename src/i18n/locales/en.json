@@ -2493,6 +2493,7 @@
     "removedOld": "Previous engine deleted.",
     "failed": "The switch failed; Cobalt keeps the current engine.",
     "close": "Close",
-    "indexingSimilar": "Similar"
+    "indexingSimilar": "Similar",
+    "dismissFailed": "Your choice could not be saved. Please try again."
   }
 }

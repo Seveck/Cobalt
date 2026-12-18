@@ -79,9 +79,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: smoke-models
-          key: e5-small-761b726dd34fb83930e26aab4e9ac3899aa1fa78
+          key: granite-97m-r2-d0638e6c9b1f30388df3fd3187951b547c422883
 
-      - name: Download the embedding model
+      - name: Download the default embedding model (Granite)
         if: ${{ !cancelled() }}
         shell: bash
         run: |
@@ -89,8 +89,8 @@ jobs:
           import hashlib, json, pathlib, urllib.request
           catalog = json.load(open("crates/cobalt-core/catalog/models.json", encoding="utf-8"))
           files = [f for m in catalog.get("models", catalog if isinstance(catalog, list) else [])
-                   for f in m.get("files", []) if f["id"].startswith("multilingual-e5-small/")]
-          assert files, "multilingual-e5-small not found in the catalog"
+                   for f in m.get("files", []) if f["id"].startswith("granite-embedding-97m-multilingual-r2/")]
+          assert files, "the default search model is not in the catalog"
           for f in files:
               dest = pathlib.Path("smoke-models") / f["id"]
               if dest.exists() and hashlib.sha256(dest.read_bytes()).hexdigest() == f["sha256"]:

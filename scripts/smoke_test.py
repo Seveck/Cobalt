@@ -183,7 +183,11 @@ def hits(structured):
     return structured.get("results") or []
 
 
-def seed_models(env, models, model_id="multilingual-e5-small"):
+# The search model a new install uses (Eco default, cobalt_core::engine::MODEL_GRANITE_97M_R2).
+DEFAULT_MODEL = "granite-embedding-97m-multilingual-r2"
+
+
+def seed_models(env, models, model_id=DEFAULT_MODEL):
     """Copies the installed search model into the throwaway home (no download)."""
     target = env.cobalt_home / "models" / model_id
     if not target.exists():
@@ -193,7 +197,7 @@ def seed_models(env, models, model_id="multilingual-e5-small"):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--exe", required=True)
-    ap.add_argument("--models", required=True, help="folder holding multilingual-e5-small/")
+    ap.add_argument("--models", required=True, help=f"folder holding {DEFAULT_MODEL}/")
     ap.add_argument("--keep", action="store_true", help="keep the throwaway home")
     a = ap.parse_args()
     exe = Path(a.exe).resolve()

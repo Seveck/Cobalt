@@ -99,6 +99,11 @@ impl AppState {
         let keeps_old_default =
             existing_database && base_store.get_raw("embedding_model_id").await?.is_none();
         let config = Arc::new(ConfigManager::load(Arc::new(base_store.clone())).await?);
+        if !existing_database {
+            // Saves every key now: a new database must never look like a pre-v1.50.0 one on its
+            // next start (closing before onboarding would otherwise pin E5 Small).
+            config.modify(|_| {}).await?;
+        }
         if keeps_old_default {
             config
                 .modify(|s| {
