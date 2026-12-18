@@ -442,20 +442,37 @@ mod tests {
         ] {
             let model = FastembedEmbedder::for_tier(tier).unwrap();
             assert_eq!(*model.spec(), default_model_spec(tier));
-            if tier == HardwareTier::Ultra {
-                assert!(matches!(model.source.pooling, Pooling::Cls));
-                assert_eq!(model.source.external_initializers[0].0, "model.onnx_data");
-            } else {
-                assert!(matches!(model.source.pooling, Pooling::Mean));
-                assert_eq!(model.source.quantization, QuantizationMode::Dynamic);
-                assert_eq!(
-                    prefixed("texto", model.spec().query_prefix.as_deref()),
-                    "query: texto"
-                );
-                assert_eq!(
-                    prefixed("texto", model.spec().document_prefix.as_deref()),
-                    "passage: texto"
-                );
+            match tier {
+                HardwareTier::Eco => {
+                    assert_eq!(model.spec().id, MODEL_GRANITE_97M_R2);
+                    assert!(matches!(model.source.pooling, Pooling::Cls));
+                    assert_eq!(model.source.quantization, QuantizationMode::Dynamic);
+                    assert_eq!(
+                        prefixed("texto", model.spec().query_prefix.as_deref()),
+                        "texto"
+                    );
+                    assert_eq!(
+                        prefixed("texto", model.spec().document_prefix.as_deref()),
+                        "texto"
+                    );
+                }
+                HardwareTier::Balanced => {
+                    assert_eq!(model.spec().id, "multilingual-e5-base");
+                    assert!(matches!(model.source.pooling, Pooling::Mean));
+                    assert_eq!(model.source.quantization, QuantizationMode::Dynamic);
+                    assert_eq!(
+                        prefixed("texto", model.spec().query_prefix.as_deref()),
+                        "query: texto"
+                    );
+                    assert_eq!(
+                        prefixed("texto", model.spec().document_prefix.as_deref()),
+                        "passage: texto"
+                    );
+                }
+                HardwareTier::Ultra => {
+                    assert!(matches!(model.source.pooling, Pooling::Cls));
+                    assert_eq!(model.source.external_initializers[0].0, "model.onnx_data");
+                }
             }
             assert!(
                 model

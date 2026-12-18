@@ -334,7 +334,7 @@ async fn recorded_store(
     vectors: impl IntoIterator<Item = (&str, Vec<f32>)>,
     calibrated: bool,
 ) -> SqliteStore {
-    let mut spec = default_model_spec(HardwareTier::Eco);
+    let mut spec = e5_small_model_spec();
     if !calibrated {
         spec.id = "stage-four-fixture".into();
     }

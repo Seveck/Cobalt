@@ -54,7 +54,7 @@ impl Embedder for CalibratedEmbedderMock {
 }
 
 async fn calibrated_store(directory: &tempfile::TempDir) -> SqliteStore {
-    let mut spec = default_model_spec(HardwareTier::Eco);
+    let mut spec = e5_small_model_spec();
     spec.dimensions = 2;
     SqliteStore::open_at(directory.path().join("cobalt.db"))
         .await
@@ -1328,7 +1328,7 @@ async fn lancedb_swap_preserves_search_writes_and_reopens_published_generation()
         next.id
     );
     store.delete_memory(original.id).await.unwrap();
-    let mut spec = default_model_spec(HardwareTier::Eco);
+    let mut spec = e5_small_model_spec();
     spec.dimensions = 2;
     drop(store);
     let store = SqliteStore::open_at(dir.path().join("cobalt.db"))

@@ -3,8 +3,9 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use cobalt_core::assistant::AssistantMessageStatus;
+use cobalt_core::catalog::Catalog;
 use cobalt_core::config::{AppSettings, RrfWeights};
-use cobalt_core::engine::EmbeddingModelSpec;
+use cobalt_core::engine::{EmbeddingModelSpec, MODEL_MULTILINGUAL_E5_SMALL};
 use cobalt_core::enums::{FileAvailability, HardwareTier, MemoryCategory, TokenEncoding};
 use cobalt_core::error::{CobaltError, Result};
 use cobalt_core::ids::{MAIN_BRANCH_ID, new_id};
@@ -74,6 +75,15 @@ async fn sqlite_store(directory: &tempfile::TempDir) -> SqliteStore {
         )
         .await
         .unwrap()
+}
+
+fn e5_small_model_spec() -> EmbeddingModelSpec {
+    Catalog::builtin()
+        .unwrap()
+        .model(MODEL_MULTILINGUAL_E5_SMALL)
+        .unwrap()
+        .spec
+        .clone()
 }
 
 fn new_memory(content: &str) -> NewMemory {
