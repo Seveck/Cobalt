@@ -66,7 +66,7 @@ impl Default for SearchSettings {
             rrf: RrfWeights::default(),
             confidence_weight: 0.15,
             core_pin_boost: 0.5,
-            response_token_budget: 1200,
+            response_token_budget: 1600,
         }
     }
 }

@@ -152,7 +152,7 @@ pub fn input_schema(name: &str) -> Value {
                 "project": project_prop(),
                 "include_archived": { "type": "boolean", "default": false },
                 "top_k": { "type": "integer", "minimum": 1, "maximum": 50, "description": "Max results (default 8)." },
-                "max_tokens": { "type": "integer", "minimum": 200, "maximum": 8000, "description": "Answer token budget (default 1200)." }
+                "max_tokens": { "type": "integer", "minimum": 200, "maximum": 8000, "description": "Answer token budget (default 1600)." }
             },
             "additionalProperties": false
         }),

@@ -107,6 +107,20 @@ impl AppState {
                 })
                 .await?;
         }
+        // v1.50.0: 1600 tokens per search answered more questions than 1200 at about the same
+        // total cost (fewer files read after a miss). Moves the old default once; a budget the
+        // user chose afterwards is kept.
+        const SEARCH_BUDGET_1600: &str = "migrated_search_budget_1600";
+        if base_store.get_raw(SEARCH_BUDGET_1600).await?.is_none() {
+            if config.get().search.response_token_budget == 1200 {
+                config
+                    .modify(|s| s.search.response_token_budget = 1600)
+                    .await?;
+            }
+            base_store
+                .set_raw(SEARCH_BUDGET_1600, serde_json::Value::Bool(true))
+                .await?;
+        }
         let engines = Arc::new(EngineManager::new(home.clone())?);
         let settings = config.get();
         let vault = Arc::new(Vault::open(&home, settings.vault.auto_lock_minutes));
