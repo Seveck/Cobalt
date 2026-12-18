@@ -410,6 +410,7 @@ fn read_model_file(path: &std::path::Path) -> Result<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cobalt_core::engine::MODEL_GRANITE_97M_R2;
 
     #[test]
     fn compatibility_constructor_validates_paths_and_uses_catalog_pooling() {
@@ -469,5 +470,20 @@ mod tests {
             .build()
             .unwrap();
         assert!(rt.block_on(model.embed_documents(&[])).unwrap().is_empty());
+    }
+
+    #[test]
+    fn granite_catalog_uses_cls_pooling_without_prefixes_and_512_tokens() {
+        let entry = catalog_entry(MODEL_GRANITE_97M_R2).unwrap();
+        assert!(matches!(
+            entry.spec.pooling,
+            cobalt_core::enums::Pooling::Cls
+        ));
+        assert_eq!(entry.spec.query_prefix, None);
+        assert_eq!(entry.spec.document_prefix, None);
+
+        let source = CatalogFiles::from_catalog(entry).unwrap();
+        assert!(matches!(source.pooling, Pooling::Cls));
+        assert_eq!(source.max_length, 512);
     }
 }
