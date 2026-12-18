@@ -41,6 +41,9 @@ pub struct EmbeddingModelSpec {
 pub const MODEL_MULTILINGUAL_E5_SMALL: &str = "multilingual-e5-small";
 /// Balanced default: `intfloat/multilingual-e5-base`, 768 dims.
 pub const MODEL_MULTILINGUAL_E5_BASE: &str = "multilingual-e5-base";
+/// `ibm-granite/granite-embedding-97m-multilingual-r2`, 384 dims, INT8, CLS pooling, no
+/// prefixes. Smaller and more accurate than E5 Small on Spanish/English retrieval.
+pub const MODEL_GRANITE_97M_R2: &str = "granite-embedding-97m-multilingual-r2";
 /// Ultra default: `BAAI/bge-m3`, 1024 dims (no prefixes).
 pub const MODEL_BGE_M3: &str = "bge-m3";
 /// English-only models, Pro mode only.

@@ -3,6 +3,65 @@
   "models": [
     {
       "spec": {
+        "id": "granite-embedding-97m-multilingual-r2",
+        "provider": "fastembed",
+        "display_name": "Granite Embedding 97M Multilingual R2 (INT8)",
+        "dimensions": 384,
+        "size_bytes": 123564497,
+        "quantization": "int8",
+        "recommended_tier": "eco",
+        "multilingual": true,
+        "pooling": "cls",
+        "hf_repo": "ibm-granite/granite-embedding-97m-multilingual-r2",
+        "query_prefix": null,
+        "document_prefix": null
+      },
+      "revision": "d0638e6c9b1f30388df3fd3187951b547c422883",
+      "files": [
+        {
+          "id": "granite-embedding-97m-multilingual-r2/model.onnx",
+          "url": "https://huggingface.co/ibm-granite/granite-embedding-97m-multilingual-r2/resolve/d0638e6c9b1f30388df3fd3187951b547c422883/onnx/model_quint8_avx2.onnx",
+          "sha256": "a6022dd8220ea6f6595562a1328ee216f4a94faa55362f2f4747c80f1e78772e",
+          "size_bytes": 98247878,
+          "relative_dest": "models/granite-embedding-97m-multilingual-r2/model.onnx",
+          "archive": null
+        },
+        {
+          "id": "granite-embedding-97m-multilingual-r2/tokenizer.json",
+          "url": "https://huggingface.co/ibm-granite/granite-embedding-97m-multilingual-r2/resolve/d0638e6c9b1f30388df3fd3187951b547c422883/tokenizer.json",
+          "sha256": "4f2842d568e2724370aec203652a42ac783c7937f8347a1a2cc7506d71f1582f",
+          "size_bytes": 25301672,
+          "relative_dest": "models/granite-embedding-97m-multilingual-r2/tokenizer.json",
+          "archive": null
+        },
+        {
+          "id": "granite-embedding-97m-multilingual-r2/config.json",
+          "url": "https://huggingface.co/ibm-granite/granite-embedding-97m-multilingual-r2/resolve/d0638e6c9b1f30388df3fd3187951b547c422883/config.json",
+          "sha256": "de948b0bdc6f356afad7a84b276d8dd7e7fe10fb9add1bb5e610621c28e41ebc",
+          "size_bytes": 1216,
+          "relative_dest": "models/granite-embedding-97m-multilingual-r2/config.json",
+          "archive": null
+        },
+        {
+          "id": "granite-embedding-97m-multilingual-r2/special_tokens_map.json",
+          "url": "https://huggingface.co/ibm-granite/granite-embedding-97m-multilingual-r2/resolve/d0638e6c9b1f30388df3fd3187951b547c422883/special_tokens_map.json",
+          "sha256": "013787ee251ff611722479197c00853b62113ad303cb0a36524231783c676c69",
+          "size_bytes": 871,
+          "relative_dest": "models/granite-embedding-97m-multilingual-r2/special_tokens_map.json",
+          "archive": null
+        },
+        {
+          "id": "granite-embedding-97m-multilingual-r2/tokenizer_config.json",
+          "url": "https://huggingface.co/ibm-granite/granite-embedding-97m-multilingual-r2/resolve/d0638e6c9b1f30388df3fd3187951b547c422883/tokenizer_config.json",
+          "sha256": "6ed69389e30a8ecabfce2f9ebcdf0c908b34056f24d994340f2f216521c057d5",
+          "size_bytes": 12860,
+          "relative_dest": "models/granite-embedding-97m-multilingual-r2/tokenizer_config.json",
+          "archive": null
+        }
+      ]
+    },
+    {
+      "spec": {
         "id": "multilingual-e5-small",
         "provider": "fastembed",
         "display_name": "Multilingual E5 Small (INT8)",
