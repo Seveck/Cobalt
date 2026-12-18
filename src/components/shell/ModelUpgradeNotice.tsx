@@ -32,12 +32,12 @@ const SELF_CONTAINED_ENGINES: readonly EngineKind[] = [
   "lance_db",
 ];
 
-// Measured on the same 68 questions over the same index, answer among the first 8 results,
-// and with the model loaded alone (resident memory).
+// Full benchmark of the same build and corpus (scripts/benchmark.py): answers that reached the
+// AI over the 68 questions, the Spanish ones among them, and Cobalt's background memory (USS).
 const COMPARISON = {
-  hits: { current: 40, next: 48, total: 68 },
-  spanish: { current: 3, next: 9, total: 10 },
-  memoryMb: { current: 650, next: 320 },
+  hits: { current: 37, next: 39, total: 68 },
+  spanish: { current: 6, next: 7, total: 10 },
+  memoryMb: { current: 635, next: 440 },
 } as const;
 
 export function ModelUpgradeNotice() {
@@ -202,7 +202,7 @@ export function ModelUpgradeNotice() {
     {
       label: t("modelUpgrade.rowIndexing"),
       current: "—",
-      next: t("modelUpgrade.indexingSlower"),
+      next: t("modelUpgrade.indexingSimilar"),
     },
   ];
 

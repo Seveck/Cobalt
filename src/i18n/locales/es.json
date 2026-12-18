@@ -2469,17 +2469,16 @@
   },
   "modelUpgrade": {
     "title": "Hay un motor de búsqueda mejor",
-    "intro": "Granite encuentra mejor lo que buscas, sobre todo si preguntas en español por contenido en inglés, y usa la mitad de memoria. Compáralos y decide:",
+    "intro": "Granite acierta algo más y Cobalt usa bastante menos memoria con él. Compáralos y decide:",
     "colCurrent": "Actual",
     "colNew": "Nuevo",
-    "rowHits": "Aciertos en nuestra prueba",
+    "rowHits": "Respuestas encontradas",
     "rowSpanish": "Preguntas en español",
-    "rowMemory": "Memoria del modelo",
+    "rowMemory": "Memoria en segundo plano",
     "rowDownload": "Descarga",
     "rowIndexing": "Velocidad al indexar",
     "outOf": "{{hits}} de {{total}}",
     "installed": "Ya instalado",
-    "indexingSlower": "≈10 % más lento",
     "howItWorks": "Al cambiar, Cobalt descarga el modelo y vuelve a indexar tus memorias en segundo plano; puede tardar varios minutos. Si algo falla, sigue con el motor actual.",
     "switch": "Cambiar a Granite",
     "later": "Más tarde",
@@ -2493,6 +2492,7 @@
     "removeOld": "Borrar el motor anterior ({{size}})",
     "removedOld": "Motor anterior borrado.",
     "failed": "No se pudo cambiar; Cobalt sigue con el motor actual.",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "indexingSimilar": "Similar"
   }
 }

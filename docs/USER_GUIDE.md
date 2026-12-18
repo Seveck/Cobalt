@@ -849,16 +849,16 @@ Palabras clave: poca RAM, perfil Eco, reinstalar motor.
 
 ### Pasar al nuevo modelo de búsqueda (Granite)
 
-Las instalaciones nuevas usan Granite, un modelo de búsqueda que acierta más y ocupa la mitad de memoria. Si ya usabas Cobalt con el modelo anterior (E5 Small), Cobalt te lo ofrece con un aviso y una tabla que compara los dos.
+Las instalaciones nuevas usan Granite, un modelo de búsqueda que acierta algo más y con el que Cobalt usa bastante menos memoria. Si ya usabas Cobalt con el modelo anterior (E5 Small), Cobalt te lo ofrece con un aviso y una tabla que compara los dos.
 
 Dónde: el aviso aparece abajo a la derecha. También puedes cambiar en Ajustes → Opciones avanzadas → Perfil de hardware y motor.
 
-1. Revisa la comparación: aciertos, preguntas en español, memoria, descarga y velocidad al indexar.
+1. Revisa la comparación: respuestas encontradas, preguntas en español, memoria, descarga y velocidad al indexar.
 2. Pulsa Cambiar a Granite. Cobalt descarga el modelo y vuelve a indexar tus memorias; verás el progreso en el aviso.
 3. Al terminar, pulsa Borrar el motor anterior para liberar espacio.
 4. Si no quieres cambiar, pulsa Más tarde (vuelve a aparecer al abrir Cobalt) o No cambiar (no vuelve a aparecer).
 
-Límites: Reindexar puede tardar varios minutos si tienes muchas memorias. Mientras tanto, lo que guarden tus IAs espera en cola. Si algo falla, Cobalt sigue con el modelo anterior. Indexar con Granite es un poco más lento.
+Límites: Reindexar puede tardar varios minutos si tienes muchas memorias. Mientras tanto, lo que guarden tus IAs espera en cola. Si algo falla, Cobalt sigue con el modelo anterior.
 
 Palabras clave: nuevo modelo, Granite, E5, mejorar búsqueda, buscar en español, aviso de motor.
 
