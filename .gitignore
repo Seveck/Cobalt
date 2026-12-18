@@ -30,3 +30,4 @@ Thumbs.db
 !.vscode/extensions.json
 *.swp
 site/changelog.json
+__pycache__/
