@@ -183,10 +183,11 @@ def hits(structured):
     return structured.get("results") or []
 
 
-def seed_models(env, models):
-    target = env.cobalt_home / "models" / "multilingual-e5-small"
+def seed_models(env, models, model_id="multilingual-e5-small"):
+    """Copies the installed search model into the throwaway home (no download)."""
+    target = env.cobalt_home / "models" / model_id
     if not target.exists():
-        shutil.copytree(models / "multilingual-e5-small", target)
+        shutil.copytree(models / model_id, target)
 
 
 def main():
