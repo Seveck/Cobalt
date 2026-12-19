@@ -194,6 +194,199 @@ async fn conversation_read_backfills_and_persists_clean_citation_titles() {
 }
 
 #[tokio::test]
+async fn list_project_notes_filters_scope_sources_and_status_and_respects_limit() {
+    let directory = tempfile::tempdir().unwrap();
+    let store = sqlite_store(&directory).await;
+    let project = store
+        .create_project(NewProject {
+            name: "Notes project".into(),
+            root_path: None,
+            color_hex: None,
+        })
+        .await
+        .unwrap();
+    let other_project = store
+        .create_project(NewProject {
+            name: "Other notes project".into(),
+            root_path: None,
+            color_hex: None,
+        })
+        .await
+        .unwrap();
+
+    let document = store
+        .upsert_source_document(NewSourceDocument {
+            project_id: Some(project.id),
+            file_path: "project-notes.md".into(),
+            is_dir: false,
+            source_type: None,
+            file_hash: None,
+            total_tokens: 10,
+            is_watched: false,
+        })
+        .await
+        .unwrap();
+    let older_id = new_id();
+    let newer_id = new_id();
+    let global_id = new_id();
+    let other_project_id = new_id();
+    let preference_id = new_id();
+    let archived_id = new_id();
+    let encrypted_id = new_id();
+    let file_chunk_id = new_id();
+    let rows = [
+        (
+            older_id,
+            Some(project.id),
+            None,
+            "note",
+            "active",
+            false,
+            "Older note",
+            "2026-01-01T00:00:00Z",
+        ),
+        (
+            newer_id,
+            Some(project.id),
+            None,
+            "decision",
+            "active",
+            false,
+            "Newer decision",
+            "2026-01-02T00:00:00Z",
+        ),
+        (
+            global_id,
+            None,
+            None,
+            "note",
+            "active",
+            false,
+            "Global note",
+            "2026-01-03T00:00:00Z",
+        ),
+        (
+            other_project_id,
+            Some(other_project.id),
+            None,
+            "note",
+            "active",
+            false,
+            "Other project note",
+            "2026-01-04T00:00:00Z",
+        ),
+        (
+            preference_id,
+            Some(project.id),
+            None,
+            "preference",
+            "active",
+            false,
+            "Project preference",
+            "2026-01-05T00:00:00Z",
+        ),
+        (
+            archived_id,
+            Some(project.id),
+            None,
+            "note",
+            "archived",
+            false,
+            "Archived note",
+            "2026-01-06T00:00:00Z",
+        ),
+        (
+            encrypted_id,
+            Some(project.id),
+            None,
+            "decision",
+            "active",
+            true,
+            "",
+            "2026-01-07T00:00:00Z",
+        ),
+        (
+            file_chunk_id,
+            Some(project.id),
+            Some(document.id),
+            "note",
+            "active",
+            false,
+            "File chunk",
+            "2026-01-08T00:00:00Z",
+        ),
+    ];
+    store
+        .db
+        .write(move |conn| {
+            for (
+                id,
+                project_id,
+                source_doc_id,
+                category,
+                status,
+                is_encrypted,
+                content,
+                updated_at,
+            ) in rows
+            {
+                conn.execute(
+                    "INSERT INTO memories (id, branch_id, project_id, source_doc_id, content,
+                         content_hash, source_type, category, status, confidence, is_encrypted,
+                         ciphertext, nonce, chunk_tokens, created_at, updated_at)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'note', ?7, ?8, 1.0, ?9,
+                         CASE WHEN ?9 = 1 THEN X'01' END, CASE WHEN ?9 = 1 THEN X'02' END,
+                         0, '2026-01-01T00:00:00Z', ?10)",
+                    params![
+                        id.to_string(),
+                        MAIN_BRANCH_ID.to_string(),
+                        project_id.map(|project_id| project_id.to_string()),
+                        source_doc_id.map(|source_doc_id| source_doc_id.to_string()),
+                        content,
+                        format!("hash-{id}"),
+                        category,
+                        status,
+                        is_encrypted,
+                        updated_at,
+                    ],
+                )
+                .map_err(crate::db::sql_error)?;
+            }
+            Ok(())
+        })
+        .await
+        .unwrap();
+
+    let notes = store.list_project_notes(project.id, 10).await.unwrap();
+    assert_eq!(
+        notes.iter().map(|memory| memory.id).collect::<Vec<_>>(),
+        [newer_id, older_id]
+    );
+    assert_eq!(
+        store
+            .list_project_notes(project.id, 1)
+            .await
+            .unwrap()
+            .iter()
+            .map(|memory| memory.id)
+            .collect::<Vec<_>>(),
+        [newer_id]
+    );
+    assert_eq!(
+        store.list_project_notes(project.id, 0).await.unwrap().len(),
+        1
+    );
+    assert_eq!(
+        store
+            .list_project_notes(project.id, 500)
+            .await
+            .unwrap()
+            .len(),
+        2
+    );
+}
+
+#[tokio::test]
 async fn v9_database_and_snapshot_migrate_without_losing_assistant_messages() {
     fn downgrade(conn: &rusqlite::Connection) {
         conn.execute_batch(

@@ -772,6 +772,31 @@ impl MemoryRepository for SqliteStore {
                 .map_err(sql_error)?.collect::<rusqlite::Result<_>>().map_err(sql_error)
         }).await
     }
+
+    async fn list_project_notes(&self, project_id: Id, limit: u32) -> Result<Vec<Memory>> {
+        let limit = limit.clamp(1, 200);
+        self.db
+            .read(move |conn| {
+                let tx = conn.unchecked_transaction().map_err(sql_error)?;
+                let branch_id = branch(&tx, None)?.id;
+                let mut stmt = tx
+                    .prepare(
+                        "SELECT * FROM memories WHERE branch_id = ?1 AND project_id = ?2
+                         AND status = 'active' AND is_encrypted = 0
+                         AND category IN ('decision', 'note') AND source_doc_id IS NULL
+                         ORDER BY updated_at DESC, id LIMIT ?3",
+                    )
+                    .map_err(sql_error)?;
+                stmt.query_map(
+                    params![branch_id.to_string(), project_id.to_string(), limit],
+                    memory,
+                )
+                .map_err(sql_error)?
+                .collect::<rusqlite::Result<_>>()
+                .map_err(sql_error)
+            })
+            .await
+    }
 }
 
 pub(crate) fn configured(retrieval: Option<&Retrieval>) -> Result<&Retrieval> {
