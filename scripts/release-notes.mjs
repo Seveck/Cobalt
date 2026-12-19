@@ -14,7 +14,7 @@ const { releases } = JSON.parse(readFileSync(join(root, "src/data/changelog.json
 const release = releases.find((r) => r.version === version);
 
 const downloads = [
-  "**Descargas / Downloads:** https://seveck.github.io/Cobalt/",
+  "**Descargas / Downloads:** https://cobalt-ai.pages.dev/",
   "",
   "- Windows: `-setup.exe`",
   "- macOS (Apple Silicon): `.dmg`",

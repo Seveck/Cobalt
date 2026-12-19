@@ -1,4 +1,5 @@
-# Publishes the website (site/) to GitHub Pages: https://seveck.github.io/Cobalt/
+# Publishes the website (site/) to GitHub Pages: https://seveck.github.io/Cobalt/ (the main address,
+# https://cobalt-ai.pages.dev/, is Cloudflare Pages building the same site/ from main).
 # The page looks up the latest published release itself, so downloads stay current without a
 # redeploy; this runs when the site or the release notes (always changed on main) change.
 name: Website
