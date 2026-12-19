@@ -783,7 +783,8 @@ impl MemoryRepository for SqliteStore {
                     .prepare(
                         "SELECT * FROM memories WHERE branch_id = ?1 AND project_id = ?2
                          AND status = 'active' AND is_encrypted = 0
-                         AND category IN ('decision', 'note') AND source_doc_id IS NULL
+                         AND category IN ('decision', 'note')
+                         AND (source_doc_id IS NULL OR source_client IS NOT 'cobalt-ingest')
                          ORDER BY updated_at DESC, id LIMIT ?3",
                     )
                     .map_err(sql_error)?;
