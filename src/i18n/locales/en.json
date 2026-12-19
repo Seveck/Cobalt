@@ -884,9 +884,11 @@
       "unsupported": "Not supported"
     },
     "sessionHooksHint": {
-      "full": "Loads your rules and latest handoff at session start, tracks live activity, and saves handoffs and proposals at the end of each turn.",
+      "full": "Loads your rules and the latest handoff at session start, tells it what your other AIs are doing while it works, follows its activity live and saves handoffs and proposals at the end of each turn.",
+      "codex": "Tells Codex what your other AIs are doing while it works, frees its reservations if a turn fails (for example, out of quota) and saves handoffs and proposals at the end of each turn.",
       "turnEndOnly": "Saves a temporary handoff and memory proposals at the end of each turn."
     },
+    "needsTrust": "Codex does not run Cobalt's hooks yet. Open Codex, type /hooks and mark them as trusted. You only need to do this once.",
     "groups": {
       "global_instructions": {
         "title": "Global instructions for your AIs",
