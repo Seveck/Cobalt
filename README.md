@@ -20,7 +20,9 @@
 <h3 align="center">
   <a href="https://github.com/Seveck/Cobalt/releases/latest">Download Cobalt</a>
   &nbsp;·&nbsp;
-  <a href="https://cobalt-ai.pages.dev/">Visit the website →</a>
+  <a href="https://cobalt-ai.pages.dev/">Visit the website</a>
+  &nbsp;·&nbsp;
+  <a href="https://cobalt-ai.pages.dev/docs.html">Read the docs →</a>
 </h3>
 
 ---
