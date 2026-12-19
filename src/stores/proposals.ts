@@ -47,6 +47,7 @@ export interface ProposalsState {
   loadProposals: (status?: ProposalStatus) => Promise<void>;
   acceptProposal: (id: Uuid, editedContent?: string | null) => Promise<MemoryProposal | null>;
   rejectProposal: (id: Uuid) => Promise<MemoryProposal | null>;
+  undoProposal: (id: Uuid) => Promise<MemoryProposal | null>;
   acceptAllPending: (draftEdits?: Record<string, string>) => Promise<BulkActionResult>;
   rejectAllPending: () => Promise<BulkActionResult>;
   clearError: () => void;
@@ -235,6 +236,44 @@ export const useProposalsStore = create<ProposalsState>((set, get) => ({
         return {
           busyIds: nextBusy,
           error: isUnsupportedError(err) ? null : toStoreDisplayError(err, "reject_proposal"),
+          unsupported: isUnsupportedError(err) ? true : state.unsupported,
+        };
+      });
+      return null;
+    }
+  },
+
+  undoProposal: async (id) => {
+    set((state) => ({
+      busyIds: { ...state.busyIds, [id]: true },
+      error: null,
+    }));
+    try {
+      const updated = await backendCall("undo_proposal", { id });
+
+      set((state) => {
+        const nextAccepted = state.itemsByStatus.accepted.filter((item) => item.id !== id);
+        const nextBusy = { ...state.busyIds };
+        delete nextBusy[id];
+        return {
+          busyIds: nextBusy,
+          itemsByStatus: {
+            ...state.itemsByStatus,
+            accepted: nextAccepted,
+            rejected: upsertProposal(state.itemsByStatus.rejected, updated),
+          },
+        };
+      });
+
+      void useMemoryStore.getState().loadGraph();
+      return updated;
+    } catch (err: unknown) {
+      set((state) => {
+        const nextBusy = { ...state.busyIds };
+        delete nextBusy[id];
+        return {
+          busyIds: nextBusy,
+          error: isUnsupportedError(err) ? null : toStoreDisplayError(err, "undo_proposal"),
           unsupported: isUnsupportedError(err) ? true : state.unsupported,
         };
       });

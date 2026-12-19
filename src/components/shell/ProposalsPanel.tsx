@@ -17,6 +17,7 @@ import {
   RotateCcw,
   Shield,
   Trash2,
+  Undo2,
   X,
 } from "lucide-react";
 import { backendCall } from "@/lib/backend";
@@ -125,6 +126,7 @@ interface ProposalCardProps {
   onToggleEvidence: (id: Uuid) => void;
   onAccept: (proposal: MemoryProposal) => void;
   onReject: (proposal: MemoryProposal) => void;
+  onUndo: (proposal: MemoryProposal) => void;
   onLocateIn3D: (memoryId: Uuid) => void;
 }
 
@@ -146,6 +148,7 @@ const ProposalCard = memo(function ProposalCard({
   onToggleEvidence,
   onAccept,
   onReject,
+  onUndo,
   onLocateIn3D,
 }: ProposalCardProps) {
   const { t } = useTranslation();
@@ -171,11 +174,16 @@ const ProposalCard = memo(function ProposalCard({
     draftText !== undefined && draftText.trim() !== proposal.content.trim();
   const trimmedEvidence = proposal.evidence?.trim() ?? "";
   const hasEvidence = trimmedEvidence.length > 0;
+  const isSavedOnRequest =
+    proposal.status === "accepted" &&
+    proposal.kind === "preference" &&
+    trimmedEvidence.startsWith("«");
+  const showEvidenceBlock = hasEvidence && !isSavedOnRequest;
   const actionsDisabled = readOnly || isBusy || isBulkBusy;
   const acceptDisabled = actionsDisabled || currentContent.trim().length === 0;
 
   useEffect(() => {
-    if (!hasEvidence || isEvidenceExpanded) return;
+    if (!showEvidenceBlock || isEvidenceExpanded) return;
     const el = evidenceRef.current;
     if (!el) return;
     const measure = () => {
@@ -186,7 +194,7 @@ const ProposalCard = memo(function ProposalCard({
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [hasEvidence, isEvidenceExpanded, trimmedEvidence]);
+  }, [showEvidenceBlock, isEvidenceExpanded, trimmedEvidence]);
 
   return (
     <article
@@ -319,7 +327,7 @@ const ProposalCard = memo(function ProposalCard({
       )}
 
       {/* Evidence / context with expandable "Ver más" / "Ver menos" */}
-      {hasEvidence && (
+      {showEvidenceBlock && (
         <div className="space-y-1.5 border-t border-rule/80 pt-2">
           <div className="flex items-center justify-between gap-2">
             <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-bone-subtle">
@@ -351,6 +359,16 @@ const ProposalCard = memo(function ProposalCard({
             {trimmedEvidence}
           </div>
         </div>
+      )}
+
+      {/* Preference saved directly on user request */}
+      {isSavedOnRequest && (
+        <p className="text-[11px] leading-snug break-words text-bone-muted">
+          {t("proposals.savedOnRequest", {
+            client: formatAiClientName(proposal.client_name),
+            evidence: trimmedEvidence,
+          })}
+        </p>
       )}
 
       {/* Footer actions */}
@@ -423,15 +441,41 @@ const ProposalCard = memo(function ProposalCard({
             )}
           </span>
 
-          {proposal.status === "accepted" && proposal.memory_id && (
-            <button
-              type="button"
-              onClick={() => onLocateIn3D(proposal.memory_id!)}
-              className="inline-flex items-center gap-1 rounded-[2px] border border-cobalt-rule bg-cobalt-wash px-2 py-0.5 font-mono text-[10px] text-cobalt-ink hover:bg-cobalt hover:text-on-accent focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none"
-            >
-              <Compass size={10} aria-hidden />
-              {t("library.locate3D")}
-            </button>
+          {proposal.status === "accepted" && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                disabled={actionsDisabled}
+                onClick={() => onUndo(proposal)}
+                className={`inline-flex items-center gap-1 rounded-[2px] border border-rule-strong bg-surface px-2 py-0.5 font-mono text-[10px] text-bone-muted ${
+                  prefersReducedMotion ? "" : "transition-colors duration-150 ease-out"
+                } hover:border-cinnabar-rule hover:bg-cinnabar-wash hover:text-cinnabar focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none disabled:opacity-45`}
+              >
+                {isBusy ? (
+                  <Loader2
+                    size={10}
+                    className={prefersReducedMotion ? "" : "animate-spin"}
+                    aria-hidden
+                  />
+                ) : (
+                  <Undo2 size={10} aria-hidden />
+                )}
+                {t("proposals.undo")}
+              </button>
+
+              {proposal.memory_id && (
+                <button
+                  type="button"
+                  onClick={() => onLocateIn3D(proposal.memory_id!)}
+                  className={`inline-flex items-center gap-1 rounded-[2px] border border-cobalt-rule bg-cobalt-wash px-2 py-0.5 font-mono text-[10px] text-cobalt-ink ${
+                    prefersReducedMotion ? "" : "transition-colors duration-150 ease-out"
+                  } hover:bg-cobalt hover:text-on-accent focus-visible:ring-1 focus-visible:ring-cobalt-ink focus-visible:outline-none`}
+                >
+                  <Compass size={10} aria-hidden />
+                  {t("library.locate3D")}
+                </button>
+              )}
+            </div>
           )}
         </div>
       )}
@@ -464,6 +508,7 @@ export function ProposalsPanel() {
     loadProposals,
     acceptProposal,
     rejectProposal,
+    undoProposal,
     acceptAllPending,
     rejectAllPending,
     clearError,
@@ -483,6 +528,7 @@ export function ProposalsPanel() {
       loadProposals: s.loadProposals,
       acceptProposal: s.acceptProposal,
       rejectProposal: s.rejectProposal,
+      undoProposal: s.undoProposal,
       acceptAllPending: s.acceptAllPending,
       rejectAllPending: s.rejectAllPending,
       clearError: s.clearError,
@@ -635,6 +681,20 @@ export function ProposalsPanel() {
       });
     },
     [rejectProposal],
+  );
+
+  const handleUndo = useCallback(
+    (proposal: MemoryProposal) => {
+      void undoProposal(proposal.id).then((undone) => {
+        if (undone) {
+          pushThemeToast({
+            kind: "info",
+            message: t("proposals.undoneToast"),
+          });
+        }
+      });
+    },
+    [pushThemeToast, t, undoProposal],
   );
 
   const handleConfirmBulk = useCallback(async () => {
@@ -954,6 +1014,7 @@ export function ProposalsPanel() {
                           onToggleEvidence={handleToggleEvidence}
                           onAccept={handleAccept}
                           onReject={handleReject}
+                          onUndo={handleUndo}
                           onLocateIn3D={handleLocateIn3D}
                         />
                       </div>
