@@ -884,9 +884,11 @@
       "unsupported": "No compatible"
     },
     "sessionHooksHint": {
-      "full": "Carga tus reglas y el último relevo al iniciar sesión, sigue tu actividad en vivo y guarda relevos y propuestas al terminar cada turno.",
+      "full": "Carga tus reglas y el último relevo al iniciar sesión, te avisa de lo que hacen tus otras IAs mientras trabaja, sigue tu actividad en vivo y guarda relevos y propuestas al terminar cada turno.",
+      "codex": "Le avisa a Codex de lo que hacen tus otras IAs mientras trabaja, libera sus reservas si un turno falla (por ejemplo, sin cuota) y guarda relevos y propuestas al terminar cada turno.",
       "turnEndOnly": "Guarda un relevo temporal y propuestas de memoria al terminar cada turno."
     },
+    "needsTrust": "Codex todavía no ejecuta los hooks de Cobalt. Abre Codex, escribe /hooks y márcalos como confiables. Solo hace falta una vez.",
     "groups": {
       "global_instructions": {
         "title": "Instrucciones globales para tus IAs",

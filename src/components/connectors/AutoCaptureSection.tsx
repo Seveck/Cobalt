@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  AlertTriangle,
   BookOpenText,
   FileCode2,
   GitCommitHorizontal,
@@ -28,7 +29,7 @@ const FULL_SESSION_HOOK_CLIENTS: ReadonlySet<AiClient> = new Set([
   "antigravity",
 ]);
 
-function getSessionHooksHintKey(item: CaptureStatus): "full" | "turnEndOnly" | null {
+function getSessionHooksHintKey(item: CaptureStatus): "full" | "codex" | "turnEndOnly" | null {
   if (item.integration !== "session_hooks" || !item.supported || !item.client) {
     return null;
   }
@@ -36,7 +37,7 @@ function getSessionHooksHintKey(item: CaptureStatus): "full" | "turnEndOnly" | n
     return "full";
   }
   if (item.client === "codex_cli") {
-    return "turnEndOnly";
+    return "codex";
   }
   return null;
 }
@@ -320,10 +321,23 @@ export function AutoCaptureSection({
                           </div>
                         </div>
 
-                        {(sessionHintKey || item.detail) && (
-                          <div className="space-y-1 border-t border-rule pt-2 text-[11px] leading-relaxed text-bone-muted">
+                        {(sessionHintKey || item.needs_trust || item.detail) && (
+                          <div className="space-y-1.5 border-t border-rule pt-2 text-[11px] leading-relaxed text-bone-muted">
                             {sessionHintKey && (
                               <p>{t(`capture.sessionHooksHint.${sessionHintKey}`)}</p>
+                            )}
+                            {item.needs_trust && (
+                              <p
+                                role="status"
+                                className="flex items-start gap-1.5 rounded-[2px] border border-ochre-rule bg-ochre-wash/70 px-2.5 py-1.5 text-ochre"
+                              >
+                                <AlertTriangle
+                                  size={12}
+                                  className="mt-0.5 shrink-0"
+                                  aria-hidden
+                                />
+                                <span>{t("capture.needsTrust")}</span>
+                              </p>
                             )}
                             {item.detail && <p>{item.detail}</p>}
                           </div>
