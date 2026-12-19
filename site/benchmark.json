@@ -1,0 +1,61 @@
+{
+  "$comment": "Measured numbers shown in the website's benchmark section. Source: scripts/benchmark.py, run 2026-12-18 on one computer, corpus = Cobalt's own repository at commit a5e99f2 (436 files), tokenizer cl100k_base. 'previous' = Cobalt 0.1.2, 'current' = the next release. Facts only: edit these numbers only from a new measurement.",
+  "date": "2026-12-18",
+  "machine": { "cpu": "Intel Core i3-8130U", "threads": 4, "ram_gb": 8, "gpu": false },
+  "corpus": { "files": 436, "indexable_files": 402, "commit": "a5e99f2" },
+  "questions": { "total": 56, "development": 20, "control": 16, "fresh_random": 20, "decisions": 12 },
+  "headline": {
+    "tokens_saved_pct": 33,
+    "answered_pct": 55,
+    "decisions_found": 11,
+    "decisions_total": 12,
+    "idle_cpu_pct": 0.1
+  },
+  "with_without": {
+    "tokens_without_total": 228149,
+    "tokens_with_total_including_reads_after_misses": 152334,
+    "tokens_with_results_only": 51537,
+    "median_tokens_per_question_without": 3318,
+    "median_tokens_per_question_with": 921,
+    "saved_pct_documented_questions": [47, 57],
+    "saved_pct_fresh_random_questions": -3,
+    "tokens_retyped_per_session_without": 297,
+    "tokens_retyped_per_session_with": 0
+  },
+  "versions": [
+    { "metric": "answered", "previous": "17/56", "current": "31/56" },
+    { "metric": "answered_development", "previous": "8/20", "current": "17/20" },
+    { "metric": "answered_spanish_development", "previous": "1/10", "current": "7/10" },
+    { "metric": "answered_english_development", "previous": "7/10", "current": "10/10" },
+    { "metric": "answered_control", "previous": "7/16", "current": "11/16" },
+    { "metric": "answered_fresh_random", "previous": "2/20", "current": "3/20" },
+    { "metric": "decisions_found", "previous": "10/12", "current": "11/12" },
+    { "metric": "tokens_with_reads_vs_without_pct", "previous": -14, "current": -33 },
+    { "metric": "background_memory_mb", "previous": 672, "current": 457 },
+    { "metric": "indexing_peak_memory_mb", "previous": 1327, "current": 989 },
+    { "metric": "files_indexed", "previous": 355, "current": 402 },
+    { "metric": "indexing_minutes", "previous": 22, "current": 31 },
+    { "metric": "search_ms_median", "previous": 83, "current": 94 },
+    { "metric": "search_ms_p95", "previous": 100, "current": 116 }
+  ],
+  "speed_ms": { "search_median": 94, "search_p95": 116, "save_median": 143, "session_start_median": 64, "startup_s": 2 },
+  "resources": {
+    "idle_cpu_pct": 0.1,
+    "indexing_cpu_avg_pct": 40,
+    "background_memory_mb": 457,
+    "idle_memory_no_projects_rss_mb": 580,
+    "window_open_rss_mb": 836,
+    "indexing_peak_rss_mb": 989,
+    "disk_mb": 45,
+    "program_mb": 83,
+    "search_model_mb": 118,
+    "search_model": "granite-embedding-97m-multilingual-r2"
+  },
+  "honesty_notes": [
+    "tokens_without assumes the AI opens the right file directly, so it favors working without Cobalt",
+    "fresh random questions ask about details in randomly chosen files: Cobalt answered 3 of 20 and saves almost no tokens there",
+    "memory in MB is the process's own memory (USS) unless marked RSS, which also counts shared libraries",
+    "indexing time can vary with what else the computer is doing"
+  ],
+  "repeat": "python scripts/benchmark.py --exe <cobalt binary> --models <folder with the model> --corpus a5e99f2"
+}
