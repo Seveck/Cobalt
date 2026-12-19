@@ -336,7 +336,7 @@ Lo que Cobalt hace solo, con cualquier IA (Claude, Codex, Gemini, Antigravity u 
 - **Reacciona si una IA se queda sin cuota o falla.** Claude Code, Codex y Antigravity avisan cuando un turno termina con error (por ejemplo, límite de uso): Cobalt libera sus reservas, lo anota en el tablón y deja un traspaso con los archivos que tocó para que otra IA continúe. Gemini CLI no avisa de esos errores: sus reservas caducan solas.
 - **Detecta ediciones sin reservar.** Si una IA edita un archivo que otra tiene reservado, o edita sin reservar mientras otras IAs trabajan en el proyecto, Cobalt lo anota en el tablón y las demás IAs se enteran.
 
-Codex pide confirmar una sola vez los hooks de Cobalt: escribe /hooks en Codex y márcalos como confiables.
+Codex pide confirmar una sola vez los hooks de Cobalt: escribe /hooks en Codex y márcalos como confiables. Mientras no lo hagas, Conectores → Captura automática te lo recuerda junto a Codex.
 
 La vista se actualiza sola cada pocos segundos mientras está abierta. También puedes preguntarle al Asistente, por ejemplo «¿qué están haciendo mis IAs?» o «¿hay algún bloqueo en el tablón?». Solo puede leer las reservas y el tablón; no reserva ni escribe.
 

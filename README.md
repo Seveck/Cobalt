@@ -5,9 +5,23 @@
 <h1 align="center">Cobalt</h1>
 
 <p align="center">
+  <a href="https://github.com/Seveck/Cobalt/stargazers"><img src="https://img.shields.io/github/stars/Seveck/Cobalt?style=flat&label=%E2%98%85&color=2f6fdb" alt="Stars"></a>
+  <a href="https://github.com/Seveck/Cobalt/releases"><img src="https://img.shields.io/github/downloads/Seveck/Cobalt/total?label=downloads&color=2ea44f" alt="Downloads"></a>
+  <a href="https://github.com/Seveck/Cobalt/releases/latest"><img src="https://img.shields.io/github/v/release/Seveck/Cobalt?label=version&color=2f6fdb" alt="Latest version"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-555" alt="License: PolyForm Noncommercial"></a>
+  <img src="https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-2f6fdb" alt="Windows, macOS and Linux">
+</p>
+
+<p align="center">
   <strong>Your private memory for notes, study and work, shared across all your AIs.</strong><br>
   Local-first · works with any AI tool through MCP · Windows, macOS and Linux
 </p>
+
+<h3 align="center">
+  <a href="https://github.com/Seveck/Cobalt/releases/latest">Download Cobalt</a>
+  &nbsp;·&nbsp;
+  <a href="https://seveck.github.io/Cobalt/">Visit the website →</a>
+</h3>
 
 ---
 

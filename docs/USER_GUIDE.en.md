@@ -336,7 +336,7 @@ What Cobalt does on its own, with any AI (Claude, Codex, Gemini, Antigravity or 
 - **Reacts when an AI runs out of quota or fails.** Claude Code, Codex and Antigravity report a turn that ended on an error (for example, a usage limit): Cobalt releases its reservations, notes it on the board and leaves a handoff with the files it touched so another AI can continue. Gemini CLI does not report those errors: its reservations expire on their own.
 - **Spots edits without a reservation.** If an AI edits a file another one reserved, or edits without reserving while other AIs work on the project, Cobalt notes it on the board and the other AIs find out.
 
-Codex asks you once to trust Cobalt's hooks: type /hooks in Codex and mark them as trusted.
+Codex asks you once to trust Cobalt's hooks: type /hooks in Codex and mark them as trusted. Until you do, Connectors → Automatic capture reminds you next to Codex.
 
 The view refreshes itself every few seconds while it is open. You can also ask the Assistant, for example "what are my AIs doing?" or "is anything blocked on the board?". It can only read reservations and the board; it does not reserve or write.
 
