@@ -20,7 +20,7 @@ Every piece is optional, reversible and toggled in Connectors.
 
 ## 2. Global instructions (`global_instructions`)
 A marked block (`<!-- cobalt:begin -->` … `<!-- cobalt:end -->`) is added to the client's global
-instructions file (backup `.bak-<stamp>` first; removal deletes only the block):
+instructions file (backup `.bak-<stamp>` first, keeping only the oldest and the newest of Cobalt's own backups; removal deletes only the block, and the uninstaller then deletes Cobalt's backups of that file):
 - Claude Code: `~/.claude/CLAUDE.md` · Codex CLI: `~/.codex/AGENTS.md` · Gemini CLI: `~/.gemini/GEMINI.md`
 - Text: call `list_project_rules` at session start; `search_memory` before reading big files or
   asking for context; never save on its own: ask the user first, then `save_memory` /

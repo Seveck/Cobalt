@@ -214,8 +214,18 @@ pub fn execute(plan: &UninstallPlan, keep_data: bool) -> UninstallReport {
                 UninstallOutcome::Kept
             } else {
                 match remove(plan, item) {
-                    Ok(true) => UninstallOutcome::Removed,
-                    Ok(false) => UninstallOutcome::AlreadyAbsent,
+                    Ok(removed) => {
+                        // The file no longer has anything of Cobalt: its backups only hold old
+                        // Cobalt entries and instructions, so they go too.
+                        if item.kind != UninstallKind::DataDirectory {
+                            connectors::remove_backups(&item.path);
+                        }
+                        if removed {
+                            UninstallOutcome::Removed
+                        } else {
+                            UninstallOutcome::AlreadyAbsent
+                        }
+                    }
                     Err(error) => UninstallOutcome::Failed {
                         error: error.to_string(),
                     },

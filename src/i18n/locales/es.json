@@ -2490,10 +2490,10 @@
     "reindexingStart": "Preparando la reindexación…",
     "done": "Listo: la búsqueda ya usa Granite.",
     "removeOld": "Borrar el motor anterior ({{size}})",
-    "removedOld": "Motor anterior borrado.",
     "failed": "No se pudo cambiar; Cobalt sigue con el motor actual.",
     "close": "Cerrar",
     "indexingSimilar": "Similar",
-    "dismissFailed": "No se pudo guardar tu elección. Inténtalo de nuevo."
+    "dismissFailed": "No se pudo guardar tu elección. Inténtalo de nuevo.",
+    "doneAndRemoved": "Listo: la búsqueda ya usa Granite. Se borró el motor anterior y se liberaron {{size}}."
   }
 }

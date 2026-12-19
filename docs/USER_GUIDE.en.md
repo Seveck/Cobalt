@@ -458,7 +458,7 @@ Where: Connectors → Automatic capture.
 
 With global instructions on, the AI asks you before saving anything in Cobalt and shows what it would save. If you say yes, it saves it (and starts Cobalt in the background if it is closed). If you say no, nothing is saved. The instructions update themselves when Cobalt updates.
 
-The instructions also tell the AI which language to search in, because it changes what it finds: code is searched in English (it is almost always written in English) and your decisions and notes in the language you wrote them in. If a search does not answer, the AI repeats it once in the other language and with more text before reading files. It keeps answering you in your language. The first time, the AI recommends writing code in English so Cobalt finds it better; if you agree, it writes code in English even when you talk to it in another language, and it offers to save your answer so it does not ask again.
+The instructions also tell the AI which language to search in, because it changes what it finds: code is searched in English (it is almost always written in English) and your decisions and notes in the language you wrote them in. If a search does not answer, the AI repeats it once in the other language and with more text before reading files. It keeps answering you in your language. The first time, the AI recommends writing code in English so Cobalt finds it better; if you agree, it writes new code in English even when you talk to it in another language (it does not translate or rename existing code unless you ask), and it offers to save your answer so it does not ask again.
 
 Limits: Codex CLI sends handoffs at the end of its turn. Claude Code, Gemini CLI, and Antigravity also send activity when they start. Read-only pauses saving captured information.
 
@@ -857,7 +857,7 @@ Where: the notice appears at the bottom right. You can also switch in Settings �
 
 1. Check the comparison: answers found, questions in Spanish, memory, download and indexing speed.
 2. Click Switch to Granite. Cobalt downloads the model and re-indexes your memories; the notice shows the progress.
-3. When it finishes, click Delete the previous engine to free space.
+3. When it finishes, Cobalt deletes the previous model so no unused files stay behind. If it cannot, the notice shows a Delete the previous engine button.
 4. If you don't want to switch, click Later (it comes back the next time you open Cobalt) or Don't switch (it doesn't come back).
 
 Limits: Re-indexing can take several minutes if you have many memories. Meanwhile, what your AIs save waits in a queue. If anything fails, Cobalt keeps the previous model.
@@ -901,7 +901,7 @@ Keywords: space, storage, takes too much space, free space, delete model, size.
 
 ### Uninstall Cobalt
 
-Removes everything Cobalt installed on your computer: connections to your AIs, global instructions, session and git hooks, autostart, launcher and, if you want, your data.
+Removes everything Cobalt installed on your computer: connections to your AIs, global instructions, session and git hooks, autostart, launcher and, if you want, your data. It also deletes the backups Cobalt made of your AIs' files, because they hold old Cobalt instructions; your own backups are never touched.
 
 Where: Settings → Advanced options → Uninstall Cobalt.
 

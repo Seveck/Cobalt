@@ -349,6 +349,8 @@ pub(crate) fn write_backup(path: &Path, original: &[u8]) -> Result<PathBuf> {
             Ok(mut file) => {
                 use std::io::Write as _;
                 file.write_all(original)?;
+                drop(file);
+                prune_backups(path);
                 return Ok(backup);
             }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
@@ -358,6 +360,61 @@ pub(crate) fn write_backup(path: &Path, original: &[u8]) -> Result<PathBuf> {
     Err(CobaltError::Internal(
         "could not allocate a backup path".into(),
     ))
+}
+
+/// Cobalt's own backups of `path` (`<file>.bak-YYYYmmdd-HHMMSS[-NNNN]`, see [`write_backup`]),
+/// oldest first. Any other file next to it (a user's `.bak`, another tool's) never matches.
+pub(crate) fn cobalt_backups(path: &Path) -> Vec<PathBuf> {
+    let (Some(dir), Some(name)) = (path.parent(), path.file_name()) else {
+        return Vec::new();
+    };
+    let prefix = format!("{}.bak-", name.to_string_lossy());
+    let is_stamp = |s: &str| {
+        let b = s.as_bytes();
+        let digits = |r: std::ops::Range<usize>| b[r].iter().all(u8::is_ascii_digit);
+        (b.len() == 15 || (b.len() == 20 && b[15] == b'-' && digits(16..20)))
+            && digits(0..8)
+            && b[8] == b'-'
+            && digits(9..15)
+    };
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut backups: Vec<PathBuf> = entries
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.is_file())
+        .filter(|p| {
+            p.file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .and_then(|n| n.strip_prefix(&prefix).map(is_stamp))
+                .unwrap_or(false)
+        })
+        .collect();
+    backups.sort();
+    backups
+}
+
+/// Keeps the oldest backup (the file before Cobalt first touched it) and the newest one;
+/// deletes the ones in between, so every Cobalt update does not leave another copy behind.
+fn prune_backups(path: &Path) {
+    let backups = cobalt_backups(path);
+    if backups.len() > 2 {
+        for stale in &backups[1..backups.len() - 1] {
+            if let Err(err) = std::fs::remove_file(stale) {
+                tracing::warn!(%err, path = %stale.display(), "old backup not removed");
+            }
+        }
+    }
+}
+
+/// Deletes every Cobalt backup of `path`: used once an uninstall left the file without Cobalt,
+/// so no copy with old Cobalt instructions stays behind. Returns how many were deleted.
+pub(crate) fn remove_backups(path: &Path) -> usize {
+    cobalt_backups(path)
+        .iter()
+        .filter(|p| std::fs::remove_file(p).is_ok())
+        .count()
 }
 
 fn latest_backup(path: &Path) -> Option<PathBuf> {
@@ -401,6 +458,43 @@ mod tests {
         PlatformDirs {
             home: root.join("home"),
             app_config: root.join("appcfg"),
+        }
+    }
+
+    #[test]
+    fn backups_keep_the_original_and_the_newest_and_never_touch_other_files() {
+        let root = tempfile::tempdir().unwrap();
+        let file = root.path().join("CLAUDE.md");
+        std::fs::write(&file, b"now").unwrap();
+        for (stamp, text) in [
+            ("20261101-100000", "original"),
+            ("20261201-100000", "middle"),
+            ("20261201-100000-0001", "middle 2"),
+        ] {
+            std::fs::write(root.path().join(format!("CLAUDE.md.bak-{stamp}")), text).unwrap();
+        }
+        for other in [
+            "CLAUDE.md.bak",
+            "CLAUDE.md.bak-mine",
+            "CLAUDE.md.bak-2026",
+            "OTHER.md.bak-20261201-100000",
+        ] {
+            std::fs::write(root.path().join(other), b"keep").unwrap();
+        }
+        let newest = write_backup(&file, b"before this write").unwrap();
+        let left = cobalt_backups(&file);
+        assert_eq!(left.len(), 2, "{left:?}");
+        assert_eq!(std::fs::read(&left[0]).unwrap(), b"original");
+        assert_eq!(left[1], newest);
+        assert_eq!(remove_backups(&file), 2);
+        assert!(cobalt_backups(&file).is_empty());
+        for other in [
+            "CLAUDE.md.bak",
+            "CLAUDE.md.bak-mine",
+            "CLAUDE.md.bak-2026",
+            "OTHER.md.bak-20261201-100000",
+        ] {
+            assert!(root.path().join(other).exists(), "{other} must stay");
         }
     }
 

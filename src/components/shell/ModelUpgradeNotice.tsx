@@ -20,7 +20,7 @@ type Step =
   | { kind: "downloading" }
   | { kind: "reindexing" }
   | { kind: "done"; fromModelId: string; reclaimable: number }
-  | { kind: "removed" }
+  | { kind: "removed"; freed: number }
   | { kind: "failed" };
 
 const EXIT_DURATION_MS = 200;
@@ -127,6 +127,14 @@ export function ModelUpgradeNotice() {
     }
     await loadSettings();
     await loadGraph(undefined, { suppressArrivals: true, forceFull: true });
+    // The old model is no longer used: delete it now so no 100+ MB stay behind when the card
+    // is closed. Choosing it again in Ajustes downloads it again. If deleting fails, the card
+    // keeps a button to retry.
+    const freed = await removeEngineArtifacts(null, report.from_model_id);
+    if (freed !== null) {
+      setStep({ kind: "removed", freed });
+      return;
+    }
     setStep({
       kind: "done",
       fromModelId: report.from_model_id,
@@ -140,7 +148,7 @@ export function ModelUpgradeNotice() {
     try {
       // Only the old model: the engine itself is still in use.
       const freed = await removeEngineArtifacts(null, step.fromModelId);
-      if (freed !== null) setStep({ kind: "removed" });
+      if (freed !== null) setStep({ kind: "removed", freed });
     } finally {
       setRemoving(false);
     }
@@ -372,7 +380,9 @@ export function ModelUpgradeNotice() {
         )}
 
         {step.kind === "removed" && (
-          <p className="mt-3 text-xs text-verdigris">{t("modelUpgrade.removedOld")}</p>
+          <p className="mt-3 text-xs text-verdigris">
+            {t("modelUpgrade.doneAndRemoved", { size: formatBytes(step.freed) })}
+          </p>
         )}
 
         {step.kind === "failed" && (

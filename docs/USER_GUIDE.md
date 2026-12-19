@@ -458,7 +458,7 @@ Dónde: Conectores → Captura automática.
 
 Con las instrucciones globales, la IA te pregunta antes de guardar algo en Cobalt y te muestra lo que guardaría. Si dices que sí, lo guarda (y abre Cobalt en segundo plano si está cerrado). Si dices que no, no guarda nada. Las instrucciones se actualizan solas cuando Cobalt se actualiza.
 
-Las instrucciones también le dicen a la IA en qué idioma buscar, porque eso cambia lo que encuentra: el código se busca en inglés (casi siempre está escrito en inglés) y tus decisiones y notas, en el idioma en que las escribiste. Si una búsqueda no trae la respuesta, la IA la repite una vez en el otro idioma y con más texto antes de leer archivos. Te sigue respondiendo en tu idioma. La primera vez, la IA te recomienda escribir el código en inglés para que Cobalt lo encuentre mejor; si aceptas, lo escribe en inglés aunque le hables en español, y te ofrece guardar tu respuesta para no volver a preguntar.
+Las instrucciones también le dicen a la IA en qué idioma buscar, porque eso cambia lo que encuentra: el código se busca en inglés (casi siempre está escrito en inglés) y tus decisiones y notas, en el idioma en que las escribiste. Si una búsqueda no trae la respuesta, la IA la repite una vez en el otro idioma y con más texto antes de leer archivos. Te sigue respondiendo en tu idioma. La primera vez, la IA te recomienda escribir el código en inglés para que Cobalt lo encuentre mejor; si aceptas, escribe el código nuevo en inglés aunque le hables en español (no traduce ni renombra el que ya existe, salvo que se lo pidas), y te ofrece guardar tu respuesta para no volver a preguntar.
 
 Límites: Codex CLI envía relevos al fin de turno. Claude Code, Gemini CLI y Antigravity también admiten eventos de inicio. Solo lectura pausa las escrituras capturadas.
 
@@ -857,7 +857,7 @@ Dónde: el aviso aparece abajo a la derecha. También puedes cambiar en Ajustes 
 
 1. Revisa la comparación: respuestas encontradas, preguntas en español, memoria, descarga y velocidad al indexar.
 2. Pulsa Cambiar a Granite. Cobalt descarga el modelo y vuelve a indexar tus memorias; verás el progreso en el aviso.
-3. Al terminar, pulsa Borrar el motor anterior para liberar espacio.
+3. Al terminar, Cobalt borra solo el modelo anterior para no dejar archivos sin usar. Si no pudiera, el aviso muestra el botón Borrar el motor anterior.
 4. Si no quieres cambiar, pulsa Más tarde (vuelve a aparecer al abrir Cobalt) o No cambiar (no vuelve a aparecer).
 
 Límites: Reindexar puede tardar varios minutos si tienes muchas memorias. Mientras tanto, lo que guarden tus IAs espera en cola. Si algo falla, Cobalt sigue con el modelo anterior.
@@ -901,7 +901,7 @@ Palabras clave: espacio, almacenamiento, ocupa mucho, liberar espacio, borrar mo
 
 ### Desinstalar Cobalt
 
-Quita todo lo que Cobalt instaló en tu equipo: conexiones con tus IAs, instrucciones globales, hooks de sesión y de git, arranque automático, lanzador y, si quieres, tus datos.
+Quita todo lo que Cobalt instaló en tu equipo: conexiones con tus IAs, instrucciones globales, hooks de sesión y de git, arranque automático, lanzador y, si quieres, tus datos. También borra las copias de seguridad que Cobalt hizo de los archivos de tus IAs, porque guardan instrucciones viejas de Cobalt; tus propias copias no se tocan.
 
 Dónde: Ajustes → Opciones avanzadas → Desinstalar Cobalt.
 

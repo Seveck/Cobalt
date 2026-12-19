@@ -2490,10 +2490,10 @@
     "reindexingStart": "Preparing to re-index…",
     "done": "Done: search now uses Granite.",
     "removeOld": "Delete the previous engine ({{size}})",
-    "removedOld": "Previous engine deleted.",
     "failed": "The switch failed; Cobalt keeps the current engine.",
     "close": "Close",
     "indexingSimilar": "Similar",
-    "dismissFailed": "Your choice could not be saved. Please try again."
+    "dismissFailed": "Your choice could not be saved. Please try again.",
+    "doneAndRemoved": "Done: search now uses Granite. The previous engine was deleted, freeing {{size}}."
   }
 }
