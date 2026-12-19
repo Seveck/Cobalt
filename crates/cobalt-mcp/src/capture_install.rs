@@ -40,7 +40,10 @@ pub const GLOBAL_RULES: &str = "## Cobalt (shared memory of all my AI tools)
 - Never save to Cobalt on your own. When a decision, a fixed bug (root cause + fix) or one of my
   preferences is worth keeping, ask me in one short line whether to save it (show the 1-4 lines:
   Context -> Decision -> Reason, and how sure you are). Call `save_memory` / `update_memory` only
-  if I say yes; if I say no, save nothing. Asking me to save something counts as yes.
+  if I say yes; if I say no, save nothing. Asking me to save something counts as yes. For a
+  preference, pass `user_request` with my exact words from the message where I asked or said yes.
+- If `save_memory` shows saved notes on the same topic that say something different, tell me
+  which two disagree and ask which one holds.
 - Set `confidence` to how sure you are: 1 only if verified (you saw it in code, docs or a test
   result, or I said it); 0.6-0.8 if inferred or not yet tested; 0.3-0.5 for an educated guess.
 - Ask before `create_handoff` too (unless I asked you to leave things ready); use `resume_handoff`

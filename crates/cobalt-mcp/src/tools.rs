@@ -7,7 +7,9 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use cobalt_core::config::McpSettings;
-use cobalt_core::enums::{MemoryChangeKind, MemoryStatus, SourceType, TelemetryOperation};
+use cobalt_core::enums::{
+    MemoryCategory, MemoryChangeKind, MemoryStatus, SourceType, TelemetryOperation,
+};
 use cobalt_core::error::{CobaltError, Result};
 use cobalt_core::firewall::FirewallVerdict;
 use cobalt_core::ids::Id;
@@ -36,6 +38,17 @@ use crate::render;
 
 /// Max file size hashed/tokenized when linking `original_file_path`.
 const MAX_LINKED_FILE_BYTES: u64 = 8 * 1024 * 1024;
+/// Session start (v1.51.0): how many of the project's newest decisions/notes are read, how long
+/// each line may be and how many tokens they may take together.
+const PROJECT_NOTES_FETCH: u32 = 60;
+const PROJECT_NOTE_CHARS: usize = 220;
+const PROJECT_NOTES_TOKENS: usize = 450;
+/// Search (v1.51.0): decisions/notes put back when code filled every result.
+const DECISION_SLOTS: usize = 2;
+const DECISION_SLOT_MIN_SIMILARITY: f64 = 0.40;
+/// save_memory (v1.51.0): saved notes on the same topic shown back to the AI.
+const RELATED_NOTES: usize = 3;
+const RELATED_MIN_SIMILARITY: f64 = 0.45;
 
 pub struct ToolSpec {
     pub name: &'static str,
@@ -175,7 +188,8 @@ pub fn input_schema(name: &str) -> Value {
                 "original_file_path": { "type": "string", "description": "Absolute path of the file it describes." },
                 "confidence": { "type": "number", "minimum": 0, "maximum": 1, "description": "1 = verified; lower if inferred or unsure." },
                 "is_reusable": { "type": "boolean", "default": false, "description": "Reusable code/config worth copying elsewhere." },
-                "reusable_snippet": { "type": "string", "description": "Short interface/signature fallback." }
+                "reusable_snippet": { "type": "string", "description": "Short interface/signature fallback." },
+                "user_request": { "type": "string", "description": "User's verbatim words asking to save it (a preference applies only with it)." }
             },
             "required": ["content", "category"], "additionalProperties": false
         }),
@@ -682,7 +696,7 @@ impl Daemon {
             (Some(_), None) => {}
         }
         let query = query.unwrap_or_default();
-        let response = self
+        let mut response = self
             .store()
             .search(SearchRequest {
                 query: query.clone(),
@@ -696,6 +710,8 @@ impl Daemon {
                 record_hits: true,
             })
             .await?;
+        self.reserve_decision_slots(&mut response.hits, &query, &resolved, &args)
+            .await;
         let names = self.project_names().await?;
         let items: Vec<ReturnedItem> = response
             .hits
@@ -1616,7 +1632,15 @@ impl Daemon {
         let started = Instant::now();
         self.guard_writable(ctx)?;
         self.hold_if_instructions(ctx, &args.content, None).await?;
-        if args.category == cobalt_core::enums::MemoryCategory::Preference {
+        // v1.51.0: a preference the user asked for (their words quoted) is saved active; one the
+        // AI suggests on its own still waits for the user's approval.
+        let requested = args
+            .user_request
+            .as_deref()
+            .map(str::trim)
+            .filter(|w| !w.is_empty() && args.category == MemoryCategory::Preference)
+            .map(str::to_owned);
+        if args.category == MemoryCategory::Preference && requested.is_none() {
             self.propose_preference_instead(ctx, &args.content, args.project.as_deref())
                 .await?;
         }
@@ -1675,6 +1699,15 @@ impl Daemon {
                 .set_memory_source_hash(outcome.memory.id, source_hash)
                 .await?;
         }
+        let related = self
+            .related_notes(&outcome, &resolved, args.category)
+            .await;
+        if let Some(words) = &requested
+            && outcome.memory.category == MemoryCategory::Preference
+        {
+            self.record_requested_preference(&ctx.client_name, &outcome.memory, words)
+                .await;
+        }
         let m = &outcome.memory;
         let item = ReturnedItem {
             memory_id: m.id,
@@ -1692,7 +1725,7 @@ impl Daemon {
             truncated: truncated || outcome.truncated,
             possible_conflicts: outcome.possible_conflicts.clone(),
             hint,
-            related: Vec::new(),
+            related,
         };
         let text = render::save_memory(&output);
         let injected = self.count(&text);
@@ -1957,6 +1990,159 @@ impl Daemon {
         structured(text, &output)
     }
 
+    /// Saved decisions/notes/preferences on the same topic as a new one (v1.51.0), so the AI can
+    /// spot a contradiction the word-level check misses ("dates in UTC" vs "dates in local
+    /// time") and ask the user which holds. Only for what people decide, never code or files.
+    async fn related_notes(
+        &self,
+        outcome: &cobalt_core::model::SaveOutcome,
+        resolved: &Resolved,
+        category: MemoryCategory,
+    ) -> Vec<cobalt_core::model::ConflictHint> {
+        if !matches!(
+            category,
+            MemoryCategory::Decision | MemoryCategory::Note | MemoryCategory::Preference
+        ) {
+            return Vec::new();
+        }
+        let Ok(found) = self
+            .store()
+            .search(SearchRequest {
+                query: outcome.memory.content.clone(),
+                scope: resolved.scope(),
+                branch_id: None,
+                top_k: Some(RELATED_NOTES as u32 + 3),
+                include_archived: false,
+                filter: SearchFilter {
+                    categories: vec![
+                        MemoryCategory::Decision,
+                        MemoryCategory::Note,
+                        MemoryCategory::Preference,
+                    ],
+                    ..SearchFilter::default()
+                },
+                rrf_override: None,
+                expand_graph: false,
+                record_hits: false,
+            })
+            .await
+        else {
+            return Vec::new();
+        };
+        found
+            .hits
+            .into_iter()
+            .filter(|h| {
+                h.memory.id != outcome.memory.id
+                    && Some(h.memory.id) != outcome.previous_id
+                    && h.memory.source_doc_id.is_none()
+                    && h.vector_rank.is_some()
+                    && h.similarity_score >= RELATED_MIN_SIMILARITY
+                    && !outcome
+                        .possible_conflicts
+                        .iter()
+                        .any(|c| c.memory_id == h.memory.id)
+            })
+            .take(RELATED_NOTES)
+            .map(|h| cobalt_core::model::ConflictHint {
+                memory_id: h.memory.id,
+                similarity: h.similarity_score,
+                reason: "same_topic".into(),
+                preview: preview(&h.memory.content, 160),
+            })
+            .collect()
+    }
+
+    /// When code and documents fill every result, the user's decisions on the topic were crowded
+    /// out (measured: an AI asked about storage got only code and chose JSON over the saved
+    /// SQLite decision). Searches decisions, notes and preferences alone and puts the best ones
+    /// right after the top result (v1.51.0).
+    async fn reserve_decision_slots(
+        &self,
+        hits: &mut Vec<cobalt_core::search::SearchHit>,
+        query: &str,
+        resolved: &Resolved,
+        args: &SearchMemoryArgs,
+    ) {
+        let written = |m: &Memory| {
+            m.source_doc_id.is_none()
+                && matches!(
+                    m.category,
+                    MemoryCategory::Decision | MemoryCategory::Note | MemoryCategory::Preference
+                )
+        };
+        if hits.is_empty() || hits.iter().any(|h| written(&h.memory)) {
+            return;
+        }
+        let Ok(extra) = self
+            .store()
+            .search(SearchRequest {
+                query: query.to_owned(),
+                scope: resolved.scope(),
+                branch_id: None,
+                top_k: Some(DECISION_SLOTS as u32),
+                include_archived: args.include_archived.unwrap_or(false),
+                filter: SearchFilter {
+                    categories: vec![
+                        MemoryCategory::Decision,
+                        MemoryCategory::Note,
+                        MemoryCategory::Preference,
+                    ],
+                    ..SearchFilter::default()
+                },
+                rrf_override: None,
+                expand_graph: false,
+                record_hits: true,
+            })
+            .await
+        else {
+            return;
+        };
+        let picked: Vec<_> = extra
+            .hits
+            .into_iter()
+            .filter(|h| {
+                written(&h.memory)
+                    && h.vector_rank.is_some()
+                    && h.similarity_score >= DECISION_SLOT_MIN_SIMILARITY
+                    && !hits.iter().any(|o| o.memory.id == h.memory.id)
+            })
+            .take(DECISION_SLOTS)
+            .collect();
+        let at = hits.len().min(1);
+        for (i, h) in picked.into_iter().enumerate() {
+            hits.insert(at + i, h);
+        }
+    }
+
+    /// The project's own decisions and notes for the session start (v1.51.0): newest first, each
+    /// cut to one short line, until [`PROJECT_NOTES_TOKENS`]; the rest are only counted.
+    async fn project_notes(&self, resolved: &Resolved) -> (Vec<Memory>, u32) {
+        let Some(project_id) = resolved.project_id() else {
+            return (Vec::new(), 0);
+        };
+        let Ok(all) = self
+            .store()
+            .list_project_notes(project_id, PROJECT_NOTES_FETCH)
+            .await
+        else {
+            return (Vec::new(), 0);
+        };
+        let total = all.len();
+        let mut used = 0;
+        let mut kept = Vec::new();
+        for mut m in all {
+            m.content = preview(&m.content.split_whitespace().collect::<Vec<_>>().join(" "), PROJECT_NOTE_CHARS);
+            used += self.count(&m.content).max(0) as usize + 3;
+            if used > PROJECT_NOTES_TOKENS && !kept.is_empty() {
+                break;
+            }
+            kept.push(m);
+        }
+        let more = (total - kept.len()) as u32;
+        (kept, more)
+    }
+
     pub(crate) async fn project_rules_output(
         &self,
         resolved: &Resolved,
@@ -1964,6 +2150,7 @@ impl Daemon {
         preferences: Vec<Memory>,
     ) -> Result<ListProjectRulesOutput> {
         let names = self.project_names().await?;
+        let (notes, project_notes_more) = self.project_notes(resolved).await;
         Ok(ListProjectRulesOutput {
             project: resolved.to_output(),
             core_laws: self
@@ -1976,8 +2163,10 @@ impl Daemon {
                     None,
                 )
                 .await?,
-            project_notes: Vec::new(),
-            project_notes_more: 0,
+            project_notes: self
+                .compact(notes.into_iter().map(|m| (m, None)).collect(), &names, None)
+                .await?,
+            project_notes_more,
             cobalt_update: self.update_notice(),
         })
     }
@@ -2331,7 +2520,8 @@ mod schema_budget {
         );
         assert!(
             // 4_480 since v1.50.0: search_memory says which language to query in (~16 tokens).
-            core.len() <= 4_480,
+            // 4_600 since v1.51.0: save_memory takes `user_request` (~28 tokens).
+            core.len() <= 4_600,
             "core tool schemas grew to {} chars",
             core.len()
         );
@@ -2340,7 +2530,8 @@ mod schema_budget {
             // 8_200 since save_memory explains `confidence` (AIs now rate how sure they are).
             // 9_650 since v1.42.0 adds the optional `coordinate` tool (~1_400 chars).
             // 9_740 since v1.50.0: search_memory says which language to query in.
-            all.len() <= 9_740,
+            // 9_860 since v1.51.0: save_memory takes `user_request`.
+            all.len() <= 9_860,
             "all tool schemas grew to {} chars",
             all.len()
         );

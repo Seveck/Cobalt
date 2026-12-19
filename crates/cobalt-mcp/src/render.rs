@@ -300,6 +300,21 @@ pub fn save_memory(o: &SaveMemoryOutput) -> String {
             c.preview.trim()
         );
     }
+    if !o.related.is_empty() {
+        s.push_str(
+            "\nSaved on the same topic. Compare: if one says something different from what you \
+             just saved, tell the user now which two disagree and ask which holds, then \
+             update_memory the outdated one (or archive_memory it):",
+        );
+        for c in &o.related {
+            let _ = write!(
+                s,
+                "\n  [id:{}] {}",
+                short_id(&c.memory_id),
+                one_line(&c.preview)
+            );
+        }
+    }
     s
 }
 
@@ -355,6 +370,27 @@ pub fn project_rules(o: &ListProjectRulesOutput) -> String {
             p.confidence
         );
     }
+    if !o.project_notes.is_empty() {
+        s.push_str(
+            "Decisions and notes saved for this project (newest first; the project's agreed \
+             choices: follow them unless the user says otherwise, and ask if two disagree):\n",
+        );
+        for n in &o.project_notes {
+            let tag = if n.category == cobalt_core::enums::MemoryCategory::Decision {
+                "DEC "
+            } else {
+                "NOTE"
+            };
+            let _ = writeln!(s, "{tag} {}", one_line(&n.content));
+        }
+        if o.project_notes_more > 0 {
+            let _ = writeln!(
+                s,
+                "(+{} older: search_memory finds them)",
+                o.project_notes_more
+            );
+        }
+    }
     if let Some(u) = &o.cobalt_update {
         let _ = writeln!(
             s,
@@ -363,10 +399,10 @@ pub fn project_rules(o: &ListProjectRulesOutput) -> String {
             u.latest, u.current
         );
     }
-    if o.core_laws.is_empty() && o.preferences.is_empty() {
+    if o.core_laws.is_empty() && o.preferences.is_empty() && o.project_notes.is_empty() {
         s.push_str(
-            "No rules yet. With the user's yes, propose preferences with \
-             save_memory(category=\"preference\"); the user approves them in Cobalt.\n",
+            "No rules yet. When the user asks you to remember a preference, save it with \
+             save_memory(category=\"preference\", user_request=<their exact words>).\n",
         );
     }
     s

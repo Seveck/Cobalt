@@ -2120,6 +2120,8 @@ export interface IpcCommandMap {
   /** Saves it as a memory (optionally edited) through the normal write path. */
   accept_proposal: { args: AcceptProposalArgs; result: MemoryProposal };
   reject_proposal: { args: IdArgs; result: MemoryProposal };
+  /** v1.51.0: archives the memory an accepted proposal created and marks it rejected. */
+  undo_proposal: { args: IdArgs; result: MemoryProposal };
   /** Pairs of memories that look contradictory (v1.15.0). */
   find_conflicts: { args: void; result: ConflictPair[] };
   /** Moves memories/documents between folders (projects) (v1.18.0). */

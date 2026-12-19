@@ -342,6 +342,8 @@ impl Daemon {
         assistant: Option<&str>,
         user: Option<&str>,
     ) {
+        // Every turn end reports the user's message: confirm preferences saved on request.
+        self.check_requested_preferences(client, user).await;
         if !self.config.get().capture.proposals
             || self.is_read_only()
             || self.permission(client) != cobalt_core::config::ClientPermission::ReadWrite

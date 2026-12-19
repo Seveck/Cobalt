@@ -39,6 +39,11 @@ pub trait EventSink: Send + Sync {
     fn graph_show(&self, _show: &cobalt_core::events::GraphShow) {}
     /// Cobalt finished connecting an AI that had connected itself only halfway (v1.48.0).
     fn ai_setup_completed(&self, _client_name: &str) {}
+    /// An AI saved a preference because the user asked it to (v1.51.0): tell the user.
+    fn preference_saved(&self, _client_name: &str, _preview: &str) {}
+    /// The user's messages never contained that request: the preference went back to the
+    /// proposals inbox (v1.51.0).
+    fn preference_reverted(&self, _client_name: &str, _preview: &str) {}
 }
 
 /// Sink that ignores everything (tests, headless tooling).

@@ -99,10 +99,13 @@ impl Daemon {
         let laws = store.list_core_rules(id).await?;
         let preferences = store.list_preferences(id).await?;
         let mut parts = Vec::new();
-        if !laws.is_empty() || !preferences.is_empty() {
-            let rules = self
-                .project_rules_output(resolved, laws, preferences)
-                .await?;
+        let rules = self
+            .project_rules_output(resolved, laws, preferences)
+            .await?;
+        if !rules.core_laws.is_empty()
+            || !rules.preferences.is_empty()
+            || !rules.project_notes.is_empty()
+        {
             parts.push(render::project_rules(&rules));
         }
         if let Some(handoff) = store.peek_handoff(id).await? {

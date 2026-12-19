@@ -37,6 +37,8 @@ pub struct HookEnvelope {
 pub(crate) struct SessionTracker {
     files: HashMap<String, Vec<String>>,
     last_handoff: HashMap<String, Instant>,
+    /// Preferences saved on the user's request, waiting for the user's message (v1.51.0).
+    pub(crate) preferences: crate::preferences::PreferenceChecks,
 }
 
 const HANDOFF_THROTTLE: Duration = Duration::from_secs(600);
@@ -240,7 +242,7 @@ impl Daemon {
                 &ctx,
             )
             .await
-            && (["core_laws", "preferences"].iter().any(|key| {
+            && (["core_laws", "preferences", "project_notes"].iter().any(|key| {
                 out.structured[*key]
                     .as_array()
                     .is_some_and(|items| !items.is_empty())
@@ -451,7 +453,15 @@ impl Daemon {
                 let message = str_at(p, "/last-assistant-message").map(str::to_owned);
                 activity.detail = message.as_deref().map(|m| short(&scrub(m).text, 160));
                 let turn = str_at(p, "/turn-id").unwrap_or("codex").to_owned();
-                self.auto_handoff(&ctx, &resolved, &turn, message.as_deref(), &[], false)
+                // Codex reports no edited files: uncommitted changes in its folder stand in.
+                let files = match ctx.cwd.clone() {
+                    Some(cwd) => tokio::task::spawn_blocking(move || uncommitted_files(Path::new(&cwd)))
+                        .await
+                        .unwrap_or_default(),
+                    None => Vec::new(),
+                };
+                activity.files = files.clone();
+                self.auto_handoff(&ctx, &resolved, &turn, message.as_deref(), &files, false)
                     .await;
                 let user = p
                     .get("input-messages")
@@ -623,6 +633,12 @@ impl Daemon {
         {
             return;
         }
+        // v1.51.0: only a session that changed files leaves work to pick up. A turn that only
+        // answered questions ("done", "here is the summary") is not a handoff, and "continue"
+        // used to resume such a turn instead of real work.
+        if files.is_empty() {
+            return;
+        }
         {
             let mut t = self.sessions.lock().unwrap_or_else(|p| p.into_inner());
             if !force
@@ -689,6 +705,37 @@ impl Daemon {
 pub(crate) struct SeenProjects(pub(crate) Mutex<HashSet<cobalt_core::Id>>);
 
 // ============================================================================ hook client
+
+/// Files with uncommitted changes in the git checkout at `cwd` (at most 20, absolute paths);
+/// empty outside git.
+fn uncommitted_files(cwd: &Path) -> Vec<String> {
+    let git = |args: &[&str]| -> Option<String> {
+        let mut cmd = std::process::Command::new("git");
+        cmd.args(args).current_dir(cwd);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        }
+        cmd.output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+    };
+    let Some(status) = git(&["status", "--porcelain=v1", "--untracked-files=normal"]) else {
+        return Vec::new();
+    };
+    let root = git(&["rev-parse", "--show-toplevel"])
+        .map(|r| PathBuf::from(r.trim()))
+        .unwrap_or_else(|| cwd.to_path_buf());
+    status
+        .lines()
+        .filter_map(|l| l.get(3..))
+        .map(|f| f.rsplit(" -> ").next().unwrap_or(f).trim_matches('"'))
+        .take(20)
+        .map(|f| root.join(f).to_string_lossy().into_owned())
+        .collect()
+}
 
 /// Gathers commit data for the git hook from the repository in `cwd`.
 fn git_payload(cwd: &Path) -> Value {

@@ -90,6 +90,15 @@ fn merge_change(pending: &mut Vec<MemoryChanged>, change: &MemoryChanged) {
     }
 }
 
+impl TauriSink {
+    fn language(&self) -> cobalt_core::enums::Language {
+        self.app
+            .try_state::<AppState>()
+            .map(|s| s.config.get().language)
+            .unwrap_or(cobalt_core::enums::Language::En)
+    }
+}
+
 impl EventSink for TauriSink {
     fn mcp_activity(&self, activity: &McpActivity) {
         let _ = self.app.emit(EVENT_MCP_ACTIVITY, activity);
@@ -156,6 +165,30 @@ impl EventSink for TauriSink {
             ),
             cobalt_core::enums::Language::En => format!(
                 "Cobalt finished connecting {client_name}: its instructions and session handoffs are on. They apply the next time you open it. You can change this in Connectors."
+            ),
+        };
+        desktop::notify(&self.app, "Cobalt", &body);
+    }
+
+    fn preference_saved(&self, client_name: &str, preview: &str) {
+        let body = match self.language() {
+            cobalt_core::enums::Language::Es => format!(
+                "{client_name} guardó una preferencia que le pediste. Desde ahora la siguen todas tus IA.\n«{preview}»\nSi no la pediste, deshazla en Cobalt: Propuestas → Aceptadas."
+            ),
+            cobalt_core::enums::Language::En => format!(
+                "{client_name} saved a preference you asked for. All your AIs follow it from now on.\n«{preview}»\nIf you did not ask for it, undo it in Cobalt: Proposals → Accepted."
+            ),
+        };
+        desktop::notify(&self.app, "Cobalt", &body);
+    }
+
+    fn preference_reverted(&self, client_name: &str, preview: &str) {
+        let body = match self.language() {
+            cobalt_core::enums::Language::Es => format!(
+                "{client_name} guardó una preferencia, pero tus mensajes no contenían ese pedido. La pasé a Propuestas para que la revises.\n«{preview}»"
+            ),
+            cobalt_core::enums::Language::En => format!(
+                "{client_name} saved a preference, but your messages did not contain that request. It is back in Proposals for you to review.\n«{preview}»"
             ),
         };
         desktop::notify(&self.app, "Cobalt", &body);
@@ -468,6 +501,7 @@ pub fn run() {
             commands_update::open_update_page,
             commands_memory::accept_proposal,
             commands_memory::reject_proposal,
+            commands_memory::undo_proposal,
             commands_admin::query_telemetry,
             commands_admin::list_connectors,
             commands_admin::toggle_connector,

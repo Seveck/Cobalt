@@ -555,6 +555,51 @@ pub async fn accept_proposal(
     Ok(updated)
 }
 
+/// Undoes an accepted proposal (v1.51.0), e.g. a preference an AI saved on the user's request:
+/// archives the memory it created and marks the proposal rejected.
+#[tauri::command]
+pub async fn undo_proposal(
+    state: State<'_, AppState>,
+    args: IdArgs,
+) -> CmdResult<cobalt_core::model::MemoryProposal> {
+    use cobalt_core::enums::ProposalStatus;
+    let proposal = state
+        .store()
+        .get_proposal(args.id)
+        .await?
+        .ok_or_else(|| CobaltError::NotFound(format!("proposal {}", args.id)))?;
+    if proposal.status != ProposalStatus::Accepted {
+        return Err(CobaltError::Conflict(
+            "only an accepted proposal can be undone".into(),
+        ));
+    }
+    if let Some(memory_id) = proposal.memory_id
+        && state
+            .store()
+            .get_memory(memory_id)
+            .await?
+            .is_some_and(|m| m.status == cobalt_core::enums::MemoryStatus::Active)
+    {
+        state
+            .store()
+            .archive_memory(memory_id, "undone by the user")
+            .await?;
+        state
+            .daemon
+            .emit_memory_changed(cobalt_core::model::MemoryChanged {
+                kind: cobalt_core::enums::MemoryChangeKind::Archived,
+                memory_ids: vec![memory_id],
+                source_client: None,
+            });
+    }
+    let updated = state
+        .store()
+        .set_proposal_status(proposal.id, ProposalStatus::Rejected, proposal.memory_id)
+        .await?;
+    state.daemon.announce_proposals().await;
+    Ok(updated)
+}
+
 #[tauri::command]
 pub async fn reject_proposal(
     state: State<'_, AppState>,
