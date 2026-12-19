@@ -234,6 +234,7 @@ async fn list_project_notes_filters_scope_sources_and_status_and_respects_limit(
     let archived_id = new_id();
     let encrypted_id = new_id();
     let file_chunk_id = new_id();
+    let linked_decision_id = new_id();
     let rows = [
         (
             older_id,
@@ -244,6 +245,7 @@ async fn list_project_notes_filters_scope_sources_and_status_and_respects_limit(
             false,
             "Older note",
             "2026-01-01T00:00:00Z",
+            None,
         ),
         (
             newer_id,
@@ -254,6 +256,7 @@ async fn list_project_notes_filters_scope_sources_and_status_and_respects_limit(
             false,
             "Newer decision",
             "2026-01-02T00:00:00Z",
+            None,
         ),
         (
             global_id,
@@ -264,6 +267,7 @@ async fn list_project_notes_filters_scope_sources_and_status_and_respects_limit(
             false,
             "Global note",
             "2026-01-03T00:00:00Z",
+            None,
         ),
         (
             other_project_id,
@@ -274,6 +278,7 @@ async fn list_project_notes_filters_scope_sources_and_status_and_respects_limit(
             false,
             "Other project note",
             "2026-01-04T00:00:00Z",
+            None,
         ),
         (
             preference_id,
@@ -284,6 +289,7 @@ async fn list_project_notes_filters_scope_sources_and_status_and_respects_limit(
             false,
             "Project preference",
             "2026-01-05T00:00:00Z",
+            None,
         ),
         (
             archived_id,
@@ -294,6 +300,7 @@ async fn list_project_notes_filters_scope_sources_and_status_and_respects_limit(
             false,
             "Archived note",
             "2026-01-06T00:00:00Z",
+            None,
         ),
         (
             encrypted_id,
@@ -304,6 +311,7 @@ async fn list_project_notes_filters_scope_sources_and_status_and_respects_limit(
             true,
             "",
             "2026-01-07T00:00:00Z",
+            None,
         ),
         (
             file_chunk_id,
@@ -314,6 +322,18 @@ async fn list_project_notes_filters_scope_sources_and_status_and_respects_limit(
             false,
             "File chunk",
             "2026-01-08T00:00:00Z",
+            Some("cobalt-ingest"),
+        ),
+        (
+            linked_decision_id,
+            Some(project.id),
+            Some(document.id),
+            "decision",
+            "active",
+            false,
+            "AI decision linked to file",
+            "2026-01-09T00:00:00Z",
+            Some("claude-code"),
         ),
     ];
     store
@@ -328,15 +348,16 @@ async fn list_project_notes_filters_scope_sources_and_status_and_respects_limit(
                 is_encrypted,
                 content,
                 updated_at,
+                source_client,
             ) in rows
             {
                 conn.execute(
                     "INSERT INTO memories (id, branch_id, project_id, source_doc_id, content,
                          content_hash, source_type, category, status, confidence, is_encrypted,
-                         ciphertext, nonce, chunk_tokens, created_at, updated_at)
+                         ciphertext, nonce, chunk_tokens, created_at, updated_at, source_client)
                      VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'note', ?7, ?8, 1.0, ?9,
                          CASE WHEN ?9 = 1 THEN X'01' END, CASE WHEN ?9 = 1 THEN X'02' END,
-                         0, '2026-01-01T00:00:00Z', ?10)",
+                         0, '2026-01-01T00:00:00Z', ?10, ?11)",
                     params![
                         id.to_string(),
                         MAIN_BRANCH_ID.to_string(),
@@ -348,6 +369,7 @@ async fn list_project_notes_filters_scope_sources_and_status_and_respects_limit(
                         status,
                         is_encrypted,
                         updated_at,
+                        source_client,
                     ],
                 )
                 .map_err(crate::db::sql_error)?;
@@ -360,7 +382,7 @@ async fn list_project_notes_filters_scope_sources_and_status_and_respects_limit(
     let notes = store.list_project_notes(project.id, 10).await.unwrap();
     assert_eq!(
         notes.iter().map(|memory| memory.id).collect::<Vec<_>>(),
-        [newer_id, older_id]
+        [linked_decision_id, newer_id, older_id]
     );
     assert_eq!(
         store
@@ -370,7 +392,7 @@ async fn list_project_notes_filters_scope_sources_and_status_and_respects_limit(
             .iter()
             .map(|memory| memory.id)
             .collect::<Vec<_>>(),
-        [newer_id]
+        [linked_decision_id]
     );
     assert_eq!(
         store.list_project_notes(project.id, 0).await.unwrap().len(),
@@ -382,7 +404,7 @@ async fn list_project_notes_filters_scope_sources_and_status_and_respects_limit(
             .await
             .unwrap()
             .len(),
-        2
+        3
     );
 }
 
