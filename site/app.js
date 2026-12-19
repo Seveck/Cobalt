@@ -7,6 +7,7 @@
   const state = {
     copy: null,
     changelog: null,
+    benchmark: null,
     lang: "en",
     os: "other",
     isIntelMac: false,
@@ -32,6 +33,75 @@
     return template.replace(/\{\{(\w+)\}\}/g, (_, key) =>
       vars[key] != null ? String(vars[key]) : ""
     );
+  }
+
+  function formatNumber(value, options) {
+    if (!Number.isFinite(value)) return "";
+    try {
+      return new Intl.NumberFormat(state.lang, options).format(value);
+    } catch {
+      return String(value);
+    }
+  }
+
+  function formatPercent(value, options) {
+    if (!Number.isFinite(value)) return "";
+    try {
+      return new Intl.NumberFormat(
+        state.lang,
+        Object.assign({ style: "percent", maximumFractionDigits: 1 }, options)
+      ).format(value / 100);
+    } catch {
+      return `${value}%`;
+    }
+  }
+
+  function formatBenchUnit(unitKey, value, t) {
+    if (!Number.isFinite(value)) return "";
+    return formatTemplate(t.bench.units[unitKey], { value: formatNumber(value) });
+  }
+
+  function parseRatioString(value) {
+    if (typeof value !== "string") return null;
+    const match = /^(\d+)\s*\/\s*(\d+)$/.exec(value.trim());
+    if (!match) return null;
+    return { found: Number(match[1]), total: Number(match[2]) };
+  }
+
+  function getPreviousBenchVersion(bench) {
+    if (!bench) return "";
+    if (typeof bench.previous_version === "string" && bench.previous_version.trim()) {
+      return bench.previous_version.trim();
+    }
+    if (typeof bench.$comment === "string") {
+      const match = /'previous'\s*=\s*Cobalt\s+([0-9][0-9A-Za-z.-]*)/.exec(bench.$comment);
+      if (match) return match[1];
+    }
+    return "";
+  }
+
+  function formatVersionCell(metric, value, t) {
+    if (value == null) return t.bench.withWithout.notApplicable;
+    if (typeof value === "string") {
+      const ratio = parseRatioString(value);
+      if (ratio) {
+        return formatTemplate(t.bench.units.ratio, {
+          found: formatNumber(ratio.found),
+          total: formatNumber(ratio.total),
+        });
+      }
+      return value;
+    }
+    if (typeof value === "number" && Number.isFinite(value)) {
+      if (metric.endsWith("_pct")) return formatPercent(value);
+      if (metric.endsWith("_mb")) return formatBenchUnit("mb", value, t);
+      if (metric.endsWith("_minutes")) return formatBenchUnit("min", value, t);
+      if (metric.includes("_ms_") || metric.endsWith("_ms")) {
+        return formatBenchUnit("ms", value, t);
+      }
+      return formatNumber(value);
+    }
+    return String(value);
   }
 
   function formatSizeMb(bytes, t) {
@@ -253,6 +323,11 @@
 
     const sourceLink = document.getElementById("footer-source");
     if (sourceLink && links.repo) sourceLink.href = links.repo;
+
+    const benchScriptLink = document.getElementById("bench-script-link");
+    if (benchScriptLink && links.repo) {
+      benchScriptLink.href = `${links.repo.replace(/\/+$/, "")}/blob/main/scripts/benchmark.py`;
+    }
   }
 
   function renderHow() {
@@ -293,6 +368,353 @@
         row.appendChild(el("dd", "compare-desc", item.body));
         compareEl.appendChild(row);
       });
+    }
+  }
+
+  function createBenchTableRow(label, colA, colB) {
+    const tr = document.createElement("tr");
+    const th = el("th", null, label);
+    th.scope = "row";
+    tr.appendChild(th);
+    tr.appendChild(el("td", "is-num", colA));
+    tr.appendChild(el("td", "is-num is-emphasis", colB));
+    return tr;
+  }
+
+  function createBenchKvRow(label, value, subLabel) {
+    const row = el("div", "bench-kv-row");
+    const dt = el("dt", "bench-kv-term");
+    dt.appendChild(document.createTextNode(label));
+    if (subLabel) {
+      dt.appendChild(el("span", "bench-kv-sub", subLabel));
+    }
+    row.appendChild(dt);
+    row.appendChild(el("dd", "bench-kv-val", value));
+    return row;
+  }
+
+  function renderBench() {
+    const section = document.getElementById("bench");
+    const navLink = document.querySelector('.site-nav a[href="#bench"]');
+    const t = state.copy && state.copy[state.lang];
+    const bench = state.benchmark;
+
+    if (!section) return;
+
+    if (!bench || !t || !t.bench) {
+      section.hidden = true;
+      if (navLink) navLink.hidden = true;
+      return;
+    }
+
+    section.hidden = false;
+    if (navLink) navLink.hidden = false;
+
+    const tb = t.bench;
+
+    const dateEl = document.getElementById("bench-date");
+    if (dateEl) {
+      if (bench.date) {
+        dateEl.textContent = formatTemplate(tb.measuredOn, {
+          date: formatReleaseDate(bench.date),
+        });
+        dateEl.hidden = false;
+      } else {
+        dateEl.textContent = "";
+        dateEl.hidden = true;
+      }
+    }
+
+    const headlinesEl = document.getElementById("bench-headlines");
+    if (headlinesEl && bench.headline) {
+      headlinesEl.textContent = "";
+      headlinesEl.setAttribute("aria-label", tb.headlinesLabel);
+      const h = bench.headline;
+      const cards = [
+        {
+          value: formatPercent(h.tokens_saved_pct),
+          label: tb.headlines.tokensSaved,
+        },
+        {
+          value: formatPercent(h.answered_pct),
+          label: tb.headlines.answered,
+        },
+        {
+          value: formatTemplate(tb.units.ratio, {
+            found: formatNumber(h.decisions_found),
+            total: formatNumber(h.decisions_total),
+          }),
+          label: tb.headlines.decisions,
+        },
+        {
+          value: formatPercent(h.idle_cpu_pct),
+          label: tb.headlines.idleCpu,
+        },
+      ];
+
+      cards.forEach((card) => {
+        const li = el("li", "bench-stat");
+        li.appendChild(el("span", "bench-stat-value", card.value));
+        li.appendChild(el("span", "bench-stat-label", card.label));
+        headlinesEl.appendChild(li);
+      });
+    }
+
+    const wwCaption = document.getElementById("bench-with-without-caption");
+    if (wwCaption && bench.questions && Number.isFinite(bench.questions.total)) {
+      wwCaption.textContent = formatTemplate(tb.withWithout.caption, {
+        total: formatNumber(bench.questions.total),
+      });
+    }
+
+    const wwBody = document.getElementById("bench-with-without-body");
+    if (wwBody && bench.with_without) {
+      wwBody.textContent = "";
+      const ww = bench.with_without;
+      const na = tb.withWithout.notApplicable;
+      const rows = [];
+
+      if (
+        Number.isFinite(ww.tokens_without_total) &&
+        Number.isFinite(ww.tokens_with_total_including_reads_after_misses)
+      ) {
+        rows.push([
+          tb.withWithout.rows.totalTokens,
+          formatNumber(ww.tokens_without_total),
+          formatNumber(ww.tokens_with_total_including_reads_after_misses),
+        ]);
+      }
+
+      if (Number.isFinite(ww.tokens_with_results_only)) {
+        rows.push([
+          tb.withWithout.rows.resultsOnly,
+          na,
+          formatNumber(ww.tokens_with_results_only),
+        ]);
+      }
+
+      if (
+        Number.isFinite(ww.median_tokens_per_question_without) &&
+        Number.isFinite(ww.median_tokens_per_question_with)
+      ) {
+        rows.push([
+          tb.withWithout.rows.medianPerQuestion,
+          formatNumber(ww.median_tokens_per_question_without),
+          formatNumber(ww.median_tokens_per_question_with),
+        ]);
+      }
+
+      if (
+        Number.isFinite(ww.tokens_retyped_per_session_without) &&
+        Number.isFinite(ww.tokens_retyped_per_session_with)
+      ) {
+        rows.push([
+          tb.withWithout.rows.retypedPerSession,
+          formatNumber(ww.tokens_retyped_per_session_without),
+          formatNumber(ww.tokens_retyped_per_session_with),
+        ]);
+      }
+
+      if (
+        Array.isArray(ww.saved_pct_documented_questions) &&
+        ww.saved_pct_documented_questions.length === 2
+      ) {
+        const rangeText = formatTemplate(tb.units.range, {
+          min: formatPercent(ww.saved_pct_documented_questions[0]),
+          max: formatPercent(ww.saved_pct_documented_questions[1]),
+        });
+        rows.push([tb.withWithout.rows.savedDocumented, na, rangeText]);
+      }
+
+      if (Number.isFinite(ww.saved_pct_fresh_random_questions)) {
+        rows.push([
+          tb.withWithout.rows.savedFreshRandom,
+          na,
+          formatPercent(ww.saved_pct_fresh_random_questions),
+        ]);
+      }
+
+      rows.forEach(([label, withoutVal, withVal]) => {
+        wwBody.appendChild(createBenchTableRow(label, withoutVal, withVal));
+      });
+    }
+
+    const prevVer = getPreviousBenchVersion(bench);
+    const versionsTitle = document.getElementById("bench-versions-title");
+    if (versionsTitle) {
+      versionsTitle.textContent = prevVer
+        ? formatTemplate(tb.versions.titleWithVersion, { version: prevVer })
+        : tb.versions.title;
+    }
+
+    const prevCol = document.getElementById("bench-versions-col-prev");
+    if (prevCol) {
+      prevCol.textContent = prevVer
+        ? formatTemplate(tb.versions.colPreviousWithVersion, { version: prevVer })
+        : tb.versions.colPrevious;
+    }
+
+    const versionsBody = document.getElementById("bench-versions-body");
+    if (versionsBody && Array.isArray(bench.versions)) {
+      versionsBody.textContent = "";
+      bench.versions.forEach((entry) => {
+        if (!entry || !entry.metric) return;
+        const label = (tb.versions.metrics && tb.versions.metrics[entry.metric]) || entry.metric;
+        const prevText = formatVersionCell(entry.metric, entry.previous, t);
+        const currText = formatVersionCell(entry.metric, entry.current, t);
+        versionsBody.appendChild(createBenchTableRow(label, prevText, currText));
+      });
+    }
+
+    const speedList = document.getElementById("bench-speed-list");
+    if (speedList && bench.speed_ms) {
+      speedList.textContent = "";
+      const s = bench.speed_ms;
+      const speedRows = [
+        ["search_median", s.search_median, "ms"],
+        ["search_p95", s.search_p95, "ms"],
+        ["save_median", s.save_median, "ms"],
+        ["session_start_median", s.session_start_median, "ms"],
+        ["startup_s", s.startup_s, "s"],
+      ];
+
+      speedRows.forEach(([key, val, unit]) => {
+        if (!Number.isFinite(val)) return;
+        speedList.appendChild(
+          createBenchKvRow(tb.speed.rows[key], formatBenchUnit(unit, val, t))
+        );
+      });
+    }
+
+    const resourcesList = document.getElementById("bench-resources-list");
+    if (resourcesList && bench.resources) {
+      resourcesList.textContent = "";
+      const r = bench.resources;
+      const resourceRows = [
+        ["idle_cpu_pct", r.idle_cpu_pct, "pct"],
+        ["indexing_cpu_avg_pct", r.indexing_cpu_avg_pct, "pct"],
+        ["background_memory_mb", r.background_memory_mb, "mb"],
+        ["idle_memory_no_projects_rss_mb", r.idle_memory_no_projects_rss_mb, "mb"],
+        ["window_open_rss_mb", r.window_open_rss_mb, "mb"],
+        ["indexing_peak_rss_mb", r.indexing_peak_rss_mb, "mb"],
+        ["disk_mb", r.disk_mb, "mb"],
+        ["program_mb", r.program_mb, "mb"],
+        ["search_model_mb", r.search_model_mb, "mb", r.search_model || null],
+      ];
+
+      resourceRows.forEach(([key, val, kind, sub]) => {
+        if (!Number.isFinite(val)) return;
+        const formatted =
+          kind === "pct" ? formatPercent(val) : formatBenchUnit(kind, val, t);
+        resourcesList.appendChild(createBenchKvRow(tb.resources.rows[key], formatted, sub));
+      });
+    }
+
+    const methodFacts = document.getElementById("bench-method-facts");
+    if (methodFacts) {
+      methodFacts.textContent = "";
+      const facts = [];
+
+      if (bench.machine) {
+        const m = bench.machine;
+        const template = m.gpu ? tb.method.machineWithGpu : tb.method.machineNoGpu;
+        facts.push([
+          tb.method.machineLabel,
+          formatTemplate(template, {
+            cpu: m.cpu,
+            threads: formatNumber(m.threads),
+            ram: formatNumber(m.ram_gb),
+          }),
+        ]);
+      }
+
+      if (bench.corpus) {
+        const c = bench.corpus;
+        facts.push([
+          tb.method.corpusLabel,
+          formatTemplate(tb.method.corpusValue, {
+            files: formatNumber(c.files),
+            indexable: formatNumber(c.indexable_files),
+            commit: c.commit,
+          }),
+        ]);
+      }
+
+      if (bench.questions) {
+        const q = bench.questions;
+        facts.push([
+          tb.method.questionsLabel,
+          formatTemplate(tb.method.questionsValue, {
+            total: formatNumber(q.total),
+            development: formatNumber(q.development),
+            control: formatNumber(q.control),
+            freshRandom: formatNumber(q.fresh_random),
+            decisions: formatNumber(q.decisions),
+          }),
+        ]);
+      }
+
+      if (bench.date) {
+        facts.push([tb.method.dateLabel, formatReleaseDate(bench.date)]);
+      }
+
+      facts.forEach(([term, desc]) => {
+        const row = el("div", "compare-row");
+        row.appendChild(el("dt", "compare-term", term));
+        row.appendChild(el("dd", "compare-desc", desc));
+        methodFacts.appendChild(row);
+      });
+    }
+
+    const notesList = document.getElementById("bench-notes");
+    if (notesList && Array.isArray(bench.honesty_notes)) {
+      notesList.textContent = "";
+
+      const freshVersionEntry = Array.isArray(bench.versions)
+        ? bench.versions.find((v) => v && v.metric === "answered_fresh_random")
+        : null;
+      const freshRatio = freshVersionEntry ? parseRatioString(freshVersionEntry.current) : null;
+
+      bench.honesty_notes.forEach((rawNote) => {
+        if (typeof rawNote !== "string" || !rawNote.trim()) return;
+        const lower = rawNote.toLowerCase();
+        let text = rawNote;
+
+        if (lower.includes("tokens_without")) {
+          text = tb.method.notes.tokensWithout;
+        } else if (lower.includes("fresh random")) {
+          const match = /(\d+)\s+of\s+(\d+)/i.exec(rawNote);
+          const found = match
+            ? Number(match[1])
+            : freshRatio
+              ? freshRatio.found
+              : null;
+          const total = match
+            ? Number(match[2])
+            : freshRatio
+              ? freshRatio.total
+              : bench.questions && Number.isFinite(bench.questions.fresh_random)
+                ? bench.questions.fresh_random
+                : null;
+          if (Number.isFinite(found) && Number.isFinite(total)) {
+            text = formatTemplate(tb.method.notes.freshRandom, {
+              found: formatNumber(found),
+              total: formatNumber(total),
+            });
+          }
+        } else if (lower.includes("uss") || lower.includes("rss")) {
+          text = tb.method.notes.memoryUssRss;
+        } else if (lower.includes("indexing time")) {
+          text = tb.method.notes.indexingTime;
+        }
+
+        notesList.appendChild(el("li", null, text));
+      });
+    }
+
+    const repeatCmd = document.getElementById("bench-repeat-cmd");
+    if (repeatCmd && typeof bench.repeat === "string") {
+      repeatCmd.textContent = bench.repeat;
     }
   }
 
@@ -665,6 +1087,7 @@
     renderHeroDownload();
     renderHow();
     renderWhy();
+    renderBench();
     renderDownloads();
     renderInstallGuide();
     renderPrivacyAndRequirements();
@@ -763,13 +1186,17 @@
     probeDemoImage();
     detectIntelMac();
 
-    const [copyResult, changelogResult] = await Promise.allSettled([
+    const [copyResult, changelogResult, benchmarkResult] = await Promise.allSettled([
       fetch("./copy.json").then((r) => {
         if (!r.ok) throw new Error(`copy.json ${r.status}`);
         return r.json();
       }),
       fetch("./changelog.json").then((r) => {
         if (!r.ok) throw new Error(`changelog.json ${r.status}`);
+        return r.json();
+      }),
+      fetch("./benchmark.json").then((r) => {
+        if (!r.ok) throw new Error(`benchmark.json ${r.status}`);
         return r.json();
       }),
     ]);
@@ -782,6 +1209,10 @@
 
     if (changelogResult.status === "fulfilled" && changelogResult.value) {
       state.changelog = changelogResult.value;
+    }
+
+    if (benchmarkResult.status === "fulfilled" && benchmarkResult.value) {
+      state.benchmark = benchmarkResult.value;
     }
 
     renderAll();
