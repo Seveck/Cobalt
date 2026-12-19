@@ -1,7 +1,9 @@
 use std::collections::BTreeSet;
 
+use cobalt_core::catalog::Catalog;
 use cobalt_core::config::SearchSettings;
 use cobalt_core::engine::MODEL_GRANITE_97M_R2;
+use cobalt_core::paths::cobalt_home;
 use cobalt_core::traits::Embedder;
 use cobalt_embeddings::FastembedEmbedder;
 use sha2::{Digest, Sha256};
@@ -189,7 +191,27 @@ async fn measure_similarity_distributions() {
     println!(
         "model\tpair\tdocument_document\tleft_query_right_document\tright_query_left_document"
     );
-    for model in [MODEL_GRANITE_97M_R2] {
+    let catalog = Catalog::builtin().unwrap();
+    let home = cobalt_home().unwrap();
+    for model in MODELS {
+        let entry = catalog.model(model).expect("model must be in catalog");
+        if entry
+            .files
+            .iter()
+            .any(|artifact| !home.join(&artifact.relative_dest).is_file())
+        {
+            eprintln!(
+                "{model}: skipping measurement; catalog files are not installed under COBALT_HOME"
+            );
+            for row in COSINES
+                .lines()
+                .skip(2)
+                .filter(|row| row.starts_with(&format!("{model}\t")))
+            {
+                println!("{row}");
+            }
+            continue;
+        }
         let embedder = FastembedEmbedder::from_catalog(model).unwrap();
         let documents = embedder.embed_documents(&texts).await.unwrap();
         assert_eq!(documents.len(), texts.len());
