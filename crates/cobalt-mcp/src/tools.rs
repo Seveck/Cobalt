@@ -1675,6 +1675,9 @@ impl Daemon {
             }
             None => (None, None),
         };
+        // Searched before saving: the new memory itself would match at 1.0 and push every other
+        // note below the search's cut for weaker matches.
+        let related_before = self.related_notes(&content, &resolved, args.category).await;
         let outcome = {
             let _slot = self.write_slot().await;
             self.store()
@@ -1685,8 +1688,13 @@ impl Daemon {
                     branch_id: None,
                     source_doc_id,
                     source_type: args.source_type,
-                    // An AI that does not rate its note made an inference, not a verified fact.
-                    confidence: Some(args.confidence.unwrap_or(MCP_DEFAULT_CONFIDENCE)),
+                    // An AI that does not rate its note made an inference, not a verified fact;
+                    // a preference in the user's own words is what the user said.
+                    confidence: Some(args.confidence.unwrap_or(if requested.is_some() {
+                        1.0
+                    } else {
+                        MCP_DEFAULT_CONFIDENCE
+                    })),
                     is_core_pin: false,
                     is_reusable: args.is_reusable.unwrap_or(false),
                     reusable_snippet: snippet,
@@ -1699,9 +1707,7 @@ impl Daemon {
                 .set_memory_source_hash(outcome.memory.id, source_hash)
                 .await?;
         }
-        let related = self
-            .related_notes(&outcome, &resolved, args.category)
-            .await;
+        let related = filter_related(related_before, &outcome);
         if let Some(words) = &requested
             && outcome.memory.category == MemoryCategory::Preference
         {
@@ -1995,20 +2001,19 @@ impl Daemon {
     /// time") and ask the user which holds. Only for what people decide, never code or files.
     async fn related_notes(
         &self,
-        outcome: &cobalt_core::model::SaveOutcome,
+        content: &str,
         resolved: &Resolved,
         category: MemoryCategory,
-    ) -> Vec<cobalt_core::model::ConflictHint> {
+    ) -> Vec<cobalt_core::search::SearchHit> {
         if !matches!(
             category,
             MemoryCategory::Decision | MemoryCategory::Note | MemoryCategory::Preference
         ) {
             return Vec::new();
         }
-        let Ok(found) = self
-            .store()
+        self.store()
             .search(SearchRequest {
-                query: outcome.memory.content.clone(),
+                query: content.to_owned(),
                 scope: resolved.scope(),
                 branch_id: None,
                 top_k: Some(RELATED_NOTES as u32 + 3),
@@ -2026,31 +2031,8 @@ impl Daemon {
                 record_hits: false,
             })
             .await
-        else {
-            return Vec::new();
-        };
-        found
-            .hits
-            .into_iter()
-            .filter(|h| {
-                h.memory.id != outcome.memory.id
-                    && Some(h.memory.id) != outcome.previous_id
-                    && h.memory.source_doc_id.is_none()
-                    && h.vector_rank.is_some()
-                    && h.similarity_score >= RELATED_MIN_SIMILARITY
-                    && !outcome
-                        .possible_conflicts
-                        .iter()
-                        .any(|c| c.memory_id == h.memory.id)
-            })
-            .take(RELATED_NOTES)
-            .map(|h| cobalt_core::model::ConflictHint {
-                memory_id: h.memory.id,
-                similarity: h.similarity_score,
-                reason: "same_topic".into(),
-                preview: preview(&h.memory.content, 160),
-            })
-            .collect()
+            .map(|r| r.hits)
+            .unwrap_or_default()
     }
 
     /// When code and documents fill every result, the user's decisions on the topic were crowded
@@ -2365,6 +2347,34 @@ fn change_kind(action: cobalt_core::enums::WriteAction) -> MemoryChangeKind {
         UpdatedExisting => MemoryChangeKind::Updated,
         Superseded => MemoryChangeKind::Superseded,
     }
+}
+
+/// Same-topic notes found before saving, minus the memory just written, the version it
+/// replaced and what the store already flagged as a possible contradiction.
+fn filter_related(
+    hits: Vec<cobalt_core::search::SearchHit>,
+    outcome: &cobalt_core::model::SaveOutcome,
+) -> Vec<cobalt_core::model::ConflictHint> {
+    hits.into_iter()
+        .filter(|h| {
+            h.memory.id != outcome.memory.id
+                && Some(h.memory.id) != outcome.previous_id
+                && h.memory.source_doc_id.is_none()
+                && h.vector_rank.is_some()
+                && h.similarity_score >= RELATED_MIN_SIMILARITY
+                && !outcome
+                    .possible_conflicts
+                    .iter()
+                    .any(|c| c.memory_id == h.memory.id)
+        })
+        .take(RELATED_NOTES)
+        .map(|h| cobalt_core::model::ConflictHint {
+            memory_id: h.memory.id,
+            similarity: h.similarity_score,
+            reason: "same_topic".into(),
+            preview: preview(&h.memory.content, 160),
+        })
+        .collect()
 }
 
 pub(crate) fn preview(text: &str, max_chars: usize) -> String {

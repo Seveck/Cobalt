@@ -240,4 +240,16 @@ mod tests {
         assert!(!said("No, déjalo así", "sí, guárdala"));
         assert!(!said("cualquier cosa", "   "));
     }
+
+    #[test]
+    fn mcp_and_hook_names_of_one_ai_match() {
+        for (mcp, hook) in [
+            ("claude-code", "claude-code"),
+            ("codex-mcp-client", "codex"),
+            ("antigravity-client", "antigravity"),
+            ("gemini-cli-mcp-client", "gemini-cli"),
+        ] {
+            assert_eq!(canonical_client_key(mcp), canonical_client_key(hook), "{mcp} / {hook}");
+        }
+    }
 }
