@@ -1166,16 +1166,16 @@ Keywords: manual, guide, instructions, how it works, tutorial, about, version.
 
 [Take me there](cobalt://open/help)
 
-### Report a bug or suggest an improvement
+### Report a bug or suggest an idea
 
-Bugs and ideas reach the author as GitHub issues. Cobalt sends nothing on its own: it opens a form in your browser for you to review and submit.
+Cobalt is still in development, so some things may not work perfectly: your reports and ideas help decide what to improve. Bugs reach the author as GitHub issues; ideas are posted in GitHub Discussions, where other people can comment and vote on them. Cobalt sends nothing on its own: it opens the page in your browser for you to review and submit.
 
-Where: Help (? button) → About → Report a bug or Suggest an improvement. On an error message: Copy error or Report.
+Where: Help (? button) → About → Report a bug or Suggest an idea. On an error message: Copy error or Report.
 
-1. Click Report a bug or Suggest an improvement. The form opens with the version and system already filled in.
+1. Click Report a bug (the form opens with the version and system already filled in) or Suggest an idea (a new idea opens in GitHub Discussions).
 2. If an error appeared, click Report on the message itself: the error text is added to the form. Copy error copies it so you can paste it anywhere.
 3. Describe what happened and, if you like, drag or paste screenshots into the form.
-4. Click Submit new issue on GitHub.
+4. Click Submit new issue (bug) or Start discussion (idea) on GitHub.
 
 If the whole window fails, Cobalt shows Something went wrong in Cobalt with Reload, Copy error and Report. Your memories are not affected.
 

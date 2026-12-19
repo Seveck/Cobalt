@@ -1,7 +1,7 @@
 /**
  * "Acerca de" at the end of Ayuda, after the questions: what Cobalt is, its principles, the
  * installed and contract versions, the update check, the system it runs on, and where to report
- * a bug or suggest an improvement (GitHub issue forms, opened pre-filled in the browser).
+ * a bug (GitHub issue form, opened pre-filled) or suggest an idea (GitHub Discussions).
  */
 import { useTranslation } from "react-i18next";
 import { Bug, Lightbulb, ScrollText } from "lucide-react";

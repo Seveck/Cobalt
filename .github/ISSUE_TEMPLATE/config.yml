@@ -1,1 +1,5 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Sugerir una idea / Suggest an idea
+    url: https://github.com/Seveck/Cobalt/discussions/new?category=ideas
+    about: Las ideas van a Discussions, donde otros pueden votarlas. / Ideas go to Discussions, where others can vote on them.

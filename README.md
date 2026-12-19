@@ -123,7 +123,10 @@ pnpm typecheck           # TypeScript checks
 
 ## Contributing
 
-Bug reports and ideas are welcome as issues. Code and documentation contributions require
+Cobalt is a mature app, but it is still in active development, so some things may not work
+perfectly. Bug reports are welcome as [issues](https://github.com/Seveck/Cobalt/issues), and ideas
+in [Discussions → Ideas](https://github.com/Seveck/Cobalt/discussions/categories/ideas), where
+others can comment and vote on them. Code and documentation contributions require
 agreeing to the Contributor License Agreement; see [CONTRIBUTING.md](CONTRIBUTING.md). Report
 security problems privately through **Security → Report a vulnerability**.
 

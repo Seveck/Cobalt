@@ -1166,16 +1166,16 @@ Palabras clave: manual, guía, instrucciones, cómo funciona, tutorial, acerca d
 
 [Llévame ahí](cobalt://open/help)
 
-### Reportar un fallo o sugerir una mejora
+### Reportar un fallo o sugerir una idea
 
-Los fallos y las ideas llegan al autor como reportes en GitHub. Cobalt no envía nada por su cuenta: abre un formulario en tu navegador para que lo revises y lo envíes tú.
+Cobalt sigue en desarrollo, así que algunas cosas pueden no funcionar a la perfección: tus reportes e ideas ayudan a decidir qué mejorar. Los fallos llegan al autor como reportes en GitHub; las ideas se publican en GitHub Discussions, donde otras personas pueden comentarlas y votarlas. Cobalt no envía nada por su cuenta: abre la página en tu navegador para que lo revises y lo envíes tú.
 
-Dónde: Ayuda (botón ?) → Acerca de → Reportar un fallo o Sugerir una mejora. En un mensaje de error: Copiar error o Reportar.
+Dónde: Ayuda (botón ?) → Acerca de → Reportar un fallo o Sugerir una idea. En un mensaje de error: Copiar error o Reportar.
 
-1. Pulsa Reportar un fallo o Sugerir una mejora. Se abre el formulario con la versión y el sistema ya rellenados.
+1. Pulsa Reportar un fallo (se abre el formulario con la versión y el sistema ya rellenados) o Sugerir una idea (se abre una idea nueva en GitHub Discussions).
 2. Si apareció un error, pulsa Reportar en el propio mensaje: el texto del error se añade al formulario. Con Copiar error lo copias para pegarlo donde quieras.
 3. Describe qué pasó y, si quieres, arrastra o pega capturas en el formulario.
-4. Pulsa Submit new issue en GitHub.
+4. Pulsa Submit new issue (fallo) o Start discussion (idea) en GitHub.
 
 Si la ventana entera falla, Cobalt muestra Algo falló en Cobalt con Recargar, Copiar error y Reportar. Tus memorias no se ven afectadas.
 

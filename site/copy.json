@@ -5,7 +5,7 @@
     "releases": "https://github.com/Seveck/Cobalt/releases",
     "repo": "https://github.com/Seveck/Cobalt",
     "bug": "https://github.com/Seveck/Cobalt/issues/new?template=bug_report.yml",
-    "idea": "https://github.com/Seveck/Cobalt/issues/new?template=feature_request.yml",
+    "idea": "https://github.com/Seveck/Cobalt/discussions/new?category=ideas",
     "license": "https://github.com/Seveck/Cobalt/blob/main/LICENSE"
   },
   "es": {
@@ -21,7 +21,9 @@
       "ctaGeneric": "Descargar Cobalt",
       "otherSystems": "Otros sistemas",
       "version": "Versión {{version}}",
-      "free": "Gratis para uso personal"
+      "free": "Gratis para uso personal",
+      "status": "Cobalt es una app madura, pero sigue en desarrollo activo: puede que algunas cosas no funcionen a la perfección.",
+      "statusLink": "Cuéntanos fallos e ideas"
     },
     "what": {
       "title": "Qué es Cobalt",
@@ -132,8 +134,8 @@
     "report": {
       "title": "¿Algo no funciona o tienes una idea?",
       "bug": "Reportar un fallo",
-      "idea": "Proponer una idea",
-      "note": "Necesitas una cuenta gratuita de GitHub. Desde la app también puedes copiar el error y reportarlo en un clic."
+      "idea": "Sugerir una idea o mejora",
+      "note": "Cobalt sigue en desarrollo y tus ideas deciden qué viene después. Las ideas se publican en GitHub Discussions, donde otros pueden comentarlas y votarlas; los fallos, como reportes. Necesitas una cuenta gratuita de GitHub. Desde la app también puedes copiar un error y reportarlo en un clic."
     },
     "footer": { "license": "Licencia PolyForm Noncommercial 1.0.0", "source": "Código en GitHub", "language": "English" }
   },
@@ -150,7 +152,9 @@
       "ctaGeneric": "Download Cobalt",
       "otherSystems": "Other systems",
       "version": "Version {{version}}",
-      "free": "Free for personal use"
+      "free": "Free for personal use",
+      "status": "Cobalt is a mature app, but it is still in active development: some things may not work perfectly.",
+      "statusLink": "Tell us about bugs and ideas"
     },
     "what": {
       "title": "What Cobalt is",
@@ -261,8 +265,8 @@
     "report": {
       "title": "Something not working, or have an idea?",
       "bug": "Report a bug",
-      "idea": "Suggest an idea",
-      "note": "You need a free GitHub account. From the app you can also copy an error and report it in one click."
+      "idea": "Suggest an idea or improvement",
+      "note": "Cobalt is still in development and your ideas shape what comes next. Ideas are posted in GitHub Discussions, where others can comment and vote on them; bugs, as reports. You need a free GitHub account. From the app you can also copy an error and report it in one click."
     },
     "footer": { "license": "PolyForm Noncommercial License 1.0.0", "source": "Source on GitHub", "language": "Español" }
   }

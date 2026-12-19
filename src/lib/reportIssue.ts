@@ -1,7 +1,7 @@
 /**
- * Bug reports and suggestions go to the project's GitHub issue forms
- * (`.github/ISSUE_TEMPLATE/`). Nothing is sent by Cobalt: the form opens in the browser,
- * pre-filled, and the person reviews it, attaches screenshots and submits it.
+ * Bug reports go to the project's GitHub issue form (`.github/ISSUE_TEMPLATE/`); ideas go to
+ * the "Ideas" category of GitHub Discussions, where others can vote on them. Nothing is sent by
+ * Cobalt: the page opens in the browser and the person reviews it and submits it.
  */
 import { backendCall } from "@/lib/backend";
 import { copyToClipboard } from "@/lib/dialogs";
@@ -10,10 +10,9 @@ import { useUiStore } from "@/stores";
 export type ReportKind = "bug" | "idea";
 
 const ISSUES_URL = "https://github.com/Seveck/Cobalt/issues/new";
-const TEMPLATES: Record<ReportKind, string> = {
-  bug: "bug_report.yml",
-  idea: "feature_request.yml",
-};
+const BUG_TEMPLATE = "bug_report.yml";
+/** New idea in the "Ideas" category of the repository's GitHub Discussions. */
+export const IDEAS_URL = "https://github.com/Seveck/Cobalt/discussions/new?category=ideas";
 /** Keeps the pre-filled link well under browser and GitHub URL limits. */
 const MAX_ERROR_CHARS = 3000;
 
@@ -54,8 +53,11 @@ export function copyErrorReport(message: string, details?: string | null): Promi
 }
 
 export function issueUrl(kind: ReportKind, errorText?: string | null): string {
+  if (kind === "idea") {
+    return IDEAS_URL;
+  }
   const { version, system, dataDir } = systemLine();
-  const params = new URLSearchParams({ template: TEMPLATES[kind], version, system });
+  const params = new URLSearchParams({ template: BUG_TEMPLATE, version, system });
   if (errorText) {
     const clean = redactPersonalPaths(errorText, dataDir);
     params.set(
