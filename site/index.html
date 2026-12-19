@@ -31,6 +31,7 @@
           <a href="#what" data-i18n="nav.what"></a>
           <a href="#how" data-i18n="nav.how"></a>
           <a href="#why" data-i18n="nav.why"></a>
+          <a href="#bench" data-i18n="nav.bench"></a>
           <a href="#download" data-i18n="nav.download"></a>
           <a href="#install" data-i18n="nav.install"></a>
           <a href="#faq" data-i18n="nav.faq"></a>
@@ -165,6 +166,88 @@
           <div class="compare-block">
             <h3 class="subsection-title" data-i18n="why.compareTitle"></h3>
             <dl id="why-compare" class="compare-ledger"></dl>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4b. Measured benchmark (from benchmark.json) -->
+      <section id="bench" class="section" aria-labelledby="bench-title" hidden>
+        <div class="container">
+          <div class="section-head-row bench-head">
+            <h2 id="bench-title" class="section-title" data-i18n="bench.title"></h2>
+            <p id="bench-date" class="download-status"></p>
+          </div>
+          <p class="editorial-lead bench-intro" data-i18n="bench.intro"></p>
+
+          <ul id="bench-headlines" class="bench-headlines"></ul>
+
+          <div class="bench-block">
+            <h3 class="subsection-title" data-i18n="bench.withWithout.title"></h3>
+            <div class="bench-table-wrap">
+              <table class="bench-table">
+                <caption id="bench-with-without-caption" class="bench-caption"></caption>
+                <thead>
+                  <tr>
+                    <th scope="col" data-i18n="bench.withWithout.colMetric"></th>
+                    <th scope="col" class="is-num" data-i18n="bench.withWithout.colWithout"></th>
+                    <th scope="col" class="is-num" data-i18n="bench.withWithout.colWith"></th>
+                  </tr>
+                </thead>
+                <tbody id="bench-with-without-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bench-block">
+            <h3 id="bench-versions-title" class="subsection-title"></h3>
+            <div class="bench-table-wrap">
+              <table class="bench-table">
+                <caption class="bench-caption" data-i18n="bench.versions.caption"></caption>
+                <thead>
+                  <tr>
+                    <th scope="col" data-i18n="bench.versions.colMetric"></th>
+                    <th scope="col" id="bench-versions-col-prev" class="is-num"></th>
+                    <th scope="col" class="is-num" data-i18n="bench.versions.colCurrent"></th>
+                  </tr>
+                </thead>
+                <tbody id="bench-versions-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bench-block bench-specs-grid">
+            <div class="bench-spec-group">
+              <h3 class="subsection-title" data-i18n="bench.speed.title"></h3>
+              <dl id="bench-speed-list" class="bench-kv-list"></dl>
+            </div>
+            <div class="bench-spec-group">
+              <h3 class="subsection-title" data-i18n="bench.resources.title"></h3>
+              <dl id="bench-resources-list" class="bench-kv-list"></dl>
+            </div>
+          </div>
+
+          <div class="bench-block split-band">
+            <h3 class="subsection-title" data-i18n="bench.method.title"></h3>
+            <div class="bench-method-body">
+              <dl id="bench-method-facts" class="compare-ledger"></dl>
+
+              <div class="bench-method-sub">
+                <h4 class="bench-minor-title" data-i18n="bench.method.notesTitle"></h4>
+                <ul id="bench-notes" class="plain-list"></ul>
+              </div>
+
+              <div class="bench-method-sub">
+                <h4 class="bench-minor-title" data-i18n="bench.method.repeatTitle"></h4>
+                <pre class="bench-code"><code id="bench-repeat-cmd"></code></pre>
+                <a
+                  id="bench-script-link"
+                  class="bench-script-link"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-i18n="bench.method.scriptLink"
+                ></a>
+              </div>
+            </div>
           </div>
         </div>
       </section>

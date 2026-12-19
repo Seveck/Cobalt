@@ -13,7 +13,7 @@
       "title": "Cobalt: memoria privada que comparten todas tus IAs",
       "description": "Cobalt guarda en tu equipo lo que tus IAs aprenden contigo y lo comparte con todas: Claude, Codex, Gemini y más. Privado, sin cuentas, y mide cuántos tokens te ahorra."
     },
-    "nav": { "what": "Qué es", "how": "Cómo funciona", "why": "Por qué Cobalt", "download": "Descargar", "install": "Instalar", "faq": "Preguntas", "news": "Novedades", "github": "Ver Cobalt en GitHub" },
+    "nav": { "what": "Qué es", "how": "Cómo funciona", "why": "Por qué Cobalt", "bench": "Mediciones", "download": "Descargar", "install": "Instalar", "faq": "Preguntas", "news": "Novedades", "github": "Ver Cobalt en GitHub" },
     "hero": {
       "title": "Una memoria en tu equipo para todas tus IAs",
       "subtitle": "Cobalt guarda tus decisiones, errores resueltos, reglas y documentos, y se los entrega a cada IA cuando los necesita. Funciona sin cuentas ni servidores, y evita que repitas el mismo contexto en cada conversación.",
@@ -53,6 +53,111 @@
         { "title": "Archivos de notas por proyecto", "body": "Hay que escribirlos y mantenerlos a mano, y se cargan enteros en cada sesión. Cobalt busca solo lo relevante para cada pregunta." },
         { "title": "La memoria propia de cada IA", "body": "Solo sirve dentro de esa herramienta; con Cobalt, todas tus IAs acceden a la misma memoria." }
       ]
+    },
+    "bench": {
+      "title": "Medido en un equipo modesto",
+      "intro": "Mediciones reales hechas en un solo equipo con el propio repositorio de Cobalt.",
+      "measuredOn": "Medido el {{date}}",
+      "headlinesLabel": "Cifras principales",
+      "headlines": {
+        "tokensSaved": "Tokens ahorrados en total",
+        "answered": "Preguntas respondidas sin abrir archivos",
+        "decisions": "Decisiones que encontró otra IA",
+        "idleCpu": "CPU en reposo"
+      },
+      "withWithout": {
+        "title": "Con Cobalt frente a sin Cobalt",
+        "caption": "Tokens medidos en {{total}} preguntas sobre el repositorio de Cobalt.",
+        "colMetric": "Qué se midió",
+        "colWithout": "Sin Cobalt",
+        "colWith": "Con Cobalt",
+        "notApplicable": "—",
+        "rows": {
+          "totalTokens": "Tokens totales (incluyendo abrir archivos cuando no acierta)",
+          "resultsOnly": "Tokens devueltos solo por Cobalt",
+          "medianPerQuestion": "Mediana de tokens por pregunta",
+          "retypedPerSession": "Tokens reescritos al empezar cada sesión",
+          "savedDocumented": "Ahorro en preguntas sobre partes documentadas",
+          "savedFreshRandom": "Ahorro en preguntas aleatorias sobre archivos nuevos"
+        }
+      },
+      "versions": {
+        "title": "Versión anterior frente a la actual",
+        "titleWithVersion": "Versión anterior ({{version}}) frente a la actual",
+        "caption": "Misma prueba ejecutada en la versión publicada anterior y en la versión actual.",
+        "colMetric": "Métrica",
+        "colPrevious": "Anterior",
+        "colPreviousWithVersion": "Anterior ({{version}})",
+        "colCurrent": "Actual",
+        "metrics": {
+          "answered": "Preguntas respondidas sin abrir archivos",
+          "answered_development": "Preguntas de desarrollo",
+          "answered_spanish_development": "Desarrollo en español",
+          "answered_english_development": "Desarrollo en inglés",
+          "answered_control": "Preguntas de control",
+          "answered_fresh_random": "Preguntas aleatorias sobre archivos nuevos",
+          "decisions_found": "Decisiones que encontró otra IA",
+          "tokens_with_reads_vs_without_pct": "Cambio en tokens totales (con lecturas)",
+          "background_memory_mb": "Memoria en segundo plano",
+          "indexing_peak_memory_mb": "Pico de memoria al indexar",
+          "files_indexed": "Archivos indexados",
+          "indexing_minutes": "Tiempo de indexación",
+          "search_ms_median": "Búsqueda típica (mediana)",
+          "search_ms_p95": "Casi todas las búsquedas (límite alto)"
+        }
+      },
+      "speed": {
+        "title": "Velocidad",
+        "rows": {
+          "search_median": "Búsqueda típica (mediana)",
+          "search_p95": "Casi todas las búsquedas (por debajo de)",
+          "save_median": "Guardar una memoria (mediana)",
+          "session_start_median": "Preparar el contexto al abrir sesión (mediana)",
+          "startup_s": "Arranque de la aplicación"
+        }
+      },
+      "resources": {
+        "title": "Recursos en el equipo",
+        "rows": {
+          "idle_cpu_pct": "CPU en reposo",
+          "indexing_cpu_avg_pct": "CPU media al indexar",
+          "background_memory_mb": "Memoria en segundo plano (USS)",
+          "idle_memory_no_projects_rss_mb": "Memoria en reposo sin proyectos (RSS)",
+          "window_open_rss_mb": "Memoria con la ventana abierta (RSS)",
+          "indexing_peak_rss_mb": "Pico de memoria al indexar (RSS)",
+          "disk_mb": "Espacio en disco de la base de datos",
+          "program_mb": "Tamaño del programa",
+          "search_model_mb": "Modelo de búsqueda en disco"
+        }
+      },
+      "method": {
+        "title": "Cómo se midió",
+        "machineLabel": "Equipo",
+        "machineNoGpu": "{{cpu}}, {{threads}} hilos, {{ram}} GB de RAM, sin tarjeta gráfica",
+        "machineWithGpu": "{{cpu}}, {{threads}} hilos, {{ram}} GB de RAM, con tarjeta gráfica",
+        "corpusLabel": "Contenido probado",
+        "corpusValue": "El propio código de Cobalt ({{files}} archivos, {{indexable}} indexables, revisión {{commit}}).",
+        "questionsLabel": "Preguntas",
+        "questionsValue": "{{total}} preguntas ({{development}} de desarrollo, {{control}} de control y {{freshRandom}} aleatorias sobre archivos sin revisar), más {{decisions}} decisiones guardadas por una IA para comprobar cuántas encontraba otra.",
+        "dateLabel": "Fecha",
+        "notesTitle": "Qué conviene tener en cuenta",
+        "notes": {
+          "tokensWithout": "El cálculo sin Cobalt supone que la IA abre directamente el archivo correcto a la primera, así que favorece trabajar sin Cobalt.",
+          "freshRandom": "Las preguntas aleatorias sobre archivos nuevos tratan de detalles en archivos elegidos al azar: ahí Cobalt respondió {{found}} de {{total}} y apenas ahorra tokens.",
+          "memoryUssRss": "La memoria en MB es la memoria propia del proceso (USS), salvo cuando se indica RSS, que también cuenta bibliotecas compartidas del sistema.",
+          "indexingTime": "El tiempo de indexación puede variar según lo que esté haciendo el equipo en ese momento."
+        },
+        "repeatTitle": "Repetir la medición",
+        "scriptLink": "Ver scripts/benchmark.py en GitHub"
+      },
+      "units": {
+        "mb": "{{value}} MB",
+        "ms": "{{value}} ms",
+        "min": "{{value}} min",
+        "s": "{{value}} s",
+        "range": "{{min}} – {{max}}",
+        "ratio": "{{found}}/{{total}}"
+      }
     },
     "ais": {
       "title": "Funciona con tus IAs",
@@ -144,7 +249,7 @@
       "title": "Cobalt: private memory shared by all your AIs",
       "description": "Cobalt keeps on your computer what your AIs learn with you and shares it across all of them: Claude, Codex, Gemini and more. Private, no accounts, and it measures how many tokens it saves you."
     },
-    "nav": { "what": "What it is", "how": "How it works", "why": "Why Cobalt", "download": "Download", "install": "Install", "faq": "FAQ", "news": "What's new", "github": "View Cobalt on GitHub" },
+    "nav": { "what": "What it is", "how": "How it works", "why": "Why Cobalt", "bench": "Benchmarks", "download": "Download", "install": "Install", "faq": "FAQ", "news": "What's new", "github": "View Cobalt on GitHub" },
     "hero": {
       "title": "One memory on your computer, shared by all your AIs",
       "subtitle": "Cobalt keeps your decisions, fixed bugs, rules and documents, and gives them to each AI when they are needed. It runs without accounts or servers, so you stop repeating yourself in every conversation.",
@@ -184,6 +289,111 @@
         { "title": "Per-project notes files", "body": "You have to write and maintain them by hand, and they are loaded whole in every session. Cobalt finds only what is relevant to each question." },
         { "title": "Each AI's own memory", "body": "It stays inside that tool; with Cobalt, all your AIs read from the same memory." }
       ]
+    },
+    "bench": {
+      "title": "Measured on a modest computer",
+      "intro": "Real measurements taken on a single computer using Cobalt's own repository.",
+      "measuredOn": "Measured {{date}}",
+      "headlinesLabel": "Headline figures",
+      "headlines": {
+        "tokensSaved": "Total tokens saved",
+        "answered": "Questions answered without opening files",
+        "decisions": "Decisions another AI found",
+        "idleCpu": "Idle CPU"
+      },
+      "withWithout": {
+        "title": "With vs without Cobalt",
+        "caption": "Tokens measured across {{total}} questions on Cobalt's repository.",
+        "colMetric": "What was measured",
+        "colWithout": "Without Cobalt",
+        "colWith": "With Cobalt",
+        "notApplicable": "—",
+        "rows": {
+          "totalTokens": "Total tokens (including opening files after misses)",
+          "resultsOnly": "Tokens returned by Cobalt alone",
+          "medianPerQuestion": "Median tokens per question",
+          "retypedPerSession": "Tokens retyped at the start of each session",
+          "savedDocumented": "Savings on documented project questions",
+          "savedFreshRandom": "Savings on fresh random questions"
+        }
+      },
+      "versions": {
+        "title": "Previous version vs current",
+        "titleWithVersion": "Previous version ({{version}}) vs current",
+        "caption": "Same test run comparing the previous published version with the current one.",
+        "colMetric": "Metric",
+        "colPrevious": "Previous",
+        "colPreviousWithVersion": "Previous ({{version}})",
+        "colCurrent": "Current",
+        "metrics": {
+          "answered": "Questions answered without opening files",
+          "answered_development": "Development questions",
+          "answered_spanish_development": "Spanish development questions",
+          "answered_english_development": "English development questions",
+          "answered_control": "Control questions",
+          "answered_fresh_random": "Fresh random questions",
+          "decisions_found": "Decisions another AI found",
+          "tokens_with_reads_vs_without_pct": "Total token change (with fallback reads)",
+          "background_memory_mb": "Background memory",
+          "indexing_peak_memory_mb": "Peak memory while indexing",
+          "files_indexed": "Files indexed",
+          "indexing_minutes": "Indexing time",
+          "search_ms_median": "Typical search (median)",
+          "search_ms_p95": "Almost all searches (high bound)"
+        }
+      },
+      "speed": {
+        "title": "Speed",
+        "rows": {
+          "search_median": "Typical search (median)",
+          "search_p95": "Almost all searches (under)",
+          "save_median": "Save a memory (median)",
+          "session_start_median": "Prepare context at session start (median)",
+          "startup_s": "App startup"
+        }
+      },
+      "resources": {
+        "title": "Resources on the computer",
+        "rows": {
+          "idle_cpu_pct": "Idle CPU",
+          "indexing_cpu_avg_pct": "Average CPU while indexing",
+          "background_memory_mb": "Background memory (USS)",
+          "idle_memory_no_projects_rss_mb": "Idle memory with no projects (RSS)",
+          "window_open_rss_mb": "Memory with window open (RSS)",
+          "indexing_peak_rss_mb": "Peak memory while indexing (RSS)",
+          "disk_mb": "Database disk space",
+          "program_mb": "Program size",
+          "search_model_mb": "Search model on disk"
+        }
+      },
+      "method": {
+        "title": "How it was measured",
+        "machineLabel": "Computer",
+        "machineNoGpu": "{{cpu}}, {{threads}} threads, {{ram}} GB RAM, no graphics card",
+        "machineWithGpu": "{{cpu}}, {{threads}} threads, {{ram}} GB RAM, with graphics card",
+        "corpusLabel": "Corpus",
+        "corpusValue": "Cobalt's own code ({{files}} files, {{indexable}} indexable, commit {{commit}}).",
+        "questionsLabel": "Questions",
+        "questionsValue": "{{total}} questions ({{development}} development, {{control}} control and {{freshRandom}} fresh random questions on unseen files), plus {{decisions}} decisions saved by one AI to check how many another AI found.",
+        "dateLabel": "Date",
+        "notesTitle": "Notes on these numbers",
+        "notes": {
+          "tokensWithout": "The comparison without Cobalt assumes the AI opens the right file on the first try, so it favors working without Cobalt.",
+          "freshRandom": "Fresh random questions ask about details in randomly chosen files: Cobalt answered {{found}} of {{total}} there and saves almost no tokens.",
+          "memoryUssRss": "Memory in MB is the process's own memory (USS) unless marked RSS, which also counts shared system libraries.",
+          "indexingTime": "Indexing time can vary with what else the computer is doing."
+        },
+        "repeatTitle": "Repeat the measurement",
+        "scriptLink": "View scripts/benchmark.py on GitHub"
+      },
+      "units": {
+        "mb": "{{value}} MB",
+        "ms": "{{value}} ms",
+        "min": "{{value}} min",
+        "s": "{{value}} s",
+        "range": "{{min}}–{{max}}",
+        "ratio": "{{found}}/{{total}}"
+      }
     },
     "ais": {
       "title": "Works with your AIs",
