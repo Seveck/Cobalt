@@ -49,6 +49,8 @@ const DECISION_SLOT_MIN_SIMILARITY: f64 = 0.40;
 /// save_memory (v1.51.0): saved notes on the same topic shown back to the AI.
 const RELATED_NOTES: usize = 3;
 const RELATED_MIN_SIMILARITY: f64 = 0.45;
+/// `source_client` of the chunks Cobalt indexes from files (cobalt-ingest).
+const INGEST_CLIENT: &str = "cobalt-ingest";
 
 pub struct ToolSpec {
     pub name: &'static str,
@@ -1933,7 +1935,12 @@ impl Daemon {
             self.store().peek_handoff(resolved.project_id()).await?
         };
         let output = ResumeHandoffOutput { handoff };
-        let text = render::resume_handoff(&output);
+        let mut text = render::resume_handoff(&output);
+        // Only shown at session start (v1.51.0): measured, an AI did the pending work straight
+        // from this text and never took the handoff, so every later AI was shown it again.
+        if !take && output.handoff.is_some() {
+            text.push_str(render::HANDOFF_TAKE_HINT);
+        }
         let injected = self.count(&text);
         self.record(
             ctx,
@@ -2047,7 +2054,7 @@ impl Daemon {
         args: &SearchMemoryArgs,
     ) {
         let written = |m: &Memory| {
-            m.source_doc_id.is_none()
+            written_by_someone(m)
                 && matches!(
                     m.category,
                     MemoryCategory::Decision | MemoryCategory::Note | MemoryCategory::Preference
@@ -2349,6 +2356,12 @@ fn change_kind(action: cobalt_core::enums::WriteAction) -> MemoryChangeKind {
     }
 }
 
+/// Written by the user or an AI (possibly linked to a file), not a chunk Cobalt indexed from a
+/// file: indexed chunks come from `cobalt-ingest`, which also produces `note` chunks.
+fn written_by_someone(m: &Memory) -> bool {
+    m.source_doc_id.is_none() || m.source_client.as_deref() != Some(INGEST_CLIENT)
+}
+
 /// Same-topic notes found before saving, minus the memory just written, the version it
 /// replaced and what the store already flagged as a possible contradiction.
 fn filter_related(
@@ -2359,7 +2372,7 @@ fn filter_related(
         .filter(|h| {
             h.memory.id != outcome.memory.id
                 && Some(h.memory.id) != outcome.previous_id
-                && h.memory.source_doc_id.is_none()
+                && written_by_someone(&h.memory)
                 && h.vector_rank.is_some()
                 && h.similarity_score >= RELATED_MIN_SIMILARITY
                 && !outcome

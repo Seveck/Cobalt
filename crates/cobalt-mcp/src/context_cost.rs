@@ -109,9 +109,11 @@ impl Daemon {
             parts.push(render::project_rules(&rules));
         }
         if let Some(handoff) = store.peek_handoff(id).await? {
-            parts.push(render::resume_handoff(&ResumeHandoffOutput {
-                handoff: Some(handoff),
-            }));
+            parts.push(
+                render::resume_handoff(&ResumeHandoffOutput {
+                    handoff: Some(handoff),
+                }) + render::HANDOFF_TAKE_HINT,
+            );
         }
         Ok(format_session_context(parts))
     }

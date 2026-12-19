@@ -335,6 +335,10 @@ pub fn create_handoff(o: &CreateHandoffOutput) -> String {
     )
 }
 
+/// Added when a handoff is only shown at session start (v1.51.0).
+pub const HANDOFF_TAKE_HINT: &str = "If you pick up this work, call resume_handoff first: it marks \
+     the handoff as taken so other AIs stop seeing it.\n";
+
 pub fn resume_handoff(o: &ResumeHandoffOutput) -> String {
     let Some(h) = &o.handoff else {
         return "[cobalt] no active handoff for this project.".into();
