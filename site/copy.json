@@ -78,7 +78,7 @@
           "medianPerQuestion": "Mediana de tokens por pregunta",
           "retypedPerSession": "Tokens reescritos al empezar cada sesión",
           "savedDocumented": "Ahorro en preguntas sobre partes documentadas",
-          "savedFreshRandom": "Ahorro en preguntas aleatorias sobre archivos nuevos"
+          "savedFreshRandom": "Ahorro en preguntas al azar sobre archivos sin documentar (negativo: gasta un poco más)"
         }
       },
       "versions": {
@@ -95,7 +95,7 @@
           "answered_spanish_development": "Desarrollo en español",
           "answered_english_development": "Desarrollo en inglés",
           "answered_control": "Preguntas de control",
-          "answered_fresh_random": "Preguntas aleatorias sobre archivos nuevos",
+          "answered_fresh_random": "Preguntas al azar sobre archivos sin documentar",
           "decisions_found": "Decisiones que encontró otra IA",
           "tokens_with_reads_vs_without_pct": "Cambio en tokens totales (con lecturas)",
           "background_memory_mb": "Memoria en segundo plano",
@@ -138,12 +138,12 @@
         "corpusLabel": "Contenido probado",
         "corpusValue": "El propio código de Cobalt ({{files}} archivos, {{indexable}} indexables, revisión {{commit}}).",
         "questionsLabel": "Preguntas",
-        "questionsValue": "{{total}} preguntas ({{development}} de desarrollo, {{control}} de control y {{freshRandom}} aleatorias sobre archivos sin revisar), más {{decisions}} decisiones guardadas por una IA para comprobar cuántas encontraba otra.",
+        "questionsValue": "{{total}} preguntas ({{development}} de desarrollo, {{control}} de control y {{freshRandom}} al azar sobre archivos sin documentar), más {{decisions}} decisiones guardadas por una IA para comprobar cuántas encontraba otra.",
         "dateLabel": "Fecha",
         "notesTitle": "Qué conviene tener en cuenta",
         "notes": {
           "tokensWithout": "El cálculo sin Cobalt supone que la IA abre directamente el archivo correcto a la primera, así que favorece trabajar sin Cobalt.",
-          "freshRandom": "Las preguntas aleatorias sobre archivos nuevos tratan de detalles en archivos elegidos al azar: ahí Cobalt respondió {{found}} de {{total}} y apenas ahorra tokens.",
+          "freshRandom": "Las preguntas al azar tratan de detalles de archivos elegidos por sorteo y que nadie había documentado: ahí Cobalt respondió {{found}} de {{total}} y apenas ahorra tokens. Es la prueba más exigente.",
           "memoryUssRss": "La memoria en MB es la memoria propia del proceso (USS), salvo cuando se indica RSS, que también cuenta bibliotecas compartidas del sistema.",
           "indexingTime": "El tiempo de indexación puede variar según lo que esté haciendo el equipo en ese momento."
         },
@@ -314,7 +314,7 @@
           "medianPerQuestion": "Median tokens per question",
           "retypedPerSession": "Tokens retyped at the start of each session",
           "savedDocumented": "Savings on documented project questions",
-          "savedFreshRandom": "Savings on fresh random questions"
+          "savedFreshRandom": "Savings on random questions about undocumented files (negative: slightly more)"
         }
       },
       "versions": {
@@ -331,7 +331,7 @@
           "answered_spanish_development": "Spanish development questions",
           "answered_english_development": "English development questions",
           "answered_control": "Control questions",
-          "answered_fresh_random": "Fresh random questions",
+          "answered_fresh_random": "Random questions about undocumented files",
           "decisions_found": "Decisions another AI found",
           "tokens_with_reads_vs_without_pct": "Total token change (with fallback reads)",
           "background_memory_mb": "Background memory",
@@ -374,12 +374,12 @@
         "corpusLabel": "Corpus",
         "corpusValue": "Cobalt's own code ({{files}} files, {{indexable}} indexable, commit {{commit}}).",
         "questionsLabel": "Questions",
-        "questionsValue": "{{total}} questions ({{development}} development, {{control}} control and {{freshRandom}} fresh random questions on unseen files), plus {{decisions}} decisions saved by one AI to check how many another AI found.",
+        "questionsValue": "{{total}} questions ({{development}} development, {{control}} control and {{freshRandom}} random questions about undocumented files), plus {{decisions}} decisions saved by one AI to check how many another AI found.",
         "dateLabel": "Date",
         "notesTitle": "Notes on these numbers",
         "notes": {
           "tokensWithout": "The comparison without Cobalt assumes the AI opens the right file on the first try, so it favors working without Cobalt.",
-          "freshRandom": "Fresh random questions ask about details in randomly chosen files: Cobalt answered {{found}} of {{total}} there and saves almost no tokens.",
+          "freshRandom": "Random questions ask about details in files drawn at random that nobody had documented: Cobalt answered {{found}} of {{total}} there and saves almost no tokens. It is the hardest test.",
           "memoryUssRss": "Memory in MB is the process's own memory (USS) unless marked RSS, which also counts shared system libraries.",
           "indexingTime": "Indexing time can vary with what else the computer is doing."
         },
