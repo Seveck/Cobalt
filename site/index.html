@@ -177,7 +177,8 @@
             <h2 id="bench-title" class="section-title" data-i18n="bench.title"></h2>
             <p id="bench-date" class="download-status"></p>
           </div>
-          <p class="editorial-lead bench-intro" data-i18n="bench.intro"></p>
+          <p id="bench-intro" class="editorial-lead bench-intro"></p>
+          <p class="quiet-note bench-explainer" data-i18n="bench.tokensExplainer"></p>
 
           <ul id="bench-headlines" class="bench-headlines"></ul>
 
@@ -199,14 +200,17 @@
           </div>
 
           <div class="bench-block">
-            <h3 id="bench-versions-title" class="subsection-title"></h3>
+            <h3 id="bench-versions-title" class="subsection-title" data-i18n="bench.versions.title"></h3>
             <div class="bench-table-wrap">
               <table class="bench-table">
-                <caption class="bench-caption" data-i18n="bench.versions.caption"></caption>
+                <caption class="bench-caption">
+                  <p data-i18n="bench.versions.caption"></p>
+                  <p class="quiet-note bench-reading-note" data-i18n="bench.readingNote"></p>
+                </caption>
                 <thead>
                   <tr>
                     <th scope="col" data-i18n="bench.versions.colMetric"></th>
-                    <th scope="col" id="bench-versions-col-prev" class="is-num"></th>
+                    <th scope="col" id="bench-versions-col-prev" class="is-num" data-i18n="bench.versions.colPrevious"></th>
                     <th scope="col" class="is-num" data-i18n="bench.versions.colCurrent"></th>
                   </tr>
                 </thead>
@@ -223,6 +227,7 @@
             <div class="bench-spec-group">
               <h3 class="subsection-title" data-i18n="bench.resources.title"></h3>
               <dl id="bench-resources-list" class="bench-kv-list"></dl>
+              <p class="quiet-note bench-footnote" data-i18n="bench.resources.memoryFootnote"></p>
             </div>
           </div>
 
@@ -236,17 +241,47 @@
                 <ul id="bench-notes" class="plain-list"></ul>
               </div>
 
-              <div class="bench-method-sub">
-                <h4 class="bench-minor-title" data-i18n="bench.method.repeatTitle"></h4>
-                <pre class="bench-code"><code id="bench-repeat-cmd"></code></pre>
-                <a
-                  id="bench-script-link"
-                  class="bench-script-link"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-i18n="bench.method.scriptLink"
-                ></a>
-              </div>
+              <details id="bench-dev-details" class="bench-details">
+                <summary class="bench-details-summary">
+                  <span data-i18n="bench.method.devTitle"></span>
+                  <svg
+                    class="bench-details-chevron"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.75"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </summary>
+                <div class="bench-details-panel">
+                  <div class="bench-details-body">
+                    <dl id="bench-dev-facts" class="bench-dev-facts"></dl>
+
+                    <div class="bench-method-sub">
+                      <h4 class="bench-minor-title" data-i18n="bench.method.devBreakdownTitle"></h4>
+                      <dl id="bench-dev-groups" class="bench-kv-list bench-dev-groups"></dl>
+                    </div>
+
+                    <div class="bench-method-sub">
+                      <h4 class="bench-minor-title" data-i18n="bench.method.repeatTitle"></h4>
+                      <pre class="bench-code"><code id="bench-repeat-cmd"></code></pre>
+                      <a
+                        id="bench-script-link"
+                        class="bench-script-link"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-i18n="bench.method.scriptLink"
+                      ></a>
+                    </div>
+                  </div>
+                </div>
+              </details>
             </div>
           </div>
         </div>

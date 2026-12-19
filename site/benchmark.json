@@ -43,6 +43,7 @@
     "idle_cpu_pct": 0.1,
     "indexing_cpu_avg_pct": 40,
     "background_memory_mb": 457,
+    "window_extra_memory_mb": 323,
     "idle_memory_no_projects_rss_mb": 580,
     "window_open_rss_mb": 836,
     "indexing_peak_rss_mb": 989,
