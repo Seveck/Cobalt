@@ -193,9 +193,9 @@ fn hook_session_id(env: &HookEnvelope) -> String {
 pub fn turn_failure(env: &HookEnvelope) -> Option<String> {
     let p = &env.payload;
     let reason = match env.source.as_str() {
-        "claude" if str_at(p, "/hook_event_name") == Some("StopFailure") => {
-            str_at(p, "/error").or_else(|| str_at(p, "/error_details")).unwrap_or("error")
-        }
+        "claude" if str_at(p, "/hook_event_name") == Some("StopFailure") => str_at(p, "/error")
+            .or_else(|| str_at(p, "/error_details"))
+            .unwrap_or("error"),
         "codex"
             if str_at(p, "/hook_event_name") == Some("PostModelRequest")
                 && str_at(p, "/status") == Some("failed") =>
@@ -218,9 +218,14 @@ fn patch_files(patch: &str) -> Vec<String> {
     patch
         .lines()
         .filter_map(|l| {
-            ["*** Update File: ", "*** Add File: ", "*** Delete File: ", "*** Move to: "]
-                .iter()
-                .find_map(|prefix| l.strip_prefix(prefix))
+            [
+                "*** Update File: ",
+                "*** Add File: ",
+                "*** Delete File: ",
+                "*** Move to: ",
+            ]
+            .iter()
+            .find_map(|prefix| l.strip_prefix(prefix))
         })
         .map(|f| f.trim().to_owned())
         .filter(|f| !f.is_empty())
@@ -325,11 +330,14 @@ impl Daemon {
                 &ctx,
             )
             .await
-            && (["core_laws", "preferences", "project_notes"].iter().any(|key| {
-                out.structured[*key]
-                    .as_array()
-                    .is_some_and(|items| !items.is_empty())
-            }) || !out.structured["cobalt_update"].is_null())
+            && (["core_laws", "preferences", "project_notes"]
+                .iter()
+                .any(|key| {
+                    out.structured[*key]
+                        .as_array()
+                        .is_some_and(|items| !items.is_empty())
+                })
+                || !out.structured["cobalt_update"].is_null())
         {
             parts.push(out.text);
         }
@@ -377,7 +385,8 @@ impl Daemon {
                     .await
                     .unwrap_or_default();
             }
-            self.turn_failed(&ctx, &resolved, tracked, &reason, files).await;
+            self.turn_failed(&ctx, &resolved, tracked, &reason, files)
+                .await;
         }
         let mut activity = CliActivity {
             timestamp: now(),
@@ -557,13 +566,14 @@ impl Daemon {
                         activity.kind = CliActivityKind::FileEdit;
                     } else if str_at(p, "/tool_name") == Some("Bash") {
                         activity.kind = CliActivityKind::Command;
-                        activity.detail = str_at(p, "/tool_input/command")
-                            .map(|c| short(&scrub(c).text, 160));
+                        activity.detail =
+                            str_at(p, "/tool_input/command").map(|c| short(&scrub(c).text, 160));
                     } else {
                         return Ok(());
                     }
                     if activity.kind == CliActivityKind::FileEdit {
-                        self.check_edits(&ctx, &resolved, &session, &activity.files).await;
+                        self.check_edits(&ctx, &resolved, &session, &activity.files)
+                            .await;
                     }
                     self.emit_cli_activity(activity);
                     return Ok(());
@@ -576,9 +586,11 @@ impl Daemon {
                 let turn = str_at(p, "/turn-id").unwrap_or("codex").to_owned();
                 // Codex reports no edited files: uncommitted changes in its folder stand in.
                 let files = match ctx.cwd.clone() {
-                    Some(cwd) => tokio::task::spawn_blocking(move || uncommitted_files(Path::new(&cwd)))
-                        .await
-                        .unwrap_or_default(),
+                    Some(cwd) => {
+                        tokio::task::spawn_blocking(move || uncommitted_files(Path::new(&cwd)))
+                            .await
+                            .unwrap_or_default()
+                    }
                     None => Vec::new(),
                 };
                 activity.files = files.clone();
@@ -720,10 +732,13 @@ impl Daemon {
         }
         if activity.kind == CliActivityKind::FileEdit {
             let key = match env.source.as_str() {
-                "antigravity" => str_at(p, "/conversationId").unwrap_or("antigravity").to_owned(),
+                "antigravity" => str_at(p, "/conversationId")
+                    .unwrap_or("antigravity")
+                    .to_owned(),
                 _ => session.clone(),
             };
-            self.check_edits(&ctx, &resolved, &key, &activity.files).await;
+            self.check_edits(&ctx, &resolved, &key, &activity.files)
+                .await;
         }
         self.emit_cli_activity(activity);
         Ok(())
@@ -1151,22 +1166,64 @@ mod parallel_hook_tests {
     #[test]
     fn every_ai_has_a_mid_work_news_event() {
         let cases = [
-            ("claude", serde_json::json!({ "hook_event_name": "PostToolUse" }), Some("PostToolUse")),
-            ("claude", serde_json::json!({ "hook_event_name": "UserPromptSubmit" }), Some("UserPromptSubmit")),
-            ("codex", serde_json::json!({ "hook_event_name": "PostToolUse" }), Some("PostToolUse")),
-            ("gemini", serde_json::json!({ "hook_event_name": "AfterTool" }), Some("AfterTool")),
-            ("gemini", serde_json::json!({ "hook_event_name": "BeforeAgent" }), Some("BeforeAgent")),
-            ("antigravity", serde_json::json!({ "hookEventName": "PreInvocation" }), Some("PreInvocation")),
-            ("antigravity", serde_json::json!({ "hookEventName": "PostToolUse" }), None),
-            ("claude", serde_json::json!({ "hook_event_name": "Stop" }), None),
+            (
+                "claude",
+                serde_json::json!({ "hook_event_name": "PostToolUse" }),
+                Some("PostToolUse"),
+            ),
+            (
+                "claude",
+                serde_json::json!({ "hook_event_name": "UserPromptSubmit" }),
+                Some("UserPromptSubmit"),
+            ),
+            (
+                "codex",
+                serde_json::json!({ "hook_event_name": "PostToolUse" }),
+                Some("PostToolUse"),
+            ),
+            (
+                "gemini",
+                serde_json::json!({ "hook_event_name": "AfterTool" }),
+                Some("AfterTool"),
+            ),
+            (
+                "gemini",
+                serde_json::json!({ "hook_event_name": "BeforeAgent" }),
+                Some("BeforeAgent"),
+            ),
+            (
+                "antigravity",
+                serde_json::json!({ "hookEventName": "PreInvocation" }),
+                Some("PreInvocation"),
+            ),
+            (
+                "antigravity",
+                serde_json::json!({ "hookEventName": "PostToolUse" }),
+                None,
+            ),
+            (
+                "claude",
+                serde_json::json!({ "hook_event_name": "Stop" }),
+                None,
+            ),
         ];
         for (source, payload, want) in cases {
-            assert_eq!(news_event(&env(source, payload.clone())), want, "{source} {payload}");
+            assert_eq!(
+                news_event(&env(source, payload.clone())),
+                want,
+                "{source} {payload}"
+            );
         }
         let agy = news_output("antigravity", "PreInvocation", "x");
-        assert_eq!(agy.pointer("/injectSteps/0/systemMessage/systemMessage"), Some(&serde_json::json!("x")));
+        assert_eq!(
+            agy.pointer("/injectSteps/0/systemMessage/systemMessage"),
+            Some(&serde_json::json!("x"))
+        );
         let gem = news_output("gemini", "AfterTool", "x");
-        assert_eq!(gem.pointer("/hookSpecificOutput/hookEventName"), Some(&serde_json::json!("AfterTool")));
+        assert_eq!(
+            gem.pointer("/hookSpecificOutput/hookEventName"),
+            Some(&serde_json::json!("AfterTool"))
+        );
     }
 
     #[test]
@@ -1178,21 +1235,45 @@ mod parallel_hook_tests {
     #[test]
     fn failed_turns_are_recognised_per_ai() {
         let failed = [
-            ("claude", serde_json::json!({ "hook_event_name": "StopFailure", "error": "rate_limit" })),
-            ("codex", serde_json::json!({ "hook_event_name": "PostModelRequest", "status": "failed", "error": "usage limit reached" })),
-            ("antigravity", serde_json::json!({ "hookEventName": "Stop", "terminationReason": "ERROR", "error": "quota exhausted" })),
+            (
+                "claude",
+                serde_json::json!({ "hook_event_name": "StopFailure", "error": "rate_limit" }),
+            ),
+            (
+                "codex",
+                serde_json::json!({ "hook_event_name": "PostModelRequest", "status": "failed", "error": "usage limit reached" }),
+            ),
+            (
+                "antigravity",
+                serde_json::json!({ "hookEventName": "Stop", "terminationReason": "ERROR", "error": "quota exhausted" }),
+            ),
         ];
         for (source, payload) in failed {
-            assert!(turn_failure(&env(source, payload.clone())).is_some(), "{source} {payload}");
+            assert!(
+                turn_failure(&env(source, payload.clone())).is_some(),
+                "{source} {payload}"
+            );
         }
         let fine = [
             ("claude", serde_json::json!({ "hook_event_name": "Stop" })),
-            ("codex", serde_json::json!({ "hook_event_name": "PostModelRequest", "status": "completed" })),
-            ("antigravity", serde_json::json!({ "hookEventName": "Stop", "terminationReason": "NO_TOOL_CALL" })),
-            ("gemini", serde_json::json!({ "hook_event_name": "AfterAgent" })),
+            (
+                "codex",
+                serde_json::json!({ "hook_event_name": "PostModelRequest", "status": "completed" }),
+            ),
+            (
+                "antigravity",
+                serde_json::json!({ "hookEventName": "Stop", "terminationReason": "NO_TOOL_CALL" }),
+            ),
+            (
+                "gemini",
+                serde_json::json!({ "hook_event_name": "AfterAgent" }),
+            ),
         ];
         for (source, payload) in fine {
-            assert!(turn_failure(&env(source, payload.clone())).is_none(), "{source} {payload}");
+            assert!(
+                turn_failure(&env(source, payload.clone())).is_none(),
+                "{source} {payload}"
+            );
         }
     }
 }

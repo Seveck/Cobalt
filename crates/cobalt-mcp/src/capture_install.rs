@@ -531,8 +531,15 @@ fn toggle_hooks(
             let hooks_path = codex_hooks_file(dirs);
             let hooks_raw = std::fs::read_to_string(&hooks_path).unwrap_or_default();
             if enable || !hooks_raw.is_empty() {
-                let out =
-                    edit_json_hooks(&hooks_raw, &hooks_path, &CODEX_EVENTS, "codex", 5, exe, enable && !foreign)?;
+                let out = edit_json_hooks(
+                    &hooks_raw,
+                    &hooks_path,
+                    &CODEX_EVENTS,
+                    "codex",
+                    5,
+                    exe,
+                    enable && !foreign,
+                )?;
                 backup(&hooks_path)?;
                 write(&hooks_path, &out)?;
             }
@@ -664,8 +671,7 @@ pub fn refresh_session_hooks(dirs: &PlatformDirs, exe: &Path) -> usize {
             AiClient::Antigravity => {
                 antigravity_enabled(&raw)
                     && serde_json::from_str::<Value>(&raw).is_ok_and(|d| {
-                        d.pointer(&format!("/{AGY_HOOK_NAME}"))
-                            != Some(&antigravity_hook(exe))
+                        d.pointer(&format!("/{AGY_HOOK_NAME}")) != Some(&antigravity_hook(exe))
                     })
             }
             AiClient::CodexCli => {
@@ -957,12 +963,17 @@ mod refresh_tests {
         // A Claude install from before: only the first four events.
         let claude = hooks_file(AiClient::ClaudeCode, &d).unwrap();
         std::fs::create_dir_all(claude.parent().unwrap()).unwrap();
-        let old = edit_json_hooks("", &claude, &CLAUDE_EVENTS[..4], "claude", 5, exe, true).unwrap();
+        let old =
+            edit_json_hooks("", &claude, &CLAUDE_EVENTS[..4], "claude", 5, exe, true).unwrap();
         std::fs::write(&claude, old).unwrap();
         // Codex with Cobalt's notify only.
         let codex = hooks_file(AiClient::CodexCli, &d).unwrap();
         std::fs::create_dir_all(codex.parent().unwrap()).unwrap();
-        std::fs::write(&codex, format!("notify = [\"{}\", \"--hook\", \"codex\"]\n", exe.display())).unwrap();
+        std::fs::write(
+            &codex,
+            format!("notify = [\"{}\", \"--hook\", \"codex\"]\n", exe.display()),
+        )
+        .unwrap();
         // Gemini CLI never installed: must stay untouched.
         assert_eq!(refresh_session_hooks(&d, exe), 2);
         let doc: Value = serde_json::from_str(&std::fs::read_to_string(&claude).unwrap()).unwrap();

@@ -1518,7 +1518,12 @@ async fn a_negated_decision_never_overwrites_the_original() {
         .unwrap();
     assert_ne!(second.action, WriteAction::UpdatedExisting);
     assert_eq!(
-        store.get_memory(first.memory.id).await.unwrap().unwrap().content,
+        store
+            .get_memory(first.memory.id)
+            .await
+            .unwrap()
+            .unwrap()
+            .content,
         "En tasklet usamos SQLite para guardar las tareas"
     );
 }

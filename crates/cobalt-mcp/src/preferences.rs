@@ -85,7 +85,10 @@ fn quote_parts(words: &str) -> Vec<String> {
 /// (normalized).
 fn found(messages: &[&str], words: &str) -> bool {
     let parts = quote_parts(words);
-    !parts.is_empty() && parts.iter().all(|p| messages.iter().any(|m| m.contains(p.as_str())))
+    !parts.is_empty()
+        && parts
+            .iter()
+            .all(|p| messages.iter().any(|m| m.contains(p.as_str())))
 }
 
 /// `true` when the user's message contains the quoted words.
@@ -158,7 +161,11 @@ impl Daemon {
 
     /// A turn of `client_name` ended with the user's `message`: confirm the preferences it holds,
     /// and send back to the inbox those still unconfirmed after [`MAX_MISSES`] turn ends.
-    pub(crate) async fn check_requested_preferences(&self, client_name: &str, message: Option<&str>) {
+    pub(crate) async fn check_requested_preferences(
+        &self,
+        client_name: &str,
+        message: Option<&str>,
+    ) {
         let Some(message) = message.map(str::trim).filter(|m| !m.is_empty()) else {
             return;
         };
@@ -253,8 +260,14 @@ mod tests {
 
     #[test]
     fn words_match_without_accents_case_or_punctuation() {
-        assert!(said("¡Sí! Guárdala como preferencia, por favor.", "si, guardala"));
-        assert!(said("Quiero que el código esté en inglés", "código esté en inglés"));
+        assert!(said(
+            "¡Sí! Guárdala como preferencia, por favor.",
+            "si, guardala"
+        ));
+        assert!(said(
+            "Quiero que el código esté en inglés",
+            "código esté en inglés"
+        ));
         assert!(!said("No, déjalo así", "sí, guárdala"));
         assert!(!said("cualquier cosa", "   "));
         // Measured with Claude Code: it joined two places of the user's message.
@@ -264,8 +277,14 @@ mod tests {
             message,
             "Preferencia mía: los mensajes de error van en español, sin trazas. (sí, guárdalas todas)"
         ));
-        assert!(said(message, "«Preferencia mía: los mensajes de error» … «sin trazas»"));
-        assert!(!said(message, "Preferencia mía: los mensajes van en inglés (sí, guárdalas todas)"));
+        assert!(said(
+            message,
+            "«Preferencia mía: los mensajes de error» … «sin trazas»"
+        ));
+        assert!(!said(
+            message,
+            "Preferencia mía: los mensajes van en inglés (sí, guárdalas todas)"
+        ));
     }
 
     #[test]
@@ -276,7 +295,11 @@ mod tests {
             ("antigravity-client", "antigravity"),
             ("gemini-cli-mcp-client", "gemini-cli"),
         ] {
-            assert_eq!(canonical_client_key(mcp), canonical_client_key(hook), "{mcp} / {hook}");
+            assert_eq!(
+                canonical_client_key(mcp),
+                canonical_client_key(hook),
+                "{mcp} / {hook}"
+            );
         }
     }
 }

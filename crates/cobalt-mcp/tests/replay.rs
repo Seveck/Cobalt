@@ -864,10 +864,16 @@ async fn mcp_replay_baseline() {
         )
         .await;
     let told = twin
-        .call("search_memory", json!({ "query": "tags lowercase", "project": main_place }))
+        .call(
+            "search_memory",
+            json!({ "query": "tags lowercase", "project": main_place }),
+        )
         .await;
     let again = twin
-        .call("search_memory", json!({ "query": "tags lowercase", "project": main_place }))
+        .call(
+            "search_memory",
+            json!({ "query": "tags lowercase", "project": main_place }),
+        )
         .await;
     report.case(
         "news_reaches_other_ai_once",

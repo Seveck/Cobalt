@@ -37,13 +37,18 @@ struct Live {
 pub(crate) fn held_by_session(holder: &str, client_name: &str, session: Id) -> bool {
     let tag = session.simple().to_string();
     let tag = &tag[tag.len() - 4..];
-    holder.starts_with(&format!("{}@", cobalt_core::config::client_slug(client_name)))
-        && holder.ends_with(&format!("#{tag}"))
+    holder.starts_with(&format!(
+        "{}@",
+        cobalt_core::config::client_slug(client_name)
+    )) && holder.ends_with(&format!("#{tag}"))
 }
 
 /// `true` when `holder` belongs to any session of `client_name`.
 pub(crate) fn held_by_client(holder: &str, client_name: &str) -> bool {
-    holder.starts_with(&format!("{}@", cobalt_core::config::client_slug(client_name)))
+    holder.starts_with(&format!(
+        "{}@",
+        cobalt_core::config::client_slug(client_name)
+    ))
 }
 
 impl Daemon {
@@ -77,10 +82,9 @@ impl Daemon {
             tokio::time::sleep(GRACE).await;
             let still_gone = {
                 let mut live = daemon.live.lock().unwrap_or_else(|p| p.into_inner());
-                let gone = live
-                    .sessions
-                    .get(&session)
-                    .is_some_and(|e| e.open == 0 && e.gone_since.is_some_and(|t| t.elapsed() >= GRACE));
+                let gone = live.sessions.get(&session).is_some_and(|e| {
+                    e.open == 0 && e.gone_since.is_some_and(|t| t.elapsed() >= GRACE)
+                });
                 if gone {
                     live.sessions.remove(&session);
                 }
@@ -110,7 +114,12 @@ impl Daemon {
         };
         let mut released = Vec::new();
         for claim in all.into_iter().filter(|c| which(c)) {
-            if self.store().force_release_claim(claim.id).await.unwrap_or(false) {
+            if self
+                .store()
+                .force_release_claim(claim.id)
+                .await
+                .unwrap_or(false)
+            {
                 released.push(claim);
             }
         }
@@ -147,7 +156,10 @@ impl Daemon {
                     project_id,
                     kind: BoardKind::Blocker,
                     author: COBALT_AUTHOR.to_owned(),
-                    text: text.chars().take(cobalt_core::coordination::MAX_BOARD_TEXT_CHARS).collect(),
+                    text: text
+                        .chars()
+                        .take(cobalt_core::coordination::MAX_BOARD_TEXT_CHARS)
+                        .collect(),
                     task: None,
                     refs: Vec::new(),
                 })
@@ -214,18 +226,28 @@ impl Daemon {
                 (
                     BoardKind::Blocker,
                     if es {
-                        format!("{who} editó {rel}, que {} tiene reservado ({}). Coordinaos antes de seguir para no pisaros el trabajo.", c.holder, c.scope)
+                        format!(
+                            "{who} editó {rel}, que {} tiene reservado ({}). Coordinaos antes de seguir para no pisaros el trabajo.",
+                            c.holder, c.scope
+                        )
                     } else {
-                        format!("{who} edited {rel}, which {} has claimed ({}). Coordinate before continuing so no work is overwritten.", c.holder, c.scope)
+                        format!(
+                            "{who} edited {rel}, which {} has claimed ({}). Coordinate before continuing so no work is overwritten.",
+                            c.holder, c.scope
+                        )
                     },
                 )
             } else if !own {
                 (
                     BoardKind::Note,
                     if es {
-                        format!("{who} editó {rel} sin reservarlo mientras otras IAs trabajan en el proyecto.")
+                        format!(
+                            "{who} editó {rel} sin reservarlo mientras otras IAs trabajan en el proyecto."
+                        )
                     } else {
-                        format!("{who} edited {rel} without claiming it while other AIs work in this project.")
+                        format!(
+                            "{who} edited {rel} without claiming it while other AIs work in this project."
+                        )
                     },
                 )
             } else {
@@ -233,7 +255,8 @@ impl Daemon {
             };
             let first_time = {
                 let mut live = self.live.lock().unwrap_or_else(|p| p.into_inner());
-                live.warned.insert(format!("{session}|{}", rel.to_lowercase()))
+                live.warned
+                    .insert(format!("{session}|{}", rel.to_lowercase()))
             };
             if !first_time {
                 continue;
@@ -271,9 +294,21 @@ mod tests {
         let session = cobalt_core::ids::new_id();
         let tag = session.simple().to_string();
         let tag = &tag[tag.len() - 4..];
-        assert!(held_by_session(&format!("codex@project#{tag}"), "codex-mcp-client", session));
-        assert!(!held_by_session(&format!("claude-code@project#{tag}"), "codex-mcp-client", session));
-        assert!(!held_by_session("codex@project#zzzz", "codex-mcp-client", session));
+        assert!(held_by_session(
+            &format!("codex@project#{tag}"),
+            "codex-mcp-client",
+            session
+        ));
+        assert!(!held_by_session(
+            &format!("claude-code@project#{tag}"),
+            "codex-mcp-client",
+            session
+        ));
+        assert!(!held_by_session(
+            "codex@project#zzzz",
+            "codex-mcp-client",
+            session
+        ));
         assert!(held_by_client("codex@wt-a#1234", "codex-mcp-client"));
         assert!(!held_by_client("claude-code@wt-a#1234", "codex-mcp-client"));
     }

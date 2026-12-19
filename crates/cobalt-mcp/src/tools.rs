@@ -2201,7 +2201,10 @@ impl Daemon {
         let mut used = 0;
         let mut kept = Vec::new();
         for mut m in all {
-            m.content = preview(&m.content.split_whitespace().collect::<Vec<_>>().join(" "), PROJECT_NOTE_CHARS);
+            m.content = preview(
+                &m.content.split_whitespace().collect::<Vec<_>>().join(" "),
+                PROJECT_NOTE_CHARS,
+            );
             used += self.count(&m.content).max(0) as usize + 3;
             if used > PROJECT_NOTES_TOKENS && !kept.is_empty() {
                 break;

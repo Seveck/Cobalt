@@ -172,7 +172,9 @@ pub trait MemoryRepository: Send + Sync {
     /// (v1.51.0). Shown at session start so every AI sees the project's decisions.
     async fn list_project_notes(&self, project_id: Id, limit: u32) -> Result<Vec<Memory>> {
         let _ = (project_id, limit);
-        Err(crate::error::CobaltError::Unsupported("project notes".into()))
+        Err(crate::error::CobaltError::Unsupported(
+            "project notes".into(),
+        ))
     }
     async fn graph(&self, query: GraphQuery) -> Result<GraphData>;
     /// Archives one memory recording `version_reason = reason` (`Conflict` for Nuclear Laws).

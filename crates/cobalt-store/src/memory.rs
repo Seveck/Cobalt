@@ -1103,7 +1103,9 @@ fn decision_words(content: &str) -> HashSet<String> {
         .collect()
 }
 
-const NEGATIONS: &[&str] = &["no", "not", "never", "nunca", "jamas", "ni", "sin", "without"];
+const NEGATIONS: &[&str] = &[
+    "no", "not", "never", "nunca", "jamas", "ni", "sin", "without",
+];
 
 fn preserves_distinct_content(category: MemoryCategory, previous: &Memory, content: &str) -> bool {
     matches!(

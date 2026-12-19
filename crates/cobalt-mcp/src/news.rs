@@ -45,7 +45,8 @@ impl Reader<'_> {
 
     fn saved(&self, source_client: Option<&str>) -> bool {
         source_client.is_some_and(|c| {
-            cobalt_core::config::client_slug(c) == cobalt_core::config::client_slug(self.client_name)
+            cobalt_core::config::client_slug(c)
+                == cobalt_core::config::client_slug(self.client_name)
         })
     }
 }

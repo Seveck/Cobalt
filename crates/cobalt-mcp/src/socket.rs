@@ -282,7 +282,11 @@ async fn serve_connection(conn: Stream, daemon: Arc<Daemon>, token: &str) -> Res
 
     let mut ctx = ClientContext::new(McpTransport::Stdio);
     ctx.cwd = hs.cwd;
-    if let Some(id) = hs.session.as_deref().and_then(|s| s.parse::<cobalt_core::Id>().ok()) {
+    if let Some(id) = hs
+        .session
+        .as_deref()
+        .and_then(|s| s.parse::<cobalt_core::Id>().ok())
+    {
         ctx.session = id;
     }
     let session_id = ctx.session;
