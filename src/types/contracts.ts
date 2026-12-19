@@ -1642,6 +1642,8 @@ export interface CaptureStatus {
   enabled: boolean;
   path: string | null;
   detail: string | null;
+  /** v1.52.0: the AI will not run Cobalt's hooks until the user trusts them there (Codex: /hooks). */
+  needs_trust: boolean;
 }
 
 export interface CaptureToggleRequest {

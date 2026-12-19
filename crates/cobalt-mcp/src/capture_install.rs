@@ -220,6 +220,7 @@ fn global_status(client: AiClient, dirs: &PlatformDirs) -> CaptureStatus {
         enabled,
         path: path.map(|p| p.to_string_lossy().into_owned()),
         detail: None,
+        needs_trust: false,
     }
 }
 
@@ -421,13 +422,9 @@ fn hooks_status(client: AiClient, dirs: &PlatformDirs, exe: &Path) -> CaptureSta
             let (ours, foreign) = codex_notify_state(&raw, exe);
             (
                 ours,
-                if foreign {
-                    Some("another `notify` program is configured; Cobalt will not replace it".to_owned())
-                } else if ours {
-                    Some("Codex asks you once to trust Cobalt's hooks: type /hooks in Codex and trust them".to_owned())
-                } else {
-                    None
-                },
+                foreign.then(|| {
+                    "another `notify` program is configured; Cobalt will not replace it".to_owned()
+                }),
             )
         }
         _ => (
@@ -435,6 +432,7 @@ fn hooks_status(client: AiClient, dirs: &PlatformDirs, exe: &Path) -> CaptureSta
             Some("this client has no hook system yet; global instructions still apply".into()),
         ),
     };
+    let needs_trust = client == AiClient::CodexCli && enabled && !codex_hooks_trusted(&raw, dirs);
     CaptureStatus {
         integration: CaptureIntegration::SessionHooks,
         client: Some(client),
@@ -443,7 +441,46 @@ fn hooks_status(client: AiClient, dirs: &PlatformDirs, exe: &Path) -> CaptureSta
         enabled,
         path: path.map(|p| p.to_string_lossy().into_owned()),
         detail,
+        needs_trust,
     }
+}
+
+/// Codex runs a hook from `hooks.json` only after the user trusts it in `/hooks`, which records
+/// `[hooks.state."<hooks.json>:<event_snake_case>:<i>:<j>"] trusted_hash` in config.toml.
+/// `true` when every Cobalt event has such an entry (or Cobalt's hooks.json is not installed).
+fn codex_hooks_trusted(config_raw: &str, dirs: &PlatformDirs) -> bool {
+    let hooks_path = codex_hooks_file(dirs);
+    let installed = std::fs::read_to_string(&hooks_path)
+        .ok()
+        .and_then(|r| serde_json::from_str::<Value>(&r).ok())
+        .is_some_and(|d| json_hooks_enabled(&d, &CODEX_EVENTS, "codex"));
+    if !installed {
+        return true;
+    }
+    let Ok(doc) = config_raw.parse::<toml_edit::DocumentMut>() else {
+        return false;
+    };
+    let Some(state) = doc
+        .get("hooks")
+        .and_then(|h| h.get("state"))
+        .and_then(|s| s.as_table_like())
+    else {
+        return false;
+    };
+    let prefix = hooks_path.to_string_lossy().into_owned();
+    CODEX_EVENTS.iter().all(|(event, _)| {
+        let mut snake = String::new();
+        for (i, ch) in event.chars().enumerate() {
+            if ch.is_uppercase() && i > 0 {
+                snake.push('_');
+            }
+            snake.extend(ch.to_lowercase());
+        }
+        let key = format!("{prefix}:{snake}:");
+        state.iter().any(|(k, v)| {
+            k.starts_with(&key) && v.get("trusted_hash").and_then(|h| h.as_str()).is_some()
+        })
+    })
 }
 
 fn toggle_hooks(
@@ -528,6 +565,7 @@ pub fn git_status(project_id: cobalt_core::Id, repo_root: Option<&Path>) -> Capt
         project_id: Some(project_id),
         supported: path.is_some(),
         enabled,
+        needs_trust: false,
         path: path.map(|p| p.to_string_lossy().into_owned()),
         detail: if repo_root.is_some() && !enabled && repo_root.and_then(git_hook_path).is_none() {
             Some("not a git repository".into())
@@ -934,5 +972,19 @@ mod refresh_tests {
         assert!(json_hooks_enabled(&hooks, &CODEX_EVENTS, "codex"));
         assert!(!hooks_file(AiClient::GeminiCli, &d).unwrap().exists());
         assert_eq!(refresh_session_hooks(&d, exe), 0);
+        // Codex runs them only once the user trusts them in /hooks.
+        assert!(hooks_status(AiClient::CodexCli, &d, exe).needs_trust);
+        let trusted: String = ["post_model_request", "post_tool_use", "user_prompt_submit"]
+            .iter()
+            .map(|e| {
+                format!(
+                    "\n[hooks.state.\"{}:{e}:0:0\"]\ntrusted_hash = \"sha256:00\"\n",
+                    codex_hooks_file(&d).display()
+                )
+            })
+            .collect();
+        let raw = std::fs::read_to_string(&codex).unwrap();
+        std::fs::write(&codex, raw + &trusted).unwrap();
+        assert!(!hooks_status(AiClient::CodexCli, &d, exe).needs_trust);
     }
 }

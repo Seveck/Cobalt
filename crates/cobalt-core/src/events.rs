@@ -161,6 +161,10 @@ pub struct CaptureStatus {
     /// File Cobalt edits to install it.
     pub path: Option<String>,
     pub detail: Option<String>,
+    /// v1.52.0: the client will not run Cobalt's hooks until the user trusts them in the client
+    /// itself (Codex: type `/hooks` and trust them).
+    #[serde(default)]
+    pub needs_trust: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
