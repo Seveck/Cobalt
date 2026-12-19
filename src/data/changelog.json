@@ -2,6 +2,58 @@
   "$comment": "Single source of release notes: the in-app What's new window, the GitHub release body and the website. Newest first. Plain language, no internal names.",
   "releases": [
     {
+      "version": "0.1.3",
+      "date": "2026-12-19",
+      "new": {
+        "es": [
+          "Varias IAs trabajando a la vez en el mismo proyecto: la coordinación viene activada, cada IA reserva lo que va a tocar y recibe avisos de lo que hacen las demás, tanto en las respuestas de Cobalt como mientras trabaja.",
+          "Si una IA se cierra, se cae o se queda sin cuota, Cobalt libera sus reservas, lo anota en el tablón y deja un relevo para que otra IA continúe. Si una IA edita lo que otra reservó, las demás se enteran.",
+          "Al empezar a trabajar, cada IA ve las decisiones del proyecto. Al guardar algo, ve las notas del mismo tema y te pregunta si alguna dice otra cosa.",
+          "Si le pides a una IA que guarde una preferencia, la guarda directamente y te avisa; lo que la IA proponga por su cuenta sigue esperando tu visto bueno. Las propuestas aceptadas se pueden deshacer.",
+          "Nuevo modelo de búsqueda por defecto, Granite, que entiende mejor el español y otros idiomas. Si ya usabas Cobalt, te ofrece el cambio.",
+          "Las búsquedas traen más contexto (hasta 1600 tokens) y una pregunta en español encuentra código escrito en inglés.",
+          "Conectar una IA ahora se hace en un solo paso.",
+          "El grafo en forma de cerebro tiene ahora forma real de cerebro, sin hueco en el centro ni zonas vacías.",
+          "Nueva página web con resultados medidos: https://cobalt-ai.pages.dev. Las ideas se comparten en GitHub Discussions."
+        ],
+        "en": [
+          "Several AIs working on the same project at once: coordination is on, each AI reserves what it will touch and is told what the others are doing, both in Cobalt's answers and while it works.",
+          "If an AI closes, crashes or runs out of quota, Cobalt releases its reservations, notes it on the board and leaves a handoff so another AI can continue. If an AI edits what another one reserved, the others find out.",
+          "When they start working, AIs see the project's decisions. When they save something, they see notes on the same topic and ask you if one says something different.",
+          "If you ask an AI to save a preference, it saves it directly and tells you; what an AI suggests on its own still waits for your approval. Accepted suggestions can be undone.",
+          "New default search model, Granite, which understands Spanish and other languages better. If you already used Cobalt, it offers you the switch.",
+          "Searches bring more context (up to 1600 tokens) and a question in Spanish finds code written in English.",
+          "Connecting an AI now takes a single step.",
+          "The brain-shaped graph now really looks like a brain, with no gap in the middle and no empty areas.",
+          "New website with measured results: https://cobalt-ai.pages.dev. Ideas are shared in GitHub Discussions."
+        ]
+      },
+      "fixed": {
+        "es": [
+          "Dos decisiones parecidas pero distintas (por ejemplo, «los ids son números» y «los ids son UUID») ya no se mezclan: se guardan las dos y la IA te pregunta cuál vale.",
+          "Empezar una sesión ya no gasta el relevo, y solo se dejan relevos automáticos cuando la IA cambió archivos.",
+          "Codex: Cobalt te avisa en Conectores si todavía tienes que confiar en sus hooks (escribe /hooks en Codex).",
+          "Cobalt en segundo plano ya no se cierra en medio de una indexación.",
+          "Desinstalar es más limpio: una IA abierta ya no vuelve a instalar Cobalt, en Windows se desconectan todas las IAs y no quedan restos.",
+          "En Windows funcionan bien las rutas, los worktrees y las carpetas vigiladas.",
+          "Nunca se pierde el aviso de una versión nueva aunque Cobalt siga abierto mucho tiempo.",
+          "Las búsquedas ya no descartan código que contiene las palabras de la pregunta, y los documentos largos no acaparan los resultados.",
+          "Un proyecto se encuentra aunque su carpeta se escriba de otra forma, y las bases de datos locales ya no pasan por el proxy del sistema."
+        ],
+        "en": [
+          "Two similar but different decisions (for example, \"ids are numbers\" and \"ids are UUIDs\") are no longer merged: both are kept and the AI asks you which one holds.",
+          "Starting a session no longer uses up the handoff, and automatic handoffs are only left when the AI changed files.",
+          "Codex: Cobalt tells you in Connectors if you still have to trust its hooks (type /hooks in Codex).",
+          "A background Cobalt no longer closes itself in the middle of indexing.",
+          "Uninstalling is cleaner: an AI left open no longer brings Cobalt back, on Windows every AI is disconnected and nothing is left behind.",
+          "On Windows, paths, worktrees and watched folders work properly.",
+          "A new version is never missed, even when Cobalt stays open for a long time.",
+          "Searches no longer drop code that contains the question's words, and long documents no longer crowd the results.",
+          "A project is found even when its folder is written another way, and local databases no longer go through the system proxy."
+        ]
+      }
+    },
+    {
       "version": "0.1.2",
       "date": "2026-12-14",
       "new": {
