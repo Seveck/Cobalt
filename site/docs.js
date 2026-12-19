@@ -1124,11 +1124,12 @@
     highlightActiveHeading(activeId);
   }
 
+  // "instant", not "auto": the site sets `scroll-behavior: smooth`, which "auto" would follow.
   function scrollToAnchor(anchor, instant) {
     if (!anchor) {
       window.scrollTo({
         top: 0,
-        behavior: instant || prefersReducedMotion() ? "auto" : "smooth",
+        behavior: instant || prefersReducedMotion() ? "instant" : "smooth",
       });
       return;
     }
@@ -1138,7 +1139,7 @@
 
     highlightActiveHeading(target.id);
     target.scrollIntoView({
-      behavior: instant || prefersReducedMotion() ? "auto" : "smooth",
+      behavior: instant || prefersReducedMotion() ? "instant" : "smooth",
       block: "start",
     });
   }
