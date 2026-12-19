@@ -70,11 +70,28 @@ pub(crate) fn normalize(text: &str) -> String {
     out.trim_end().to_owned()
 }
 
+/// The quote split where an AI joins pieces of one message: brackets, quotes, ellipses, new
+/// lines ("Preferencia mía: … técnica. (sí, guárdalas todas)" quotes two places of one message).
+fn quote_parts(words: &str) -> Vec<String> {
+    words
+        .replace("...", "…")
+        .split(['(', ')', '[', ']', '"', '“', '”', '«', '»', '…', '\n'])
+        .map(normalize)
+        .filter(|p| !p.is_empty())
+        .collect()
+}
+
+/// `true` when every part of the quote appears in one of the user's recent `messages`
+/// (normalized).
+fn found(messages: &[&str], words: &str) -> bool {
+    let parts = quote_parts(words);
+    !parts.is_empty() && parts.iter().all(|p| messages.iter().any(|m| m.contains(p.as_str())))
+}
+
 /// `true` when the user's message contains the quoted words.
 #[cfg(test)]
 pub(crate) fn said(message: &str, words: &str) -> bool {
-    let words = normalize(words);
-    !words.is_empty() && normalize(message).contains(&words)
+    found(&[&normalize(message)], words)
 }
 
 impl Daemon {
@@ -122,12 +139,14 @@ impl Daemon {
         {
             let mut t = self.sessions.lock().unwrap_or_else(|p| p.into_inner());
             let checks = &mut t.preferences;
-            let words = normalize(&entry.words);
             // Said in an earlier turn that already ended: confirmed now.
-            let said_before = !words.is_empty()
-                && checks.recent.iter().any(|(k, m, at)| {
-                    *k == entry.client_key && at.elapsed() < VERIFY_WINDOW && m.contains(&words)
-                });
+            let recent: Vec<&str> = checks
+                .recent
+                .iter()
+                .filter(|(k, _, at)| *k == entry.client_key && at.elapsed() < VERIFY_WINDOW)
+                .map(|(_, m, _)| m.as_str())
+                .collect();
+            let said_before = found(&recent, &entry.words);
             if !said_before {
                 checks.pending.push(entry);
             }
@@ -155,11 +174,11 @@ impl Daemon {
             }
             // Never verified in time (an AI without turn-end hooks): it stays as saved.
             checks.pending.retain(|p| p.at.elapsed() < VERIFY_WINDOW);
-            let recent: Vec<&String> = checks
+            let recent: Vec<&str> = checks
                 .recent
                 .iter()
                 .filter(|(k, _, _)| *k == key)
-                .map(|(_, m, _)| m)
+                .map(|(_, m, _)| m.as_str())
                 .collect();
             let mut keep = Vec::new();
             let mut reverted = Vec::new();
@@ -168,8 +187,7 @@ impl Daemon {
                     keep.push(p);
                     continue;
                 }
-                let words = normalize(&p.words);
-                if !words.is_empty() && recent.iter().any(|m| m.contains(&words)) {
+                if found(&recent, &p.words) {
                     continue;
                 }
                 p.misses += 1;
@@ -239,6 +257,15 @@ mod tests {
         assert!(said("Quiero que el código esté en inglés", "código esté en inglés"));
         assert!(!said("No, déjalo así", "sí, guárdala"));
         assert!(!said("cualquier cosa", "   "));
+        // Measured with Claude Code: it joined two places of the user's message.
+        let message = "Te cuento cosas (sí, guárdalas todas):\n5. Preferencia mía: los mensajes de \
+                       error van en español, sin trazas.\nNo cambies código todavía.";
+        assert!(said(
+            message,
+            "Preferencia mía: los mensajes de error van en español, sin trazas. (sí, guárdalas todas)"
+        ));
+        assert!(said(message, "«Preferencia mía: los mensajes de error» … «sin trazas»"));
+        assert!(!said(message, "Preferencia mía: los mensajes van en inglés (sí, guárdalas todas)"));
     }
 
     #[test]
