@@ -29,6 +29,19 @@ use crate::protocol::Session;
 struct Handshake {
     cobalt_auth: String,
     cwd: Option<String>,
+    /// The bridge's own id, the same on every reconnect (v1.52.0): a daemon restart must not
+    /// turn an AI into a stranger to its own claims.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    session: Option<String>,
+}
+
+/// This bridge process's session id, sent in every handshake of `cobalt --mcp-stdio` (one AI
+/// session per process). Other connections let the daemon pick a fresh id each time.
+fn bridge_session() -> String {
+    static SESSION: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    SESSION
+        .get_or_init(|| cobalt_core::ids::new_id().to_string())
+        .clone()
 }
 
 fn socket_name(home: &Path) -> Result<Name<'static>> {
@@ -269,7 +282,24 @@ async fn serve_connection(conn: Stream, daemon: Arc<Daemon>, token: &str) -> Res
 
     let mut ctx = ClientContext::new(McpTransport::Stdio);
     ctx.cwd = hs.cwd;
+    if let Some(id) = hs.session.as_deref().and_then(|s| s.parse::<cobalt_core::Id>().ok()) {
+        ctx.session = id;
+    }
+    let session_id = ctx.session;
+    daemon.session_opened(session_id);
+    let watcher = daemon.clone();
     let mut session = Session::new(daemon, ctx);
+    let result = serve_session(&mut session, &mut send, &mut lines, first_msg).await;
+    watcher.session_closed(session_id, session.ctx.client_name.clone());
+    result
+}
+
+async fn serve_session<R: tokio::io::AsyncBufRead + Unpin>(
+    session: &mut Session,
+    send: &mut &Stream,
+    lines: &mut tokio::io::Lines<R>,
+    first_msg: String,
+) -> Result<()> {
     let mut pending = Some(first_msg);
     loop {
         let line = match pending.take() {
@@ -304,7 +334,7 @@ async fn connect_authenticated(home: &Path, daemon_exe: &Path) -> Result<Stream>
             let cwd = std::env::current_dir()
                 .ok()
                 .map(|d| d.to_string_lossy().into_owned());
-            if handshake(&stream, token, cwd).await? {
+            if handshake(&stream, token, cwd, Some(bridge_session())).await? {
                 return Ok(stream);
             }
             return Err(CobaltError::Daemon(
@@ -381,11 +411,17 @@ fn spawn_daemon(exe: &Path) -> Result<()> {
 
 /// Sends the auth line and waits for `cobalt_ok`. Reads byte by byte so no MCP traffic is
 /// swallowed by a buffer.
-async fn handshake(stream: &Stream, token: String, cwd: Option<String>) -> Result<bool> {
+async fn handshake(
+    stream: &Stream,
+    token: String,
+    cwd: Option<String>,
+    session: Option<String>,
+) -> Result<bool> {
     use tokio::io::AsyncReadExt;
     let mut line = serde_json::to_vec(&Handshake {
         cobalt_auth: token,
         cwd,
+        session,
     })?;
     line.push(b'\n');
     let mut send = stream;
@@ -633,7 +669,7 @@ async fn try_connect(home: &Path) -> Option<Stream> {
     let cwd = std::env::current_dir()
         .ok()
         .map(|d| d.to_string_lossy().into_owned());
-    handshake(&stream, token, cwd)
+    handshake(&stream, token, cwd, Some(bridge_session()))
         .await
         .ok()
         .filter(|ok| *ok)
@@ -705,7 +741,7 @@ async fn reconnect<O: tokio::io::AsyncWrite + Unpin>(
 /// Client used by tests and tooling: connects to a running daemon without spawning one.
 pub async fn connect_existing(home: &Path) -> Result<Stream> {
     let stream = Stream::connect(socket_name(home)?).await?;
-    if handshake(&stream, read_token(home)?, None).await? {
+    if handshake(&stream, read_token(home)?, None, None).await? {
         Ok(stream)
     } else {
         Err(CobaltError::Daemon("handshake rejected".into()))

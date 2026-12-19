@@ -852,6 +852,30 @@ async fn mcp_replay_baseline() {
         "coord_same_folder_sessions_conflict",
         second["structuredContent"]["claim"]["outcome"] == "conflict",
     );
+    // v1.52.0: what one AI posts reaches the other in its next Cobalt answer, once.
+    agent_main
+        .call(
+            "coordinate",
+            coord(
+                "post",
+                json!({ "kind": "decision", "text": "Tags are stored lowercase." }),
+                &main_place,
+            ),
+        )
+        .await;
+    let told = twin
+        .call("search_memory", json!({ "query": "tags lowercase", "project": main_place }))
+        .await;
+    let again = twin
+        .call("search_memory", json!({ "query": "tags lowercase", "project": main_place }))
+        .await;
+    report.case(
+        "news_reaches_other_ai_once",
+        told["structuredContent"]["cobalt_news"]
+            .as_str()
+            .is_some_and(|n| n.contains("Tags are stored lowercase."))
+            && again["structuredContent"].get("cobalt_news").is_none(),
+    );
     // Phase 7: a first read without cursor is about now, not about the oldest entries.
     for n in 1..=21 {
         agent_main

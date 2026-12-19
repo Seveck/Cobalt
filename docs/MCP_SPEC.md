@@ -344,7 +344,10 @@ is a project (`global` = shared space). Ask the user when the folder or items ar
   `update` (`write` for import), shown in live activity.
 - `import` (v1.23.1) runs detached from the call. If it has not finished within 20 s the tool answers `import_in_progress: true` (with `imported: null`) and the import continues in the background; the user sees progress in Cobalt. A client timeout or disconnect never cancels it.
 
-### 2.11 `coordinate` (contract v1.42.0, optional)
+### 2.11 `coordinate` (contract v1.42.0, optional; on by default since v1.52.0)
+
+Since v1.52.0 every tool answer may end with `cobalt_news`: what other AIs posted, decided or
+claimed in the project since this session's previous call (see CONTRACTS v1.52.0).
 
 **Docstring** (abridged): when several AIs work on this project at once. Claim the task or paths
 you will touch before editing; on conflict pick other work or tell the user. Renew long work,

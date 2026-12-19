@@ -230,9 +230,10 @@ async fn mcp_end_to_end_over_socket_and_http() {
     c.send(json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }))
         .await;
 
-    // v1.17.0: only the six core tools by default; optional ones are refused until enabled.
+    // v1.17.0: only the six core tools by default, plus coordinate since v1.52.0; the other
+    // optional ones are refused until enabled.
     let tools = c.request("tools/list", json!({})).await;
-    assert_eq!(tools["result"]["tools"].as_array().unwrap().len(), 6);
+    assert_eq!(tools["result"]["tools"].as_array().unwrap().len(), 7);
     let off = c
         .call(
             "archive_memory",
@@ -788,7 +789,7 @@ async fn stdio_bridge_survives_daemon_restart() {
     ask(json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {} })).await;
     let tools = next(&mut replies).await;
     assert_eq!(tools["id"], 2, "{tools}");
-    assert_eq!(tools["result"]["tools"].as_array().unwrap().len(), 6);
+    assert_eq!(tools["result"]["tools"].as_array().unwrap().len(), 7);
     // The new daemon connection knows who the client is: the handshake was replayed.
     ask(json!({ "jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": { "name": "search_memory", "arguments": { "query": "redis", "project": "global" } } })).await;
     assert_eq!(next(&mut replies).await["id"], 3);

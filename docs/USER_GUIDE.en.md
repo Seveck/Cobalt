@@ -325,10 +325,18 @@ When several AIs work on the same project at once, this shows what each one has 
 
 Where: Activity → Agents.
 
-1. Turn on Coordinate agents in Connectors → Optional tools and reconnect your AIs.
+1. Coordinate agents is on by default. If you turned it off, turn it on in Connectors → Optional tools and reconnect your AIs.
 2. Under Active claims, see which task or files each AI holds, in which project, and how long until the reservation expires.
 3. Under Shared board, see their decisions, blockers, next steps and finished work, newest first.
-4. If an AI closed and left something reserved, click Release so the others can take it.
+4. If an AI closed and left something reserved, click Release so the others can take it. Usually you don't need to: Cobalt does it on its own (see below).
+
+What Cobalt does on its own, with any AI (Claude, Codex, Gemini, Antigravity or another connected one):
+- **Tells each AI what the others did.** Every Cobalt answer brings, in a few lines, what is new since that AI's last call: board notes, saved decisions and the other AIs' reservations. AIs with session hooks also get it while they work, without asking.
+- **Releases the reservations of an AI that left.** If an AI closes or crashes and does not come back within 3 minutes, Cobalt releases its reservations and says so on the board. If Cobalt restarts, the AIs reconnect and keep their reservations.
+- **Reacts when an AI runs out of quota or fails.** Claude Code, Codex and Antigravity report a turn that ended on an error (for example, a usage limit): Cobalt releases its reservations, notes it on the board and leaves a handoff with the files it touched so another AI can continue. Gemini CLI does not report those errors: its reservations expire on their own.
+- **Spots edits without a reservation.** If an AI edits a file another one reserved, or edits without reserving while other AIs work on the project, Cobalt notes it on the board and the other AIs find out.
+
+Codex asks you once to trust Cobalt's hooks: type /hooks in Codex and mark them as trusted.
 
 The view refreshes itself every few seconds while it is open. You can also ask the Assistant, for example "what are my AIs doing?" or "is anything blocked on the board?". It can only read reservations and the board; it does not reserve or write.
 
@@ -1359,7 +1367,7 @@ Yes. It gives you steps and a Take me there button. You can also open Help.
 - **Can I see how much money I saved?** Yes, as an estimate. Set your prices in **Settings → Advanced options → Savings**.
 - **Can I see which model my external AI used in Activity?** Activity only shows the name of the AI app.
 - **How do I know whether my AI is making something up?** When Cobalt has nothing on what you ask, your AI tells you: it was not in your memory and it searched or answered on its own. If two notes contradict each other and neither is better supported, your AI asks you which one is right. Notes an AI saves without rating how sure it is count as inferred (0.7), not verified, and a guess never displaces a better-supported fact.
-- **Can I connect several AI assistants to the same memory?** Yes. Turn on the supported assistants in **Connectors**. If each one works in its own copy of the project (a git worktree), they all share the project's memories and each one checks the files in its own copy. To keep them from getting in each other's way, turn on **Coordinate agents** under Optional tools.
+- **Can I connect several AI assistants to the same memory?** Yes. Turn on the supported assistants in **Connectors**. If each one works in its own copy of the project (a git worktree), they all share the project's memories and each one checks the files in its own copy. To keep them from getting in each other's way, **Coordinate agents** is on by default under Optional tools: the AIs reserve before editing and Cobalt tells each one what the others do.
 - **Can I let an AI read my memories without changing them?** Yes. Choose **Read only** under its **Access** setting.
 - **Can I use an AI I only have in my browser?** Yes. Copy information to and from it with **Web AI Bridge**.
 - **Can I pick up where I left off with another AI?** Yes. Ask a connected AI to save a handoff. Ask the next AI to resume it in the same project. A handoff is temporary. Cobalt also notes where each AI stopped on its own when that session changed files (a session of only questions leaves no note), but a handoff you asked for always comes first. Every AI sees the pending handoff when it starts, but it only counts as picked up when an AI actually resumes it: another AI starting in the same project no longer takes it away.

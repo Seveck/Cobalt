@@ -325,10 +325,18 @@ Si varias IAs trabajan a la vez en el mismo proyecto, aquí ves qué tiene reser
 
 Dónde: Actividad → Agentes.
 
-1. Activa Coordinar agentes en Conectores → Herramientas opcionales y vuelve a conectar tus IAs.
+1. Coordinar agentes viene activado. Si lo apagaste, enciéndelo en Conectores → Herramientas opcionales y vuelve a conectar tus IAs.
 2. En Reservas activas ves qué tarea o archivos tiene cada IA, en qué proyecto y cuánto le queda a la reserva antes de caducar.
 3. En Tablón compartido ves sus decisiones, bloqueos, siguientes pasos y trabajo terminado, del más reciente al más antiguo.
-4. Si una IA se cerró y dejó algo reservado, pulsa Liberar para que las demás puedan tomarlo.
+4. Si una IA se cerró y dejó algo reservado, pulsa Liberar para que las demás puedan tomarlo. Normalmente no hace falta: Cobalt lo hace solo (mira abajo).
+
+Lo que Cobalt hace solo, con cualquier IA (Claude, Codex, Gemini, Antigravity u otra conectada):
+- **Avisa de lo que hacen las demás.** En cada respuesta de Cobalt, la IA recibe en pocas líneas lo nuevo desde su última consulta: notas del tablón, decisiones guardadas y reservas de las otras IAs. Las IAs con hooks de sesión además lo reciben mientras trabajan, sin tener que preguntar.
+- **Libera las reservas de una IA que se fue.** Si una IA se cierra o se cae y no vuelve en 3 minutos, Cobalt libera sus reservas y lo dice en el tablón. Si Cobalt se reinicia, las IAs se reconectan y conservan sus reservas.
+- **Reacciona si una IA se queda sin cuota o falla.** Claude Code, Codex y Antigravity avisan cuando un turno termina con error (por ejemplo, límite de uso): Cobalt libera sus reservas, lo anota en el tablón y deja un traspaso con los archivos que tocó para que otra IA continúe. Gemini CLI no avisa de esos errores: sus reservas caducan solas.
+- **Detecta ediciones sin reservar.** Si una IA edita un archivo que otra tiene reservado, o edita sin reservar mientras otras IAs trabajan en el proyecto, Cobalt lo anota en el tablón y las demás IAs se enteran.
+
+Codex pide confirmar una sola vez los hooks de Cobalt: escribe /hooks en Codex y márcalos como confiables.
 
 La vista se actualiza sola cada pocos segundos mientras está abierta. También puedes preguntarle al Asistente, por ejemplo «¿qué están haciendo mis IAs?» o «¿hay algún bloqueo en el tablón?». Solo puede leer las reservas y el tablón; no reserva ni escribe.
 
@@ -1359,7 +1367,7 @@ Sí. Responde con los pasos y un botón Llévame ahí. También tienes la secci�
 - **¿Ver cuánto dinero ahorré?** Sí, como estimación. Configura precios en **Ajustes → Opciones avanzadas → Ahorro**.
 - **¿Ver qué modelo usó mi IA externa en Actividad?** La vista identifica la aplicación, no su modelo.
 - **¿Cómo sé si mi IA se inventa algo?** Cuando Cobalt no tiene nada sobre lo que preguntas, tu IA te lo dice: no estaba en tu memoria y lo buscó o respondió por su cuenta. Si dos notas se contradicen y ninguna tiene más respaldo, tu IA te pregunta cuál es la correcta. Las notas que guarda una IA sin indicar su seguridad cuentan como deducidas (0,7), no como verificadas, y una suposición nunca desplaza a un dato más seguro.
-- **¿Conectar varias IAs a la misma memoria?** Sí. Activa los clientes compatibles en **Conectores**. Si cada una trabaja en su propia copia del proyecto (worktree de git), todas comparten las memorias del proyecto y cada una comprueba los archivos de su copia. Para que no se pisen, activa **Coordinar agentes** en Herramientas opcionales.
+- **¿Conectar varias IAs a la misma memoria?** Sí. Activa los clientes compatibles en **Conectores**. Si cada una trabaja en su propia copia del proyecto (worktree de git), todas comparten las memorias del proyecto y cada una comprueba los archivos de su copia. Para que no se pisen, **Coordinar agentes** viene activado en Herramientas opcionales: las IAs reservan antes de editar y Cobalt les avisa de lo que hacen las demás.
 - **¿Dejar que una IA lea sin cambiar nada?** Sí. Elige **Solo lectura** en su **Acceso**.
 - **¿Usar una IA que solo tengo en el navegador?** Sí. Lleva y trae información manualmente con **Puente Web AI**.
 - **¿Retomar con otra IA donde me quedé?** Sí. Pídele a una IA conectada que guarde un relevo y a la siguiente que lo retome en el mismo proyecto. El relevo es temporal. Cobalt también apunta solo dónde se detuvo cada IA cuando esa sesión cambió archivos (una sesión de solo preguntas no deja nota), pero un relevo que tú pediste siempre tiene prioridad sobre esas notas automáticas. Al empezar, cada IA ve el relevo pendiente, pero solo se da por recogido cuando una IA lo retoma de verdad: otra IA que arranque en el mismo proyecto ya no se lo lleva.

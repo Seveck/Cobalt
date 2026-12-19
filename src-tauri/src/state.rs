@@ -126,6 +126,18 @@ impl AppState {
                 .set_raw(SEARCH_BUDGET_1600, serde_json::Value::Bool(true))
                 .await?;
         }
+        // v1.52.0: coordination between AIs is on by default; turned on once for installs from
+        // before, after which the user's own choice in Conectores is kept.
+        const COORDINATE_ON: &str = "migrated_coordinate_on";
+        if base_store.get_raw(COORDINATE_ON).await?.is_none() {
+            let tool = cobalt_core::mcp::TOOL_COORDINATE.to_owned();
+            if !config.get().mcp.optional_tools.contains(&tool) {
+                config.modify(|s| s.mcp.optional_tools.push(tool)).await?;
+            }
+            base_store
+                .set_raw(COORDINATE_ON, serde_json::Value::Bool(true))
+                .await?;
+        }
         let engines = Arc::new(EngineManager::new(home.clone())?);
         let settings = config.get();
         let vault = Arc::new(Vault::open(&home, settings.vault.auto_lock_minutes));

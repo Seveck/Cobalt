@@ -89,6 +89,8 @@ pub struct Daemon {
     /// `(client, memory)` -> time of the last `archive_memory` dry run.
     archive_dry_runs: Mutex<HashMap<(String, cobalt_core::Id), std::time::Instant>>,
     pub(crate) sessions: Mutex<crate::capture::SessionTracker>,
+    /// Connected AI sessions, to release the claims of those that went away (v1.52.0).
+    pub(crate) live: Mutex<crate::liveness::LiveSessions>,
     seen_projects: crate::capture::SeenProjects,
     pub(crate) context_project: Mutex<Option<cobalt_core::Id>>,
     /// Saves AI-made themes (`create_theme`); set by the desktop app.
@@ -135,6 +137,7 @@ impl Daemon {
             http_port: Mutex::new(None),
             archive_dry_runs: Mutex::new(HashMap::new()),
             sessions: Mutex::new(crate::capture::SessionTracker::default()),
+            live: Mutex::new(crate::liveness::LiveSessions::default()),
             seen_projects: crate::capture::SeenProjects::default(),
             context_project: Mutex::new(None),
             themes: std::sync::OnceLock::new(),

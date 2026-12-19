@@ -350,7 +350,11 @@ impl Daemon {
                 "the tool '{name}' is turned off; the user can enable it in Cobalt > Conectores"
             )));
         }
-        match name {
+        let project_arg = args
+            .get("project")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        let out = match name {
             TOOL_SEARCH_MEMORY => self.tool_search_memory(parse(args)?, ctx).await,
             TOOL_SEARCH_REUSABLE_ASSETS => self.tool_search_reusable(parse(args)?, ctx).await,
             TOOL_SAVE_MEMORY => self.tool_save_memory(parse(args)?, ctx).await,
@@ -364,7 +368,46 @@ impl Daemon {
             TOOL_ORGANIZE => self.tool_organize(parse(args)?, ctx).await,
             TOOL_COORDINATE => self.tool_coordinate(parse(args)?, ctx).await,
             other => Err(CobaltError::NotFound(format!("tool '{other}'"))),
+        }?;
+        Ok(self.with_news(out, ctx, project_arg.as_deref()).await)
+    }
+
+    /// Appends what the other AIs changed in the project since this session's previous call
+    /// (v1.52.0). Every AI gets it, hooks or not.
+    async fn with_news(
+        &self,
+        mut out: ToolOutput,
+        ctx: &ClientContext,
+        project: Option<&str>,
+    ) -> ToolOutput {
+        let project_id = match self.resolve_project_for_read(project, ctx).await {
+            Ok(resolved) => resolved.project_id(),
+            Err(_) => return out,
+        };
+        let previous = *ctx.news.lock().unwrap_or_else(|p| p.into_inner());
+        let cursor = match previous {
+            Some((project, cursor)) if project == project_id => cursor,
+            _ => {
+                let start = self.news_start(project_id).await;
+                *ctx.news.lock().unwrap_or_else(|p| p.into_inner()) = Some((project_id, start));
+                return out;
+            }
+        };
+        let holder = self.holder(project, ctx);
+        let reader = crate::news::Reader {
+            holder: Some(&holder),
+            client_name: &ctx.client_name,
+        };
+        let (news, next) = self.news_since(project_id, &reader, cursor).await;
+        *ctx.news.lock().unwrap_or_else(|p| p.into_inner()) = Some((project_id, next));
+        if let Some(news) = news {
+            out.text.push_str("\n\n");
+            out.text.push_str(&news);
+            if let Some(obj) = out.structured.as_object_mut() {
+                obj.insert("cobalt_news".to_owned(), json!(news));
+            }
         }
+        out
     }
 
     /// Tool description, honoring Pro-mode docstring overrides.
@@ -1072,10 +1115,34 @@ impl Daemon {
             ClaimScope, DEFAULT_CLAIM_TTL_SECS, MAX_BOARD_TEXT_CHARS, MAX_CLAIM_TTL_SECS,
             NewBoardEntry, NewClaim,
         };
+        let started = Instant::now();
         self.guard_read(ctx)?;
         if !matches!(args.action, CoordinateAction::List | CoordinateAction::Read) {
             self.guard_writable(ctx)?;
         }
+        // v1.52.0: coordination shows in Activity like every other call (read for list/read,
+        // write for claim/renew/release/post), with what was done in the query column.
+        let activity = format!(
+            "coordinate {}{}",
+            serde_json::to_value(args.action)
+                .ok()
+                .and_then(|v| v.as_str().map(str::to_owned))
+                .unwrap_or_default(),
+            args.scope
+                .clone()
+                .or_else(|| {
+                    args.kind
+                        .and_then(|k| serde_json::to_value(k).ok())
+                        .and_then(|v| v.as_str().map(str::to_owned))
+                })
+                .map(|s| format!(" {s}"))
+                .unwrap_or_default()
+        );
+        let operation = if matches!(args.action, CoordinateAction::List | CoordinateAction::Read) {
+            TelemetryOperation::Read
+        } else {
+            TelemetryOperation::Write
+        };
         let resolved = self
             .resolve_project_for_read(args.project.as_deref(), ctx)
             .await?;
@@ -1184,7 +1251,20 @@ impl Daemon {
                 });
             }
         }
-        structured(render::coordinate(&out), &out)
+        let text = render::coordinate(&out);
+        let injected = self.count(&text);
+        self.record(
+            ctx,
+            operation,
+            Some(activity),
+            Vec::new(),
+            injected,
+            0,
+            started,
+            resolved.project_id(),
+        )
+        .await?;
+        structured(text, &out)
     }
 
     async fn tool_search_reusable(

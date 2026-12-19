@@ -372,6 +372,12 @@ pub fn run() {
                 if refreshed > 0 {
                     tracing::info!(refreshed, "global AI rules updated");
                 }
+                if let Ok(exe) = launcher_exe() {
+                    let hooks = cobalt_mcp::capture_install::refresh_session_hooks(&dirs, &exe);
+                    if hooks > 0 {
+                        tracing::info!(hooks, "AI session hooks updated");
+                    }
+                }
             }
             if headless {
                 spawn_idle_exit(handle.clone());

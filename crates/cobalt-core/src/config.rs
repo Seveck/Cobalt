@@ -371,7 +371,9 @@ impl Default for McpSettings {
             handoff_ttl_hours: 48,
             tool_docstring_overrides: BTreeMap::new(),
             client_permissions: BTreeMap::new(),
-            optional_tools: Vec::new(),
+            // v1.52.0: measured with three real AIs at once, coordination is what keeps them
+            // from editing the same files blind, so it is on unless the user turns it off.
+            optional_tools: vec![crate::mcp::TOOL_COORDINATE.to_owned()],
             ai_direct_preferences: false,
             allow_background_start: true,
             auto_setup_done: Vec::new(),

@@ -39,6 +39,8 @@ pub(crate) struct SessionTracker {
     last_handoff: HashMap<String, Instant>,
     /// Preferences saved on the user's request, waiting for the user's message (v1.51.0).
     pub(crate) preferences: crate::preferences::PreferenceChecks,
+    /// What each hook session was last told about the other AIs (v1.52.0).
+    news: HashMap<String, (Option<cobalt_core::Id>, crate::news::NewsCursor)>,
 }
 
 const HANDOFF_THROTTLE: Duration = Duration::from_secs(600);
@@ -158,6 +160,84 @@ pub fn wants_session_context(env: &HookEnvelope) -> bool {
     }
 }
 
+/// Hook events that can carry the other AIs' news mid-work (v1.52.0), with the event name the
+/// client expects back. Claude Code and Codex share one shape; Gemini CLI names its own events;
+/// Antigravity only takes context before a model call.
+pub fn news_event(env: &HookEnvelope) -> Option<&'static str> {
+    let event = match env.source.as_str() {
+        "antigravity" => str_at(&env.payload, "/hookEventName"),
+        _ => str_at(&env.payload, "/hook_event_name"),
+    }?;
+    let events: &[&'static str] = match env.source.as_str() {
+        "claude" | "codex" => &["UserPromptSubmit", "PostToolUse"],
+        "gemini" => &["BeforeAgent", "AfterTool"],
+        "antigravity" => &["PreInvocation"],
+        _ => &[],
+    };
+    events.iter().copied().find(|e| *e == event)
+}
+
+/// The client's session id in a hook payload.
+fn hook_session_id(env: &HookEnvelope) -> String {
+    let id = match env.source.as_str() {
+        "antigravity" => str_at(&env.payload, "/conversationId"),
+        _ => str_at(&env.payload, "/session_id"),
+    };
+    format!("{}:{}", env.source, id.unwrap_or("default"))
+}
+
+/// Why a turn ended on an error (usage limit, quota, API failure), when the hook says so
+/// (v1.52.0): Claude Code `StopFailure`, Codex `PostModelRequest` with status `failed`,
+/// Antigravity `Stop` with `terminationReason` `ERROR`. Gemini CLI has no such event: there the
+/// claim's lifetime and the disconnect check cover it.
+pub fn turn_failure(env: &HookEnvelope) -> Option<String> {
+    let p = &env.payload;
+    let reason = match env.source.as_str() {
+        "claude" if str_at(p, "/hook_event_name") == Some("StopFailure") => {
+            str_at(p, "/error").or_else(|| str_at(p, "/error_details")).unwrap_or("error")
+        }
+        "codex"
+            if str_at(p, "/hook_event_name") == Some("PostModelRequest")
+                && str_at(p, "/status") == Some("failed") =>
+        {
+            str_at(p, "/error").unwrap_or("error")
+        }
+        "antigravity"
+            if str_at(p, "/hookEventName") == Some("Stop")
+                && str_at(p, "/terminationReason") == Some("ERROR") =>
+        {
+            str_at(p, "/error").unwrap_or("error")
+        }
+        _ => return None,
+    };
+    Some(short(&scrub(reason).text, 120))
+}
+
+/// Files an `apply_patch` touches (`*** Update File: x`, `*** Add File: x`, `*** Delete File: x`).
+fn patch_files(patch: &str) -> Vec<String> {
+    patch
+        .lines()
+        .filter_map(|l| {
+            ["*** Update File: ", "*** Add File: ", "*** Delete File: ", "*** Move to: "]
+                .iter()
+                .find_map(|prefix| l.strip_prefix(prefix))
+        })
+        .map(|f| f.trim().to_owned())
+        .filter(|f| !f.is_empty())
+        .collect()
+}
+
+/// News in the JSON shape each client documents for `event`.
+pub fn news_output(source: &str, event: &str, text: &str) -> Value {
+    if source == "antigravity" {
+        serde_json::json!({ "injectSteps": [{ "systemMessage": { "systemMessage": text } }] })
+    } else {
+        serde_json::json!({
+            "hookSpecificOutput": { "hookEventName": event, "additionalContext": text }
+        })
+    }
+}
+
 /// Session context in the JSON shape each client documents for its SessionStart hook.
 pub fn session_context_output(source: &str, context: &str) -> Value {
     if source == "antigravity" {
@@ -224,6 +304,9 @@ impl Daemon {
     /// exactly as `list_project_rules` / `resume_handoff` would return them. Empty when disabled,
     /// outside a project with nothing to say, or on error (never blocks the client).
     pub async fn session_context(&self, env: &HookEnvelope) -> String {
+        if news_event(env).is_some() {
+            return self.hook_news(env).await;
+        }
         if !self.config.get().capture.session_context || !wants_session_context(env) {
             return String::new();
         }
@@ -281,6 +364,21 @@ impl Daemon {
         }
         let p = &env.payload;
         let session = str_at(p, "/session_id").unwrap_or("default").to_owned();
+        if let Some(reason) = turn_failure(&env) {
+            let tracked = match env.source.as_str() {
+                "antigravity" => str_at(p, "/conversationId").unwrap_or("antigravity"),
+                _ => session.as_str(),
+            };
+            let mut files = self.session_files(tracked);
+            if files.is_empty()
+                && let Some(cwd) = ctx.cwd.clone()
+            {
+                files = tokio::task::spawn_blocking(move || uncommitted_files(Path::new(&cwd)))
+                    .await
+                    .unwrap_or_default();
+            }
+            self.turn_failed(&ctx, &resolved, tracked, &reason, files).await;
+        }
         let mut activity = CliActivity {
             timestamp: now(),
             client_name: ctx.client_name.clone(),
@@ -447,6 +545,29 @@ impl Daemon {
                 }
             }
             "codex" => {
+                // hooks.json (v1.52.0): file edits arrive as `apply_patch` with the patch text.
+                if str_at(p, "/hook_event_name") == Some("PostToolUse") {
+                    if str_at(p, "/tool_name") == Some("apply_patch") {
+                        let root = ctx.cwd.clone().unwrap_or_default();
+                        for f in patch_files(str_at(p, "/tool_input/command").unwrap_or_default()) {
+                            let full = Path::new(&root).join(&f).to_string_lossy().into_owned();
+                            self.track_file(&session, &full);
+                            activity.files.push(full);
+                        }
+                        activity.kind = CliActivityKind::FileEdit;
+                    } else if str_at(p, "/tool_name") == Some("Bash") {
+                        activity.kind = CliActivityKind::Command;
+                        activity.detail = str_at(p, "/tool_input/command")
+                            .map(|c| short(&scrub(c).text, 160));
+                    } else {
+                        return Ok(());
+                    }
+                    if activity.kind == CliActivityKind::FileEdit {
+                        self.check_edits(&ctx, &resolved, &session, &activity.files).await;
+                    }
+                    self.emit_cli_activity(activity);
+                    return Ok(());
+                }
                 if str_at(p, "/type") != Some("agent-turn-complete") {
                     return Ok(());
                 }
@@ -597,6 +718,13 @@ impl Daemon {
                 }
             }
         }
+        if activity.kind == CliActivityKind::FileEdit {
+            let key = match env.source.as_str() {
+                "antigravity" => str_at(p, "/conversationId").unwrap_or("antigravity").to_owned(),
+                _ => session.clone(),
+            };
+            self.check_edits(&ctx, &resolved, &key, &activity.files).await;
+        }
         self.emit_cli_activity(activity);
         Ok(())
     }
@@ -683,6 +811,77 @@ impl Daemon {
         }
     }
 
+    /// The other AIs' news for a hook session since its previous hook (v1.52.0). The first hook
+    /// of a session only sets the starting point. Empty outside a project or with nothing new.
+    async fn hook_news(&self, env: &HookEnvelope) -> String {
+        let ctx = hook_client(env);
+        if ctx.client_name.is_empty()
+            || ctx.cwd.is_none()
+            || self.permission(&ctx.client_name) == cobalt_core::config::ClientPermission::None
+        {
+            return String::new();
+        }
+        let Ok(resolved) = self.resolve_project_for_read(None, &ctx).await else {
+            return String::new();
+        };
+        let Some(project_id) = resolved.project_id() else {
+            return String::new();
+        };
+        let key = hook_session_id(env);
+        let previous = {
+            let t = self.sessions.lock().unwrap_or_else(|p| p.into_inner());
+            t.news.get(&key).copied()
+        };
+        let cursor = match previous {
+            Some((Some(project), cursor)) if project == project_id => cursor,
+            _ => {
+                let start = self.news_start(Some(project_id)).await;
+                let mut t = self.sessions.lock().unwrap_or_else(|p| p.into_inner());
+                if t.news.len() > 500 {
+                    t.news.clear();
+                }
+                t.news.insert(key, (Some(project_id), start));
+                return String::new();
+            }
+        };
+        let reader = crate::news::Reader {
+            holder: None,
+            client_name: &ctx.client_name,
+        };
+        let (news, next) = self.news_since(Some(project_id), &reader, cursor).await;
+        self.sessions
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .news
+            .insert(key, (Some(project_id), next));
+        news.unwrap_or_default()
+    }
+
+    /// A turn ended on an error (v1.52.0): its claims in this project go free right away, the
+    /// board says why, and the files it touched are left in a handoff for whoever continues.
+    async fn turn_failed(
+        &self,
+        ctx: &ClientContext,
+        resolved: &Resolved,
+        session: &str,
+        reason: &str,
+        files: Vec<String>,
+    ) {
+        let project_id = resolved.project_id();
+        let client = ctx.client_name.clone();
+        self.release_claims(
+            |c| c.project_id == project_id && crate::liveness::held_by_client(&c.holder, &client),
+            &client,
+            crate::liveness::ReleaseReason::TurnFailed,
+        )
+        .await;
+        let message = format!(
+            "turn ended on an error ({reason}); the work may be unfinished. Check these files before continuing."
+        );
+        self.auto_handoff(ctx, resolved, session, Some(&message), &files, true)
+            .await;
+    }
+
     /// Replays hook events queued while the daemon was down.
     pub async fn replay_hook_queue(&self) {
         let path = self.home.join(HOOK_QUEUE_FILE);
@@ -767,9 +966,16 @@ pub async fn run_hook(home: &Path, source: &str, last_arg: Option<String>) -> Re
     let cwd = std::env::current_dir().ok();
     let payload = match source {
         "git" => cwd.as_deref().map(git_payload).unwrap_or(Value::Null),
-        "codex" => last_arg
-            .and_then(|a| serde_json::from_str(&a).ok())
-            .unwrap_or(Value::Null),
+        // `notify` passes the event as the last argument; hooks.json (v1.52.0) uses stdin.
+        "codex"
+            if last_arg
+                .as_deref()
+                .is_some_and(|a| a.trim_start().starts_with('{')) =>
+        {
+            last_arg
+                .and_then(|a| serde_json::from_str(&a).ok())
+                .unwrap_or(Value::Null)
+        }
         // Custom tools may pass the event JSON as the last argument instead of stdin.
         _ if last_arg
             .as_deref()
@@ -807,6 +1013,32 @@ pub async fn run_hook(home: &Path, source: &str, last_arg: Option<String>) -> Re
         cwd: cwd.map(|c| c.to_string_lossy().into_owned()),
         payload,
     };
+    if let Some(event) = news_event(&env) {
+        // v1.52.0: mid-work, the other AIs' news (nothing printed when there is none). Short
+        // timeout: this runs on every prompt or tool call of the AI.
+        let got = tokio::time::timeout(
+            Duration::from_secs(2),
+            crate::socket::request_context(home, &env),
+        )
+        .await;
+        match got {
+            Ok(Ok(news)) if !news.is_empty() => {
+                println!("{}", news_output(&env.source, event, &news));
+            }
+            Ok(Ok(_)) => {
+                if env.source == "antigravity" {
+                    println!("{{}}");
+                }
+            }
+            _ => {
+                if env.source == "antigravity" {
+                    println!("{{}}");
+                }
+                queue_hook(home, &env)?;
+            }
+        }
+        return Ok(());
+    }
     if wants_session_context(&env) {
         // SessionStart: ask the daemon for the rules + latest handoff and hand them to the
         // client on stdout (its documented JSON shape). Nothing is printed if Cobalt is closed.
@@ -901,5 +1133,66 @@ mod tests {
                 .count(),
             2
         );
+    }
+}
+
+#[cfg(test)]
+mod parallel_hook_tests {
+    use super::*;
+
+    fn env(source: &str, payload: Value) -> HookEnvelope {
+        HookEnvelope {
+            source: source.to_owned(),
+            cwd: Some("/tmp/p".into()),
+            payload,
+        }
+    }
+
+    #[test]
+    fn every_ai_has_a_mid_work_news_event() {
+        let cases = [
+            ("claude", serde_json::json!({ "hook_event_name": "PostToolUse" }), Some("PostToolUse")),
+            ("claude", serde_json::json!({ "hook_event_name": "UserPromptSubmit" }), Some("UserPromptSubmit")),
+            ("codex", serde_json::json!({ "hook_event_name": "PostToolUse" }), Some("PostToolUse")),
+            ("gemini", serde_json::json!({ "hook_event_name": "AfterTool" }), Some("AfterTool")),
+            ("gemini", serde_json::json!({ "hook_event_name": "BeforeAgent" }), Some("BeforeAgent")),
+            ("antigravity", serde_json::json!({ "hookEventName": "PreInvocation" }), Some("PreInvocation")),
+            ("antigravity", serde_json::json!({ "hookEventName": "PostToolUse" }), None),
+            ("claude", serde_json::json!({ "hook_event_name": "Stop" }), None),
+        ];
+        for (source, payload, want) in cases {
+            assert_eq!(news_event(&env(source, payload.clone())), want, "{source} {payload}");
+        }
+        let agy = news_output("antigravity", "PreInvocation", "x");
+        assert_eq!(agy.pointer("/injectSteps/0/systemMessage/systemMessage"), Some(&serde_json::json!("x")));
+        let gem = news_output("gemini", "AfterTool", "x");
+        assert_eq!(gem.pointer("/hookSpecificOutput/hookEventName"), Some(&serde_json::json!("AfterTool")));
+    }
+
+    #[test]
+    fn codex_patches_name_their_files() {
+        let patch = "*** Begin Patch\n*** Update File: tasklet/cli.py\n@@\n-a\n+b\n*** Add File: tests/t.py\n+x\n*** End Patch";
+        assert_eq!(patch_files(patch), vec!["tasklet/cli.py", "tests/t.py"]);
+    }
+
+    #[test]
+    fn failed_turns_are_recognised_per_ai() {
+        let failed = [
+            ("claude", serde_json::json!({ "hook_event_name": "StopFailure", "error": "rate_limit" })),
+            ("codex", serde_json::json!({ "hook_event_name": "PostModelRequest", "status": "failed", "error": "usage limit reached" })),
+            ("antigravity", serde_json::json!({ "hookEventName": "Stop", "terminationReason": "ERROR", "error": "quota exhausted" })),
+        ];
+        for (source, payload) in failed {
+            assert!(turn_failure(&env(source, payload.clone())).is_some(), "{source} {payload}");
+        }
+        let fine = [
+            ("claude", serde_json::json!({ "hook_event_name": "Stop" })),
+            ("codex", serde_json::json!({ "hook_event_name": "PostModelRequest", "status": "completed" })),
+            ("antigravity", serde_json::json!({ "hookEventName": "Stop", "terminationReason": "NO_TOOL_CALL" })),
+            ("gemini", serde_json::json!({ "hook_event_name": "AfterAgent" })),
+        ];
+        for (source, payload) in fine {
+            assert!(turn_failure(&env(source, payload.clone())).is_none(), "{source} {payload}");
+        }
     }
 }

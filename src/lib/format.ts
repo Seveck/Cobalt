@@ -345,7 +345,7 @@ export function createDefaultSettings(): AppSettings {
       handoff_ttl_hours: 48,
       tool_docstring_overrides: {},
       client_permissions: {},
-      optional_tools: [],
+      optional_tools: ["coordinate"],
       ai_direct_preferences: false,
       allow_background_start: true,
       auto_setup_done: [],

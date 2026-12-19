@@ -27,6 +27,8 @@ pub struct ClientContext {
     /// One per connection: tells apart two sessions of the same client in folders with the
     /// same name, so they never share a claim (v1.44.0).
     pub session: cobalt_core::Id,
+    /// What this session was last told about the other AIs' work (v1.52.0): project and cursor.
+    pub news: std::sync::Arc<std::sync::Mutex<Option<crate::news::ProjectNews>>>,
 }
 
 impl ClientContext {
@@ -38,6 +40,7 @@ impl ClientContext {
             roots: Vec::new(),
             sent: std::sync::Arc::default(),
             session: cobalt_core::ids::new_id(),
+            news: std::sync::Arc::default(),
         }
     }
 }

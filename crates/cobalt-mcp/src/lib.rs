@@ -14,6 +14,8 @@ mod context_cost;
 pub mod daemon;
 pub mod graphs;
 pub mod http;
+mod liveness;
+pub mod news;
 mod preferences;
 pub mod project;
 pub mod proposals;
