@@ -76,12 +76,15 @@ async fn canonical_writes_calibrate_scores_and_preserve_version_history() {
         .save_memory(NewMemory {
             is_core_pin: true,
             category: MemoryCategory::Preference,
-            ..new_memory("original")
+            ..new_memory("Semantic revision!")
         })
         .await
         .unwrap();
     assert_eq!(first.action, WriteAction::Inserted);
-    let duplicate = store.save_memory(new_memory("original")).await.unwrap();
+    let duplicate = store
+        .save_memory(new_memory("Semantic revision!"))
+        .await
+        .unwrap();
     assert_eq!(duplicate.action, WriteAction::Duplicate);
     assert_eq!(duplicate.memory, first.memory);
     assert_eq!(
@@ -127,6 +130,7 @@ async fn canonical_writes_calibrate_scores_and_preserve_version_history() {
         first.memory.id
     );
 
+    // Matching content words still follows the existing semantic version behavior.
     let revision = store
         .save_memory(NewMemory {
             category: MemoryCategory::Preference,
@@ -163,7 +167,7 @@ async fn canonical_writes_calibrate_scores_and_preserve_version_history() {
         .save_memory(NewMemory {
             category: MemoryCategory::Preference,
             confidence: Some(0.7),
-            ..new_memory("exact meaning refreshed")
+            ..new_memory("NEAR identical!")
         })
         .await
         .unwrap();
@@ -216,6 +220,145 @@ async fn canonical_writes_calibrate_scores_and_preserve_version_history() {
     assert_eq!(remaining.len(), 2);
     assert_eq!(remaining[0].superseded_by, Some(updated.memory.id));
     assert_eq!(remaining[1].confidence, 0.6);
+}
+
+#[tokio::test]
+async fn normal_writes_keep_distinct_decisions_and_preferences_active() {
+    let english_dir = tempfile::tempdir().unwrap();
+    let english_store = calibrated_store(&english_dir).await;
+    let english_first = english_store
+        .save_memory(NewMemory {
+            category: MemoryCategory::Decision,
+            ..new_memory("Task ids are auto-increment integers")
+        })
+        .await
+        .unwrap();
+    let english_second = english_store
+        .save_memory(NewMemory {
+            category: MemoryCategory::Decision,
+            ..new_memory("Task ids are UUID v7 text")
+        })
+        .await
+        .unwrap();
+    assert_eq!(english_second.action, WriteAction::Inserted);
+    assert_eq!(english_second.possible_conflicts.len(), 1);
+    assert_eq!(english_second.possible_conflicts[0].reason, "same_subject");
+    assert_eq!(
+        english_second.possible_conflicts[0].memory_id,
+        english_first.memory.id
+    );
+    assert_eq!(
+        english_second.possible_conflicts[0].preview,
+        english_first.memory.content
+    );
+    assert_eq!(
+        english_store
+            .get_memory(english_first.memory.id)
+            .await
+            .unwrap()
+            .unwrap()
+            .status,
+        MemoryStatus::Active
+    );
+
+    let spanish_dir = tempfile::tempdir().unwrap();
+    let spanish_store = calibrated_store(&spanish_dir).await;
+    let spanish_first = spanish_store
+        .save_memory(NewMemory {
+            category: MemoryCategory::Preference,
+            ..new_memory("Los ids de las tareas son enteros autoincrementales")
+        })
+        .await
+        .unwrap();
+    let spanish_second = spanish_store
+        .save_memory(NewMemory {
+            category: MemoryCategory::Preference,
+            ..new_memory("Los ids de las tareas son texto UUID v7")
+        })
+        .await
+        .unwrap();
+    assert_eq!(spanish_second.action, WriteAction::Inserted);
+    assert_eq!(spanish_second.possible_conflicts.len(), 1);
+    assert_eq!(spanish_second.possible_conflicts[0].reason, "same_subject");
+    assert_eq!(
+        spanish_second.possible_conflicts[0].memory_id,
+        spanish_first.memory.id
+    );
+    assert_eq!(
+        spanish_store
+            .get_memory(spanish_first.memory.id)
+            .await
+            .unwrap()
+            .unwrap()
+            .status,
+        MemoryStatus::Active
+    );
+
+    let threshold_dir = tempfile::tempdir().unwrap();
+    let threshold_store = calibrated_store(&threshold_dir).await;
+    let threshold_first = threshold_store
+        .save_memory(NewMemory {
+            category: MemoryCategory::Note,
+            ..new_memory("Task ids are auto-increment integers")
+        })
+        .await
+        .unwrap();
+    let threshold_second = threshold_store
+        .save_memory(NewMemory {
+            category: MemoryCategory::Note,
+            ..new_memory("semantic revision")
+        })
+        .await
+        .unwrap();
+    assert_eq!(threshold_second.action, WriteAction::Inserted);
+    assert_eq!(threshold_second.possible_conflicts.len(), 1);
+    assert_eq!(
+        threshold_second.possible_conflicts[0].reason,
+        "same_subject"
+    );
+    assert_eq!(
+        threshold_second.possible_conflicts[0].memory_id,
+        threshold_first.memory.id
+    );
+    assert!((threshold_second.possible_conflicts[0].similarity - 0.882).abs() < 0.002);
+
+    let casing_dir = tempfile::tempdir().unwrap();
+    let casing_store = calibrated_store(&casing_dir).await;
+    let casing_first = casing_store
+        .save_memory(NewMemory {
+            category: MemoryCategory::Decision,
+            ..new_memory("La decisión única es número 42!")
+        })
+        .await
+        .unwrap();
+    let casing_second = casing_store
+        .save_memory(NewMemory {
+            category: MemoryCategory::Decision,
+            ..new_memory("la decision, UNICA — es numero 42.")
+        })
+        .await
+        .unwrap();
+    assert_eq!(casing_second.action, WriteAction::UpdatedExisting);
+    assert_eq!(casing_second.memory.id, casing_first.memory.id);
+
+    let code_dir = tempfile::tempdir().unwrap();
+    let code_store = calibrated_store(&code_dir).await;
+    let code_first = code_store
+        .save_memory(NewMemory {
+            category: MemoryCategory::Code,
+            ..new_memory("fn task_id() -> u64")
+        })
+        .await
+        .unwrap();
+    let code_second = code_store
+        .save_memory(NewMemory {
+            category: MemoryCategory::Code,
+            ..new_memory("fn task_id() -> String")
+        })
+        .await
+        .unwrap();
+    assert_eq!(code_second.action, WriteAction::UpdatedExisting);
+    assert_eq!(code_second.memory.id, code_first.memory.id);
 }
 
 #[tokio::test]
@@ -1353,4 +1496,29 @@ async fn lancedb_swap_preserves_search_writes_and_reopens_published_generation()
         next.id
     );
     assert!(store.get_memory(original.id).await.unwrap().is_none());
+}
+
+#[tokio::test]
+async fn a_negated_decision_never_overwrites_the_original() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = calibrated_store(&dir).await;
+    let first = store
+        .save_memory(NewMemory {
+            category: MemoryCategory::Decision,
+            ..new_memory("En tasklet usamos SQLite para guardar las tareas")
+        })
+        .await
+        .unwrap();
+    let second = store
+        .save_memory(NewMemory {
+            category: MemoryCategory::Decision,
+            ..new_memory("En tasklet no usamos SQLite para guardar las tareas")
+        })
+        .await
+        .unwrap();
+    assert_ne!(second.action, WriteAction::UpdatedExisting);
+    assert_eq!(
+        store.get_memory(first.memory.id).await.unwrap().unwrap().content,
+        "En tasklet usamos SQLite para guardar las tareas"
+    );
 }
