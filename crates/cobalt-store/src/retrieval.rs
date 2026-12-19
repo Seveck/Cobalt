@@ -52,14 +52,14 @@ pub(crate) fn core_rules(
         .map_err(sql_error)
 }
 
-const EN_STOPWORDS: &[&str] = &[
+pub(crate) const EN_STOPWORDS: &[&str] = &[
     "a", "an", "and", "are", "as", "at", "be", "been", "but", "by", "can", "could", "did", "do",
     "does", "for", "from", "had", "has", "have", "how", "if", "in", "is", "it", "its", "me", "my",
     "of", "on", "or", "our", "please", "should", "so", "than", "that", "the", "their", "them",
     "then", "there", "these", "they", "this", "those", "to", "us", "was", "we", "were", "what",
     "when", "where", "which", "who", "why", "will", "with", "would", "you", "your",
 ];
-const ES_STOPWORDS: &[&str] = &[
+pub(crate) const ES_STOPWORDS: &[&str] = &[
     "al", "como", "con", "cual", "cuando", "de", "del", "donde", "el", "ella", "ellos", "en",
     "era", "es", "esa", "ese", "eso", "esta", "estas", "este", "esto", "estos", "fue", "ha", "hay",
     "la", "las", "le", "les", "lo", "los", "mas", "me", "mi", "mis", "muy", "ni", "no", "nos", "o",
@@ -178,7 +178,7 @@ const ES_EN_GLOSSARY: &[(&str, &[&str])] = &[
 ];
 
 /// Accent- and case-folded form used for stopwords and the glossary (like unicode61).
-fn fold(term: &str) -> String {
+pub(crate) fn fold(term: &str) -> String {
     term.chars()
         .flat_map(char::to_lowercase)
         .filter(|c| !matches!(c, '\u{0301}' | '\u{0303}' | '\u{0308}'))

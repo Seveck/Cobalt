@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use async_trait::async_trait;
-use cobalt_core::enums::{EdgeType, MemoryStatus, SourceType, WriteAction};
+use cobalt_core::enums::{EdgeType, MemoryCategory, MemoryStatus, SourceType, WriteAction};
 use cobalt_core::error::{CobaltError, Result};
 use cobalt_core::ids::{Id, Timestamp, new_id};
 use cobalt_core::model::{
@@ -1089,6 +1089,32 @@ pub(crate) enum WriteMode {
     Document(Option<SourceLocation>, Option<i64>),
 }
 
+fn decision_words(content: &str) -> HashSet<String> {
+    content
+        .split(|character: char| !character.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .map(crate::retrieval::fold)
+        .filter(|word| {
+            // A negation flips a decision: "no" / "not" always count, even if a stopword.
+            NEGATIONS.contains(&word.as_str())
+                || (!crate::retrieval::EN_STOPWORDS.contains(&word.as_str())
+                    && !crate::retrieval::ES_STOPWORDS.contains(&word.as_str()))
+        })
+        .collect()
+}
+
+const NEGATIONS: &[&str] = &["no", "not", "never", "nunca", "jamas", "ni", "sin", "without"];
+
+fn preserves_distinct_content(category: MemoryCategory, previous: &Memory, content: &str) -> bool {
+    matches!(
+        category,
+        MemoryCategory::Decision | MemoryCategory::Preference | MemoryCategory::Note
+    ) && matches!(
+        previous.category,
+        MemoryCategory::Decision | MemoryCategory::Preference | MemoryCategory::Note
+    ) && decision_words(&previous.content) != decision_words(content)
+}
+
 pub(crate) fn write_memory(
     conn: &Connection,
     retrieval: &Retrieval,
@@ -1162,6 +1188,20 @@ pub(crate) fn write_memory(
         } else {
             None
         };
+        if may_dedup
+            && reason.is_none()
+            && preserves_distinct_content(new.category, &existing, &new.content)
+        {
+            if possible_conflicts.len() < 3 {
+                possible_conflicts.push(ConflictHint {
+                    memory_id: id,
+                    similarity,
+                    reason: "same_subject".into(),
+                    preview: existing.content.chars().take(160).collect(),
+                });
+            }
+            continue;
+        }
         if let Some(reason) = reason {
             if possible_conflicts.len() < 3 {
                 possible_conflicts.push(ConflictHint {
