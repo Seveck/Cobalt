@@ -166,8 +166,9 @@ pub trait MemoryRepository: Send + Sync {
     async fn list_core_rules(&self, project_id: Option<Id>) -> Result<Vec<Memory>>;
     /// Active `preference` memories for the project (+ global).
     async fn list_preferences(&self, project_id: Option<Id>) -> Result<Vec<Memory>>;
-    /// Active `decision` and `note` memories written for one project (no file chunks:
-    /// `source_doc_id IS NULL`, not encrypted), active branch, newest first, at most `limit`
+    /// Active `decision` and `note` memories written for one project (no chunks Cobalt indexed
+    /// from files: `source_doc_id IS NULL OR source_client IS NOT 'cobalt-ingest'`, so an AI's
+    /// decision linked to a file counts), not encrypted, active branch, newest first, at most `limit`
     /// (v1.51.0). Shown at session start so every AI sees the project's decisions.
     async fn list_project_notes(&self, project_id: Id, limit: u32) -> Result<Vec<Memory>> {
         let _ = (project_id, limit);
