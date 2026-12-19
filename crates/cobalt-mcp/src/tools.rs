@@ -1692,6 +1692,7 @@ impl Daemon {
             truncated: truncated || outcome.truncated,
             possible_conflicts: outcome.possible_conflicts.clone(),
             hint,
+            related: Vec::new(),
         };
         let text = render::save_memory(&output);
         let injected = self.count(&text);
@@ -1975,6 +1976,8 @@ impl Daemon {
                     None,
                 )
                 .await?,
+            project_notes: Vec::new(),
+            project_notes_more: 0,
             cobalt_update: self.update_notice(),
         })
     }

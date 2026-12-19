@@ -225,6 +225,11 @@ pub struct SaveMemoryArgs {
     pub is_reusable: Option<bool>,
     #[serde(default)]
     pub reusable_snippet: Option<String>,
+    /// The user's own words asking to save this (v1.51.0), copied verbatim. With it a
+    /// `preference` is saved active (and the user is notified) instead of becoming a proposal;
+    /// Cobalt checks the words against the user's message when the AI's hooks report it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user_request: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -345,6 +350,10 @@ pub enum SourceState {
 }
 
 #[allow(clippy::trivially_copy_pass_by_ref)]
+fn is_zero(n: &u32) -> bool {
+    *n == 0
+}
+
 fn is_false(value: &bool) -> bool {
     !*value
 }
@@ -401,6 +410,10 @@ pub struct SaveMemoryOutput {
     /// Guidance for the AI, e.g. "saved to Sin clasificar: pass project next time" (v1.16.0).
     #[serde(default)]
     pub hint: Option<String>,
+    /// Saved decisions/notes of the same project on the same topic (v1.51.0), not already in
+    /// `possible_conflicts`: if one says something different, the AI asks the user which holds.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub related: Vec<crate::model::ConflictHint>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -429,6 +442,12 @@ pub struct ListProjectRulesOutput {
     pub core_laws: Vec<CompactMemory>,
     /// Active `preference` memories of the project + global, highest confidence first.
     pub preferences: Vec<CompactMemory>,
+    /// Decisions and notes saved for this project (v1.51.0), newest first, one line each,
+    /// capped by tokens; `project_notes_more` counts the ones left out (find them with search).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub project_notes: Vec<CompactMemory>,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub project_notes_more: u32,
     /// A newer Cobalt the user has not skipped (v1.45.0): the AI tells the user once per session.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cobalt_update: Option<CobaltUpdateNotice>,

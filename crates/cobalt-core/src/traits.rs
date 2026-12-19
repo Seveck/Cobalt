@@ -166,6 +166,13 @@ pub trait MemoryRepository: Send + Sync {
     async fn list_core_rules(&self, project_id: Option<Id>) -> Result<Vec<Memory>>;
     /// Active `preference` memories for the project (+ global).
     async fn list_preferences(&self, project_id: Option<Id>) -> Result<Vec<Memory>>;
+    /// Active `decision` and `note` memories written for one project (no file chunks:
+    /// `source_doc_id IS NULL`, not encrypted), active branch, newest first, at most `limit`
+    /// (v1.51.0). Shown at session start so every AI sees the project's decisions.
+    async fn list_project_notes(&self, project_id: Id, limit: u32) -> Result<Vec<Memory>> {
+        let _ = (project_id, limit);
+        Err(crate::error::CobaltError::Unsupported("project notes".into()))
+    }
     async fn graph(&self, query: GraphQuery) -> Result<GraphData>;
     /// Archives one memory recording `version_reason = reason` (`Conflict` for Nuclear Laws).
     async fn archive_memory(&self, id: Id, reason: &str) -> Result<Memory>;
