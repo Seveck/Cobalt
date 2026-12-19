@@ -1511,7 +1511,7 @@ figure {
 @media (min-width: 860px) {
   .header-inner {
     grid-template-columns: auto 1fr auto;
-    gap: 1.5rem;
+    gap: 1rem;
     padding-block: 0.9rem;
   }
 
@@ -1525,11 +1525,15 @@ figure {
   .site-nav {
     justify-content: center;
     justify-content: safe center;
-    gap: 1rem;
+    gap: 0.72rem;
     padding-block: 0;
     padding-right: 0;
     -webkit-mask-image: none;
     mask-image: none;
+  }
+
+  .site-nav a {
+    font-size: 0.835rem;
   }
 
   .hero {
@@ -1601,8 +1605,16 @@ figure {
 }
 
 @media (min-width: 1020px) {
-  .site-nav {
+  .header-inner {
     gap: 1.25rem;
+  }
+
+  .site-nav {
+    gap: 0.92rem;
+  }
+
+  .site-nav a {
+    font-size: 0.855rem;
   }
 }
 
