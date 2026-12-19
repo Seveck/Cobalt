@@ -28,8 +28,9 @@ English so searches find it; if they agree, write new code in English (never ren
 unless asked). Never write to Cobalt on \
 your own: when a durable decision, fix or preference is worth keeping, ask the user in one short line \
 whether to save it in Cobalt (show the 1-4 lines) and call save_memory, update_memory or \
-create_handoff only if they say yes; if they say no, save nothing. Use resume_handoff when asked to \
-continue. Full usage guide (connecting, hooks, themes): \
+create_handoff only if they say yes; if they say no, save nothing. For a preference, pass \
+user_request with the user's exact words. If save_memory lists saved notes on the same topic that \
+disagree, ask the user which holds. Use resume_handoff when asked to continue. Full usage guide (connecting, hooks, themes): \
 GET http://127.0.0.1:7437/api/v1/guide.";
 
 const PARSE_ERROR: i64 = -32700;

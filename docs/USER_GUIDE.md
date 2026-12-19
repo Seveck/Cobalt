@@ -412,7 +412,12 @@ Palabras clave: activar herramienta, crear gráfico con IA, generar tema, coordi
 
 ### Decidir si las IA pueden guardar preferencias
 
-Por seguridad, cuando una IA quiere guardar una preferencia («usa siempre pnpm», «respóndeme en español»), esta va a tu bandeja de Propuestas y solo se aplica si la aceptas. Las IA tampoco pueden cambiar tus preferencias ni moverlas a otra carpeta.
+Una preferencia («usa siempre pnpm», «respóndeme en español») les llega a todas tus IA en todos tus proyectos, así que Cobalt distingue dos casos:
+
+- **Tú se lo pides** («guarda que quiero el código en inglés», o «sí» cuando la IA te pregunta si la guarda): la IA la guarda al momento, con tus palabras, y te sale un aviso del sistema. Queda en Propuestas → Aceptadas, donde puedes pulsar Deshacer. Al terminar su turno, Cobalt comprueba que tus mensajes contienen esas palabras; si no aparecen, la preferencia deja de aplicarse, vuelve a Pendientes y te avisa.
+- **La IA la sugiere por su cuenta**: va a tu bandeja de Propuestas y solo se aplica si la aceptas.
+
+Las IA tampoco pueden cambiar tus preferencias ni moverlas a otra carpeta.
 
 Dónde: Conectores → Herramientas para tus IAs → Preferencias guardadas por IA.
 
@@ -1030,14 +1035,14 @@ Palabras clave: borrar carpeta, conservar notas, quitar proyecto, tarda mucho, c
 
 ### Revisar, editar y resolver propuestas
 
-La bandeja reúne lo que espera tu aprobación antes de guardarse: preferencias que una IA quiso guardar, contenido retenido por parecer instrucciones ocultas y lo encontrado en conversaciones web que pegas en el Puente Web AI. Proponer memorias (Ajustes → Captura automática) también puede añadir lo que detecta en tus sesiones, pero viene apagado: tus IAs ya te preguntan antes de guardar, y esa detección automática recogía mucho ruido.
+La bandeja reúne lo que espera tu aprobación antes de guardarse: preferencias que una IA quiso guardar por su cuenta, contenido retenido por parecer instrucciones ocultas y lo encontrado en conversaciones web que pegas en el Puente Web AI. Proponer memorias (Ajustes → Captura automática) también puede añadir lo que detecta en tus sesiones, pero viene apagado: tus IAs ya te preguntan antes de guardar, y esa detección automática recogía mucho ruido.
 
 Dónde: barra superior Abrir bandeja de propuestas o Ajustes → Datos y herramientas → Puente Web AI → Abrir bandeja de propuestas tras buscar propuestas.
 
 1. Abre Pendientes. Pulsa Ver más para ver el Contexto.
 2. Usa Editar y Listo para corregir el texto.
 3. Pulsa Aceptar o Descartar. Puedes confirmar Aceptar todas o Descartar todas.
-4. Consulta Aceptadas y Descartadas.
+4. Consulta Aceptadas y Descartadas. En Aceptadas también ves las preferencias que una IA guardó porque se lo pediste, con tus palabras; pulsa Deshacer si no la querías.
 
 Límites: Las pendientes caducan a los 30 días. Solo lectura impide resolverlas. Revisa los avisos de instrucciones.
 
@@ -1357,7 +1362,8 @@ Sí. Responde con los pasos y un botón Llévame ahí. También tienes la secci�
 - **¿Conectar varias IAs a la misma memoria?** Sí. Activa los clientes compatibles en **Conectores**. Si cada una trabaja en su propia copia del proyecto (worktree de git), todas comparten las memorias del proyecto y cada una comprueba los archivos de su copia. Para que no se pisen, activa **Coordinar agentes** en Herramientas opcionales.
 - **¿Dejar que una IA lea sin cambiar nada?** Sí. Elige **Solo lectura** en su **Acceso**.
 - **¿Usar una IA que solo tengo en el navegador?** Sí. Lleva y trae información manualmente con **Puente Web AI**.
-- **¿Retomar con otra IA donde me quedé?** Sí. Pídele a una IA conectada que guarde un relevo y a la siguiente que lo retome en el mismo proyecto. El relevo es temporal. Cobalt también apunta solo dónde se detuvo cada IA, pero un relevo que tú pediste siempre tiene prioridad sobre esas notas automáticas. Al empezar, cada IA ve el relevo pendiente, pero solo se da por recogido cuando una IA lo retoma de verdad: otra IA que arranque en el mismo proyecto ya no se lo lleva.
+- **¿Retomar con otra IA donde me quedé?** Sí. Pídele a una IA conectada que guarde un relevo y a la siguiente que lo retome en el mismo proyecto. El relevo es temporal. Cobalt también apunta solo dónde se detuvo cada IA cuando esa sesión cambió archivos (una sesión de solo preguntas no deja nota), pero un relevo que tú pediste siempre tiene prioridad sobre esas notas automáticas. Al empezar, cada IA ve el relevo pendiente, pero solo se da por recogido cuando una IA lo retoma de verdad: otra IA que arranque en el mismo proyecto ya no se lo lleva.
+- **¿Las otras IA ven lo que decidí con una?** Sí. Al empezar en un proyecto, cada IA conectada recibe las decisiones y notas guardadas de ese proyecto, una línea cada una y las más recientes primero; las más antiguas las encuentra al buscar. Si al guardar algo nuevo hay una nota del mismo tema que dice otra cosa, la IA te pregunta cuál vale.
 - **¿Impedir que se guarden sugerencias sin revisarlas?** Sí. **Propuestas** requiere que apruebes qué se guarda.
 - **¿Recuperar una propuesta pendiente después de un mes?** Las pendientes caducan a los 30 días.
 - **¿Chatear con mis notas sin enviarlas a internet?** Sí. Configura Ollama en tu propio equipo.

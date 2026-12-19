@@ -173,7 +173,8 @@ Output: `SearchReusableAssetsOutput { assets[], savings }`.
     "source_type": { "type": "string", "enum": ["md","sql","bash","rs","ts","js","py","java","json","yaml","toml","html","css","dockerfile","pdf","image","note","other"], "description": "Inferred from original_file_path when omitted." },
     "confidence": { "type": "number", "minimum": 0, "maximum": 1, "description": "1 = verified; lower if inferred or unsure." },
     "is_reusable": { "type": "boolean", "default": false, "description": "True for reusable code/config/schemas worth copying into other projects." },
-    "reusable_snippet": { "type": "string", "description": "Compact fallback snippet (interface/signature) in case the file moves." }
+    "reusable_snippet": { "type": "string", "description": "Compact fallback snippet (interface/signature) in case the file moves." },
+    "user_request": { "type": "string", "description": "v1.51.0: the user's verbatim words asking to save it; a preference applies at once only with it (checked against the user's messages at turn end)." }
   },
   "required": ["content", "category"],
   "additionalProperties": false

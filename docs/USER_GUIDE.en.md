@@ -412,7 +412,12 @@ Keywords: enable tool, create graph with AI, generate theme, coordinate agents, 
 
 ### Decide whether AIs can save preferences
 
-For your safety, when an AI wants to save a preference ("always use pnpm", "answer me in Spanish"), it goes to your Proposals inbox and only applies if you accept it. AIs cannot change your preferences or move them to another folder either.
+A preference ("always use pnpm", "answer me in Spanish") reaches all your AIs in all your projects, so Cobalt tells two cases apart:
+
+- **You ask for it** ("save that I want code in English", or "yes" when the AI asks whether to save it): the AI saves it at once, with your words, and you get a system notification. It is listed under Proposals → Accepted, where you can click Undo. When that AI's turn ends, Cobalt checks that your messages contain those words; if they do not, the preference stops applying, goes back to Pending and you are told.
+- **The AI suggests it on its own**: it goes to your Proposals inbox and only applies if you accept it.
+
+AIs cannot change your preferences or move them to another folder either.
 
 Where: Connectors → Tools for your AIs → Preferences saved by AIs.
 
@@ -1030,14 +1035,14 @@ Keywords: delete a folder, keep notes, remove a project, takes long, large folde
 
 ### Review, edit, and respond to proposals
 
-The inbox holds what waits for your approval before it is saved: preferences an AI wanted to save, content held because it looks like hidden instructions, and what is found in web conversations you paste into the Web AI Bridge. Propose memories (Settings → Automatic capture) can also add what it detects in your sessions, but it is off by default: your AIs already ask before saving, and that automatic detection picked up a lot of noise.
+The inbox holds what waits for your approval before it is saved: preferences an AI wanted to save on its own, content held because it looks like hidden instructions, and what is found in web conversations you paste into the Web AI Bridge. Propose memories (Settings → Automatic capture) can also add what it detects in your sessions, but it is off by default: your AIs already ask before saving, and that automatic detection picked up a lot of noise.
 
 Where: top bar → Open proposals inbox, or Settings → Data & tools → Web AI Bridge → Open proposals inbox after finding proposals.
 
 1. Open Pending. Click Show more to see the Context.
 2. Use Edit to change the text and Done when you finish.
 3. Click Accept or Discard. You can also confirm Accept all or Discard all.
-4. Check Accepted and Discarded.
+4. Check Accepted and Discarded. Accepted also lists the preferences an AI saved because you asked, with your words; click Undo if you did not want one.
 
 Limits: Pending proposals expire after 30 days. Read-only blocks accepting and discarding. Check any notices about instructions.
 
@@ -1357,7 +1362,8 @@ Yes. It gives you steps and a Take me there button. You can also open Help.
 - **Can I connect several AI assistants to the same memory?** Yes. Turn on the supported assistants in **Connectors**. If each one works in its own copy of the project (a git worktree), they all share the project's memories and each one checks the files in its own copy. To keep them from getting in each other's way, turn on **Coordinate agents** under Optional tools.
 - **Can I let an AI read my memories without changing them?** Yes. Choose **Read only** under its **Access** setting.
 - **Can I use an AI I only have in my browser?** Yes. Copy information to and from it with **Web AI Bridge**.
-- **Can I pick up where I left off with another AI?** Yes. Ask a connected AI to save a handoff. Ask the next AI to resume it in the same project. A handoff is temporary. Cobalt also notes where each AI stopped on its own, but a handoff you asked for always comes first. Every AI sees the pending handoff when it starts, but it only counts as picked up when an AI actually resumes it: another AI starting in the same project no longer takes it away.
+- **Can I pick up where I left off with another AI?** Yes. Ask a connected AI to save a handoff. Ask the next AI to resume it in the same project. A handoff is temporary. Cobalt also notes where each AI stopped on its own when that session changed files (a session of only questions leaves no note), but a handoff you asked for always comes first. Every AI sees the pending handoff when it starts, but it only counts as picked up when an AI actually resumes it: another AI starting in the same project no longer takes it away.
+- **Do my other AIs see what I decided with one?** Yes. When it starts in a project, every connected AI gets that project's saved decisions and notes, one line each, newest first; it finds older ones by searching. If something new it saves has a note on the same topic that says otherwise, the AI asks you which one holds.
 - **Can I review suggestions before they are saved?** Yes. In **Proposals**, you approve what gets saved.
 - **Can I recover a pending proposal after a month?** Pending proposals expire after 30 days.
 - **Can I chat with my notes without sending them over the internet?** Yes. Set up Ollama on your device.

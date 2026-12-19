@@ -29,8 +29,9 @@ A **memory** is a short atomic fact (1–4 lines), e.g. *"Auth uses JWT + refres
    fix (root cause + fix) or a user preference is worth keeping, ask the user in one short line
    whether to save it (show the lines). Only if they say yes, call `save_memory`; if they say no,
    save nothing. A request from the user to save counts as yes. The same applies to
-   `update_memory` and `create_handoff`. Saving with `save_memory` (a preference waits in the user's inbox until they accept it,
-   unless they allowed direct saves in Connectors): 1–4 lines, *Context → Decision → Reason*. Never save logs, whole
+   `update_memory` and `create_handoff`. Saving with `save_memory` (a preference the user asked for applies at once when you pass
+   `user_request` with their exact words; one you suggest on your own waits in the user's inbox until they accept it,
+   unless they allowed direct saves in Connectors; if the answer lists saved notes on the same topic that disagree, ask the user which holds): 1–4 lines, *Context → Decision → Reason*. Never save logs, whole
    files, stack traces or secrets. Use `update_memory` when something changed.
 5. **Never delete.** Archiving is the only removal and needs the user's explicit consent
    (see `archive_memory`). Never touch `~/.cobalt/cobalt.db` directly.
@@ -223,7 +224,7 @@ path, or `"global"`; omit it to auto-detect.
 | `list_project_rules` | Session start and after switching projects | `project?` |
 | `search_memory` | Before reading big files / re-asking / re-deriving | `query` (identifiers, error text, the decision you need), `project?`, `top_k?`, `include_archived?` |
 | `search_reusable_assets` | Before writing boilerplate, utilities, configs, schemas | `query`, `source_type?`, `exclude_current_project?` |
-| `save_memory` | A decision, fixed bug, preference, or reusable code appears | `content`, `category` (`preference`\|`decision`\|`code`\|`doc`\|`note`\|`ocr`), `project?`, `original_file_path?`, `is_reusable?`, `reusable_snippet?`, `confidence?` |
+| `save_memory` | A decision, fixed bug, preference, or reusable code appears | `content`, `category` (`preference`\|`decision`\|`code`\|`doc`\|`note`\|`ocr`), `project?`, `original_file_path?`, `is_reusable?`, `reusable_snippet?`, `confidence?`, `user_request?` |
 | `update_memory` | A saved fact became wrong/outdated | `memory_id`, `new_content`, `reason` |
 | `create_handoff` | You stop mid-task (context limit, end of day, switching AI) | `summary` (< 250 tokens: state + next step), `last_error?`, `open_files?` |
 | `resume_handoff` | The user says "continue / pick up where we left off" | `project?` |
