@@ -1,5 +1,5 @@
 {
-  "$comment": "Measured numbers shown in the website's benchmark section. Source: scripts/benchmark.py, run 2026-12-18 on one computer, corpus = Cobalt's own repository at commit a5e99f2 (436 files), tokenizer cl100k_base. 'previous' = Cobalt 0.1.2, 'current' = the next release. Facts only: edit these numbers only from a new measurement.",
+  "$comment": "Measured numbers shown in the website's benchmark section. Source: scripts/benchmark.py, run 2026-12-18 on one computer, corpus = Cobalt's own repository at commit a5e99f2 (436 files), tokenizer cl100k_base. 'previous' = Cobalt 0.1.2, 'current' = Cobalt 0.1.3 (measured on its release candidate). Facts only: edit these numbers only from a new measurement.",
   "date": "2026-12-18",
   "machine": { "cpu": "Intel Core i3-8130U", "threads": 4, "ram_gb": 8, "gpu": false },
   "corpus": { "files": 436, "indexable_files": 402, "commit": "a5e99f2" },

@@ -88,11 +88,11 @@
         }
       },
       "versions": {
-        "title": "Versión anterior frente a la actual",
-        "caption": "Misma prueba ejecutada en la versión anterior y en la versión actual.",
+        "title": "Cobalt 0.1.2 frente a 0.1.3",
+        "caption": "Misma prueba ejecutada en Cobalt 0.1.2 y en Cobalt 0.1.3.",
         "colMetric": "Qué se midió",
-        "colPrevious": "Versión anterior",
-        "colCurrent": "Actual",
+        "colPrevious": "0.1.2",
+        "colCurrent": "0.1.3",
         "metrics": {
           "answered": "Preguntas respondidas",
           "answered_spanish_development": "Preguntas en español",
@@ -151,7 +151,7 @@
         "devCorpusValue": "Revisión {{commit}}: {{files}} archivos en total, {{indexable}} indexables.",
         "devQuestionsLabel": "Desglose de preguntas",
         "devQuestionsValue": "{{total}} preguntas ({{development}} de desarrollo, {{control}} de control y {{freshRandom}} al azar sobre archivos sin documentar) y {{decisions}} decisiones.",
-        "devBreakdownTitle": "Resultados por grupo (versión anterior → actual)",
+        "devBreakdownTitle": "Resultados por grupo (0.1.2 → 0.1.3)",
         "devGroups": {
           "answered_development": "Preguntas de desarrollo",
           "answered_spanish_development": "Desarrollo en español",
@@ -337,11 +337,11 @@
         }
       },
       "versions": {
-        "title": "Previous version vs current",
-        "caption": "Same test run on the previous version and the current one.",
+        "title": "Cobalt 0.1.2 vs 0.1.3",
+        "caption": "Same test run on Cobalt 0.1.2 and Cobalt 0.1.3.",
         "colMetric": "What was measured",
-        "colPrevious": "Previous version",
-        "colCurrent": "Current",
+        "colPrevious": "0.1.2",
+        "colCurrent": "0.1.3",
         "metrics": {
           "answered": "Questions answered",
           "answered_spanish_development": "Questions in Spanish",
@@ -400,7 +400,7 @@
         "devCorpusValue": "Commit {{commit}}: {{files}} files total, {{indexable}} indexable.",
         "devQuestionsLabel": "Question breakdown",
         "devQuestionsValue": "{{total}} questions ({{development}} development, {{control}} control and {{freshRandom}} random on undocumented files) and {{decisions}} decisions.",
-        "devBreakdownTitle": "Results by group (previous version → current)",
+        "devBreakdownTitle": "Results by group (0.1.2 → 0.1.3)",
         "devGroups": {
           "answered_development": "Development questions",
           "answered_spanish_development": "Spanish development",
