@@ -13,7 +13,22 @@
       "title": "Cobalt: memoria privada que comparten todas tus IAs",
       "description": "Cobalt guarda en tu equipo lo que tus IAs aprenden contigo y lo comparte con todas: Claude, Codex, Gemini y más. Privado, sin cuentas, y mide cuántos tokens te ahorra."
     },
-    "nav": { "what": "Qué es", "how": "Cómo funciona", "why": "Por qué Cobalt", "bench": "Mediciones", "download": "Descargar", "install": "Instalar", "faq": "Preguntas", "news": "Novedades", "docs": "Documentación", "github": "Ver Cobalt en GitHub" },
+    "nav": {
+      "label": "Navegación principal",
+      "what": "Qué es",
+      "how": "Cómo funciona",
+      "why": "Por qué Cobalt",
+      "bench": "Mediciones",
+      "download": "Descargar",
+      "install": "Instalar",
+      "faq": "Preguntas",
+      "news": "Novedades",
+      "docs": "Documentación",
+      "github": "Ver Cobalt en GitHub",
+      "menuTitle": "Menú",
+      "menuOpen": "Abrir menú de navegación",
+      "menuClose": "Cerrar menú de navegación"
+    },
     "hero": {
       "title": "Una memoria en tu equipo para todas tus IAs",
       "subtitle": "Cobalt guarda tus decisiones, errores resueltos, reglas y documentos, y se los entrega a cada IA cuando los necesita. Funciona sin cuentas ni servidores, y evita que repitas el mismo contexto en cada conversación.",
@@ -255,7 +270,20 @@
       "idea": "Sugerir una idea o mejora",
       "note": "Cobalt sigue en desarrollo y tus ideas deciden qué viene después. Las ideas se publican en GitHub Discussions, donde otros pueden comentarlas y votarlas; los fallos, como reportes. Necesitas una cuenta gratuita de GitHub. Desde la app también puedes copiar un error y reportarlo en un clic."
     },
-    "footer": { "docs": "Documentación", "license": "Licencia PolyForm Noncommercial 1.0.0", "source": "Código en GitHub", "language": "English" },
+    "footer": {
+      "navLabel": "Enlaces del pie de página",
+      "colOverview": "Información",
+      "colHelp": "Descarga y ayuda",
+      "colProject": "Proyecto",
+      "ais": "IAs compatibles",
+      "privacy": "Privacidad",
+      "requirements": "Requisitos",
+      "report": "Fallos e ideas",
+      "docs": "Documentación",
+      "license": "Licencia PolyForm Noncommercial 1.0.0",
+      "source": "Código en GitHub",
+      "language": "English"
+    },
     "docs": {
       "meta": {
         "title": "Documentación — Cobalt",
@@ -300,7 +328,22 @@
       "title": "Cobalt: private memory shared by all your AIs",
       "description": "Cobalt keeps on your computer what your AIs learn with you and shares it across all of them: Claude, Codex, Gemini and more. Private, no accounts, and it measures how many tokens it saves you."
     },
-    "nav": { "what": "What it is", "how": "How it works", "why": "Why Cobalt", "bench": "Benchmarks", "download": "Download", "install": "Install", "faq": "FAQ", "news": "What's new", "docs": "Docs", "github": "View Cobalt on GitHub" },
+    "nav": {
+      "label": "Main navigation",
+      "what": "What it is",
+      "how": "How it works",
+      "why": "Why Cobalt",
+      "bench": "Benchmarks",
+      "download": "Download",
+      "install": "Install",
+      "faq": "FAQ",
+      "news": "What's new",
+      "docs": "Docs",
+      "github": "View Cobalt on GitHub",
+      "menuTitle": "Menu",
+      "menuOpen": "Open navigation menu",
+      "menuClose": "Close navigation menu"
+    },
     "hero": {
       "title": "One memory on your computer, shared by all your AIs",
       "subtitle": "Cobalt keeps your decisions, fixed bugs, rules and documents, and gives them to each AI when they are needed. It runs without accounts or servers, so you stop repeating yourself in every conversation.",
@@ -542,7 +585,20 @@
       "idea": "Suggest an idea or improvement",
       "note": "Cobalt is still in development and your ideas shape what comes next. Ideas are posted in GitHub Discussions, where others can comment and vote on them; bugs, as reports. You need a free GitHub account. From the app you can also copy an error and report it in one click."
     },
-    "footer": { "docs": "Docs", "license": "PolyForm Noncommercial License 1.0.0", "source": "Source on GitHub", "language": "Español" },
+    "footer": {
+      "navLabel": "Footer links",
+      "colOverview": "Overview",
+      "colHelp": "Download & help",
+      "colProject": "Project",
+      "ais": "Compatible AIs",
+      "privacy": "Privacy",
+      "requirements": "Requirements",
+      "report": "Bugs and ideas",
+      "docs": "Docs",
+      "license": "PolyForm Noncommercial License 1.0.0",
+      "source": "Source on GitHub",
+      "language": "Español"
+    },
     "docs": {
       "meta": {
         "title": "Docs — Cobalt",

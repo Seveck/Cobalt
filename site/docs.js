@@ -104,6 +104,7 @@
     searchQuery: "",
     expandedSections: new Set(),
     drawerOpen: false,
+    navDrawerOpen: false,
     scrollRaf: 0,
   };
 
@@ -532,6 +533,26 @@
         headerGithubLink.setAttribute("aria-label", t.nav.github);
         headerGithubLink.setAttribute("title", t.nav.github);
       }
+    }
+
+    if (t.nav) {
+      document.querySelectorAll(".site-nav, #nav-drawer, .nav-drawer-links").forEach((node) => {
+        if (t.nav.label) node.setAttribute("aria-label", t.nav.label);
+      });
+      const navToggle = document.getElementById("nav-toggle");
+      if (navToggle) {
+        const label = state.navDrawerOpen ? t.nav.menuClose : t.nav.menuOpen;
+        if (label) navToggle.setAttribute("aria-label", label);
+      }
+      const navClose = document.getElementById("nav-drawer-close");
+      if (navClose && t.nav.menuClose) {
+        navClose.setAttribute("aria-label", t.nav.menuClose);
+      }
+    }
+
+    const footerNav = document.querySelector(".footer-columns");
+    if (footerNav && t.footer && t.footer.navLabel) {
+      footerNav.setAttribute("aria-label", t.footer.navLabel);
     }
 
     const licenseLink = document.getElementById("footer-license");
@@ -1273,6 +1294,10 @@
     const toggle = document.getElementById("docs-menu-toggle");
     if (!sidebar || !backdrop || !toggle) return;
 
+    if (open && state.navDrawerOpen) {
+      setNavDrawerOpen(false);
+    }
+
     state.drawerOpen = open;
     toggle.setAttribute("aria-expanded", open ? "true" : "false");
     sidebar.classList.toggle("is-open", open);
@@ -1287,10 +1312,54 @@
       if (closeBtn) closeBtn.focus();
     } else {
       backdrop.classList.remove("is-visible");
-      document.body.style.overflow = "";
+      if (!state.navDrawerOpen) document.body.style.overflow = "";
       window.setTimeout(() => {
         if (!state.drawerOpen) backdrop.hidden = true;
       }, prefersReducedMotion() ? 0 : 260);
+    }
+  }
+
+  function setNavDrawerOpen(open, restoreFocus = false) {
+    const drawer = document.getElementById("nav-drawer");
+    const backdrop = document.getElementById("nav-backdrop");
+    const toggle = document.getElementById("nav-toggle");
+    if (!drawer || !backdrop || !toggle) return;
+
+    if (open && state.drawerOpen) {
+      setDrawerOpen(false);
+    }
+
+    state.navDrawerOpen = open;
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+
+    const tNav = state.copy && state.copy[state.lang] && state.copy[state.lang].nav;
+    if (tNav) {
+      const label = open ? tNav.menuClose : tNav.menuOpen;
+      if (label) toggle.setAttribute("aria-label", label);
+    }
+
+    drawer.classList.toggle("is-open", open);
+    drawer.setAttribute("aria-hidden", open ? "false" : "true");
+    drawer.inert = !open;
+
+    if (open) {
+      backdrop.hidden = false;
+      window.requestAnimationFrame(() => {
+        backdrop.classList.add("is-visible");
+      });
+      document.body.style.overflow = "hidden";
+      const closeBtn = document.getElementById("nav-drawer-close");
+      if (closeBtn) closeBtn.focus();
+    } else {
+      backdrop.classList.remove("is-visible");
+      if (!state.drawerOpen) document.body.style.overflow = "";
+      window.setTimeout(
+        () => {
+          if (!state.navDrawerOpen) backdrop.hidden = true;
+        },
+        prefersReducedMotion() ? 0 : 260
+      );
+      if (restoreFocus) toggle.focus();
     }
   }
 
@@ -1397,16 +1466,44 @@
       });
     }
 
+    const navToggle = document.getElementById("nav-toggle");
+    if (navToggle) {
+      navToggle.addEventListener("click", () => setNavDrawerOpen(!state.navDrawerOpen));
+    }
+
+    const navDrawerClose = document.getElementById("nav-drawer-close");
+    if (navDrawerClose) {
+      navDrawerClose.addEventListener("click", () => setNavDrawerOpen(false, true));
+    }
+
+    const navBackdrop = document.getElementById("nav-backdrop");
+    if (navBackdrop) {
+      navBackdrop.addEventListener("click", () => setNavDrawerOpen(false));
+    }
+
+    const navDrawer = document.getElementById("nav-drawer");
+    if (navDrawer) {
+      navDrawer.addEventListener("click", (event) => {
+        const link = event.target.closest("a[href]");
+        if (link && state.navDrawerOpen) {
+          setNavDrawerOpen(false);
+        }
+      });
+    }
+
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && state.drawerOpen) {
+      if (event.key === "Escape" && state.navDrawerOpen) {
+        setNavDrawerOpen(false, true);
+      } else if (event.key === "Escape" && state.drawerOpen) {
         setDrawerOpen(false);
         if (menuToggle) menuToggle.focus();
       }
     });
 
-    const desktopMedia = window.matchMedia("(min-width: 860px)");
+    const desktopMedia = window.matchMedia("(min-width: 1100px)");
     const onDesktopChange = (e) => {
       if (e.matches && state.drawerOpen) setDrawerOpen(false);
+      if (e.matches && state.navDrawerOpen) setNavDrawerOpen(false);
     };
     if (typeof desktopMedia.addEventListener === "function") {
       desktopMedia.addEventListener("change", onDesktopChange);

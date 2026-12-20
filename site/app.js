@@ -13,6 +13,9 @@
     isIntelMac: false,
     activeTab: "windows",
     openFaq: new Set(),
+    navDrawerOpen: false,
+    activeSectionId: null,
+    scrollRaf: 0,
     release: {
       status: "loading", // "loading" | "ready" | "error"
       version: null,
@@ -270,6 +273,21 @@
   /* Renderers                                                           */
   /* ------------------------------------------------------------------ */
 
+  function prefersReducedMotion() {
+    return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  function setSectionLinksHidden(hash, hidden) {
+    document.querySelectorAll(`a[href="${hash}"]`).forEach((link) => {
+      if (link.closest(".footer-col-list")) {
+        const li = link.closest("li");
+        if (li) li.hidden = hidden;
+      } else if (link.closest(".site-nav, .nav-drawer-links")) {
+        link.hidden = hidden;
+      }
+    });
+  }
+
   function applyStaticCopy() {
     const t = state.copy[state.lang];
     const links = state.copy.links || {};
@@ -287,6 +305,26 @@
         node.textContent = value;
       }
     });
+
+    if (t.nav) {
+      document.querySelectorAll(".site-nav, #nav-drawer, .nav-drawer-links").forEach((node) => {
+        if (t.nav.label) node.setAttribute("aria-label", t.nav.label);
+      });
+      const navToggle = document.getElementById("nav-toggle");
+      if (navToggle) {
+        const label = state.navDrawerOpen ? t.nav.menuClose : t.nav.menuOpen;
+        if (label) navToggle.setAttribute("aria-label", label);
+      }
+      const navClose = document.getElementById("nav-drawer-close");
+      if (navClose && t.nav.menuClose) {
+        navClose.setAttribute("aria-label", t.nav.menuClose);
+      }
+    }
+
+    const footerNav = document.querySelector(".footer-columns");
+    if (footerNav && t.footer && t.footer.navLabel) {
+      footerNav.setAttribute("aria-label", t.footer.navLabel);
+    }
 
     const demoImg = document.getElementById("demo-image");
     if (demoImg) demoImg.alt = t.demo.alt;
@@ -414,7 +452,6 @@
 
   function renderBench() {
     const section = document.getElementById("bench");
-    const navLink = document.querySelector('.site-nav a[href="#bench"]');
     const t = state.copy && state.copy[state.lang];
     const bench = state.benchmark;
 
@@ -422,12 +459,12 @@
 
     if (!bench || !t || !t.bench) {
       section.hidden = true;
-      if (navLink) navLink.hidden = true;
+      setSectionLinksHidden("#bench", true);
       return;
     }
 
     section.hidden = false;
-    if (navLink) navLink.hidden = false;
+    setSectionLinksHidden("#bench", false);
 
     const tb = t.bench;
     const versionsByMetric = new Map();
@@ -1113,7 +1150,6 @@
   function renderNews() {
     const section = document.getElementById("news");
     const container = document.getElementById("news-list");
-    const navLink = document.querySelector('.site-nav a[href="#news"]');
     if (!section || !container) return;
 
     const releases =
@@ -1121,12 +1157,12 @@
 
     if (releases.length === 0) {
       section.hidden = true;
-      if (navLink) navLink.hidden = true;
+      setSectionLinksHidden("#news", true);
       return;
     }
 
     section.hidden = false;
-    if (navLink) navLink.hidden = false;
+    setSectionLinksHidden("#news", false);
     container.textContent = "";
 
     const t = state.copy[state.lang];
@@ -1185,6 +1221,137 @@
     renderPrivacyAndRequirements();
     renderFaq();
     renderNews();
+    updateActiveSection();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Mobile nav drawer & active section highlight                        */
+  /* ------------------------------------------------------------------ */
+
+  const NAV_SECTION_IDS = ["what", "how", "bench", "news"];
+
+  function setActiveSection(sectionId) {
+    if (state.activeSectionId === sectionId) return;
+    state.activeSectionId = sectionId;
+
+    const targetHref = sectionId ? `#${sectionId}` : null;
+    document.querySelectorAll(".site-nav a[href^='#'], .nav-drawer-links a[href^='#']").forEach((link) => {
+      if (targetHref && link.getAttribute("href") === targetHref) {
+        link.setAttribute("aria-current", "location");
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    });
+  }
+
+  function updateActiveSection() {
+    state.scrollRaf = 0;
+    const header = document.querySelector(".site-header");
+    const threshold = (header ? header.offsetHeight : 60) + 48;
+    let activeId = null;
+
+    for (let i = 0; i < NAV_SECTION_IDS.length; i += 1) {
+      const id = NAV_SECTION_IDS[i];
+      const sec = document.getElementById(id);
+      if (!sec || sec.hidden) continue;
+      const rect = sec.getBoundingClientRect();
+      if (rect.top <= threshold && rect.bottom > threshold) {
+        activeId = id;
+        break;
+      }
+    }
+
+    setActiveSection(activeId);
+  }
+
+  function setNavDrawerOpen(open, restoreFocus = false) {
+    const drawer = document.getElementById("nav-drawer");
+    const backdrop = document.getElementById("nav-backdrop");
+    const toggle = document.getElementById("nav-toggle");
+    if (!drawer || !backdrop || !toggle) return;
+
+    state.navDrawerOpen = open;
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+
+    const tNav = state.copy && state.copy[state.lang] && state.copy[state.lang].nav;
+    if (tNav) {
+      const label = open ? tNav.menuClose : tNav.menuOpen;
+      if (label) toggle.setAttribute("aria-label", label);
+    }
+
+    drawer.classList.toggle("is-open", open);
+    drawer.setAttribute("aria-hidden", open ? "false" : "true");
+    drawer.inert = !open;
+
+    if (open) {
+      backdrop.hidden = false;
+      window.requestAnimationFrame(() => {
+        backdrop.classList.add("is-visible");
+      });
+      document.body.style.overflow = "hidden";
+      const closeBtn = document.getElementById("nav-drawer-close");
+      if (closeBtn) closeBtn.focus();
+    } else {
+      backdrop.classList.remove("is-visible");
+      document.body.style.overflow = "";
+      window.setTimeout(
+        () => {
+          if (!state.navDrawerOpen) backdrop.hidden = true;
+        },
+        prefersReducedMotion() ? 0 : 260
+      );
+      if (restoreFocus) toggle.focus();
+    }
+  }
+
+  function bindNavDrawer() {
+    const toggle = document.getElementById("nav-toggle");
+    const closeBtn = document.getElementById("nav-drawer-close");
+    const backdrop = document.getElementById("nav-backdrop");
+    const drawer = document.getElementById("nav-drawer");
+
+    if (toggle) {
+      toggle.addEventListener("click", () => setNavDrawerOpen(!state.navDrawerOpen));
+    }
+    if (closeBtn) {
+      closeBtn.addEventListener("click", () => setNavDrawerOpen(false, true));
+    }
+    if (backdrop) {
+      backdrop.addEventListener("click", () => setNavDrawerOpen(false));
+    }
+    if (drawer) {
+      drawer.addEventListener("click", (event) => {
+        const link = event.target.closest("a[href]");
+        if (link && state.navDrawerOpen) {
+          setNavDrawerOpen(false);
+        }
+      });
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && state.navDrawerOpen) {
+        setNavDrawerOpen(false, true);
+      }
+    });
+
+    const desktopMedia = window.matchMedia("(min-width: 1100px)");
+    const onDesktopChange = (e) => {
+      if (e.matches && state.navDrawerOpen) setNavDrawerOpen(false);
+    };
+    if (typeof desktopMedia.addEventListener === "function") {
+      desktopMedia.addEventListener("change", onDesktopChange);
+    }
+
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (!state.scrollRaf) {
+          state.scrollRaf = window.requestAnimationFrame(updateActiveSection);
+        }
+      },
+      { passive: true }
+    );
+    window.addEventListener("hashchange", updateActiveSection);
   }
 
   /* ------------------------------------------------------------------ */
@@ -1288,6 +1455,7 @@
     });
 
     bindBenchDetails();
+    bindNavDrawer();
 
     const tabButtons = TABS.map((key) => document.getElementById(`tab-${key}`)).filter(Boolean);
     tabButtons.forEach((btn, idx) => {
