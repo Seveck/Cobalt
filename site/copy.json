@@ -57,6 +57,14 @@
       "points": [
         { "title": "Sin cuentas ni servidores", "body": "Tus memorias se guardan en tu equipo. Cobalt no tiene cuentas ni servidores propios y no lleva ningún sistema de rastreo." },
         { "title": "Compartida entre tus IAs", "body": "Lo que aprende una IA queda disponible para las demás. Si cambias de Claude a Codex o a Gemini, siguen sabiendo lo mismo." },
+        {
+          "id": "meaning",
+          "title": "Entiende lo que preguntas, no solo las palabras",
+          "body": "Puedes preguntar con tus propias palabras o en otro idioma: busca por significado, no solo por coincidencia exacta.",
+          "bodyWithBench": "Puedes preguntar con tus propias palabras o en otro idioma: busca por significado, no solo por coincidencia exacta. En nuestra prueba encontró {{hybrid}} de {{total}} decisiones, frente a {{textOnly}} buscando solo por palabras.",
+          "linkLabel": "Ver la comparación",
+          "linkHref": "#bench-meaning"
+        },
         { "title": "Te dice cuándo no sabe", "body": "Si Cobalt no tiene nada sobre lo que preguntas, tu IA te lo dice en vez de inventar. Si dos notas se contradicen, te pregunta cuál es la buena." },
         { "title": "Avisa de lo desactualizado", "body": "Si el archivo del que salió una memoria cambió desde entonces, tu IA lo sabe y lo vuelve a mirar." },
         { "title": "Ahorra tokens y lo mide", "body": "Entrega solo lo relevante, ajustado al límite que pide cada IA, y te muestra cuánto te ahorra." },
@@ -85,6 +93,22 @@
         "decisionsNote": "Una IA guardó {{total}} decisiones del proyecto; otra IA, en otra conversación, encontró {{found}} sin que nadie se las repitiera.",
         "idleCpu": "CPU en reposo",
         "idleCpuNote": "uso del procesador cuando Cobalt no está haciendo nada"
+      },
+      "searchModes": {
+        "title": "¿Qué aporta buscar por significado?",
+        "caption": "Mismo índice, mismas {{total}} preguntas y misma versión: solo cambia la forma de buscar.",
+        "hybridLabel": "Búsqueda por significado + palabras (Cobalt)",
+        "textOnlyLabel": "Solo palabras",
+        "barAlt": "{{mode}}: {{found}} de {{total}} ({{pct}})",
+        "groups": {
+          "development": "Preguntas de desarrollo",
+          "control": "Preguntas de control",
+          "decisions_found": "Decisiones que encontró otra IA",
+          "total": "Total respondidas"
+        },
+        "takeaway": "Buscar por significado casi duplica las decisiones encontradas ({{hybridDecisions}} frente a {{textDecisions}} de {{decisionsTotal}}) y aporta una mejora moderada en preguntas sobre el código ({{hybridDev}} frente a {{textDev}} de {{devTotal}}).",
+        "caveatSameRandom": "«Solo palabras» es el propio buscador de palabras de Cobalt con su glosario español–inglés, no otro programa. En preguntas al azar no hay diferencia ({{ratio}} en ambos casos).",
+        "caveatDiffRandom": "«Solo palabras» es el propio buscador de palabras de Cobalt con su glosario español–inglés, no otro programa. En preguntas al azar: {{hybrid}} frente a {{text}}."
       },
       "withWithout": {
         "title": "Con Cobalt frente a sin Cobalt",
@@ -372,6 +396,14 @@
       "points": [
         { "title": "No accounts or servers", "body": "Your memories stay on your computer. Cobalt has no accounts, no servers of its own and no tracking." },
         { "title": "Shared across your AIs", "body": "What one AI learns is available to the others. Switch from Claude to Codex or Gemini and they still know the same things." },
+        {
+          "id": "meaning",
+          "title": "Understands what you ask, not just the words",
+          "body": "Ask in your own words or in another language: it searches by meaning, not just exact matches.",
+          "bodyWithBench": "Ask in your own words or in another language: it searches by meaning, not just exact matches. In our test it found {{hybrid}} of {{total}} decisions, compared with {{textOnly}} searching by words alone.",
+          "linkLabel": "See the comparison",
+          "linkHref": "#bench-meaning"
+        },
         { "title": "Tells you when it does not know", "body": "If Cobalt has nothing on what you ask, your AI tells you instead of making it up. If two notes contradict each other, it asks you which one is right." },
         { "title": "Flags what is out of date", "body": "If the file a memory came from has changed since, your AI knows and looks at it again." },
         { "title": "Saves tokens and shows it", "body": "It delivers only what is relevant, fitted to the limit each AI asks for, and shows you how much it saves." },
@@ -400,6 +432,22 @@
         "decisionsNote": "One AI saved {{total}} project decisions; another AI, in another conversation, found {{found}} without anyone repeating them.",
         "idleCpu": "Idle CPU",
         "idleCpuNote": "processor use when Cobalt is not doing anything"
+      },
+      "searchModes": {
+        "title": "What does searching by meaning add?",
+        "caption": "Same index, same {{total}} questions and same version: only the search method changes.",
+        "hybridLabel": "Meaning + word search (Cobalt)",
+        "textOnlyLabel": "Words only",
+        "barAlt": "{{mode}}: {{found}} of {{total}} ({{pct}})",
+        "groups": {
+          "development": "Development questions",
+          "control": "Control questions",
+          "decisions_found": "Decisions another AI found",
+          "total": "Total answered"
+        },
+        "takeaway": "Searching by meaning nearly doubles the decisions found ({{hybridDecisions}} vs {{textDecisions}} of {{decisionsTotal}}) and adds a moderate gain on code questions ({{hybridDev}} vs {{textDev}} of {{devTotal}}).",
+        "caveatSameRandom": "\"Words only\" is Cobalt's own word search with its Spanish–English glossary, not another program. Random questions show no difference ({{ratio}} in both).",
+        "caveatDiffRandom": "\"Words only\" is Cobalt's own word search with its Spanish–English glossary, not another program. On random questions: {{hybrid}} vs {{text}}."
       },
       "withWithout": {
         "title": "With vs without Cobalt",

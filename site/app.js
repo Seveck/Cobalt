@@ -376,6 +376,10 @@
 
   function renderWhy() {
     const t = state.copy[state.lang];
+    const modes = state.benchmark && state.benchmark.search_modes;
+    const hybridDec = modes && modes.hybrid ? parseRatioString(modes.hybrid.decisions_found) : null;
+    const textDec =
+      modes && modes.text_only ? parseRatioString(modes.text_only.decisions_found) : null;
 
     const pointsEl = document.getElementById("why-points");
     if (pointsEl) {
@@ -383,7 +387,21 @@
       t.why.points.forEach((point) => {
         const li = el("li", "point-entry");
         li.appendChild(el("h3", "item-title", point.title));
-        li.appendChild(el("p", "item-body", point.body));
+        const hasDecisionsBench =
+          point.id === "meaning" && point.bodyWithBench && hybridDec && textDec;
+        const bodyText = hasDecisionsBench
+          ? formatTemplate(point.bodyWithBench, {
+              hybrid: formatNumber(hybridDec.found),
+              textOnly: formatNumber(textDec.found),
+              total: formatNumber(hybridDec.total),
+            })
+          : point.body;
+        li.appendChild(el("p", "item-body", bodyText));
+        if (hasDecisionsBench && point.linkLabel && point.linkHref) {
+          const link = el("a", "point-link", point.linkLabel);
+          link.href = point.linkHref;
+          li.appendChild(link);
+        }
         pointsEl.appendChild(li);
       });
     }
@@ -449,6 +467,124 @@
     "answered_control",
     "answered_fresh_random",
   ];
+
+  function createSearchModeBarRow(modeLabel, ratio, variantClass, ts, tb) {
+    const pct = ratio.total > 0 ? Math.max(0, Math.min(100, (ratio.found / ratio.total) * 100)) : 0;
+    const found = formatNumber(ratio.found);
+    const total = formatNumber(ratio.total);
+    const row = el("div", `bench-bar-row ${variantClass}`);
+    const meta = el("div", "bench-bar-meta");
+    meta.appendChild(el("span", "bench-bar-label", modeLabel));
+    meta.appendChild(el("span", "bench-bar-value", formatTemplate(tb.units.ratio, { found, total })));
+    row.appendChild(meta);
+
+    const track = el("div", "bench-bar-track");
+    track.setAttribute("role", "img");
+    track.setAttribute(
+      "aria-label",
+      formatTemplate(ts.barAlt, {
+        mode: modeLabel,
+        found,
+        total,
+        pct: formatPercent(pct, { maximumFractionDigits: 0 }),
+      })
+    );
+    const fill = el("span", "bench-bar-fill");
+    fill.style.width = `${pct.toFixed(2)}%`;
+    track.appendChild(fill);
+    row.appendChild(track);
+    return row;
+  }
+
+  function renderBenchSearchModes(bench, tb) {
+    const block = document.getElementById("bench-meaning");
+    const sm = bench && bench.search_modes;
+    const ts = tb && tb.searchModes;
+    if (!block) return;
+    if (!sm || !sm.hybrid || !sm.text_only || !ts) {
+      block.hidden = true;
+      return;
+    }
+
+    const h = sm.hybrid;
+    const tx = sm.text_only;
+    const toTotalRatio = (obj) =>
+      Number.isFinite(obj.answered) && Number.isFinite(obj.total)
+        ? { found: obj.answered, total: obj.total }
+        : null;
+    const groups = [
+      { key: "development", hybrid: parseRatioString(h.development), textOnly: parseRatioString(tx.development) },
+      { key: "control", hybrid: parseRatioString(h.control), textOnly: parseRatioString(tx.control) },
+      { key: "decisions_found", hybrid: parseRatioString(h.decisions_found), textOnly: parseRatioString(tx.decisions_found) },
+      { key: "total", isTotal: true, hybrid: toTotalRatio(h), textOnly: toTotalRatio(tx) },
+    ].filter((g) => g.hybrid && g.textOnly);
+
+    if (groups.length === 0) {
+      block.hidden = true;
+      return;
+    }
+    block.hidden = false;
+
+    const captionEl = document.getElementById("bench-meaning-caption");
+    if (captionEl) {
+      const totalQ = Number.isFinite(h.total) ? h.total : bench.questions && bench.questions.total;
+      captionEl.textContent = Number.isFinite(totalQ)
+        ? formatTemplate(ts.caption, { total: formatNumber(totalQ) })
+        : "";
+    }
+
+    const listEl = document.getElementById("bench-meaning-list");
+    if (listEl) {
+      listEl.textContent = "";
+      groups.forEach((group) => {
+        const li = el("li", group.isTotal ? "bench-mode-group is-total" : "bench-mode-group");
+        li.appendChild(el("h4", "bench-mode-title", ts.groups[group.key] || group.key));
+        const bars = el("div", "bench-mode-bars");
+        bars.appendChild(createSearchModeBarRow(ts.hybridLabel, group.hybrid, "is-hybrid", ts, tb));
+        bars.appendChild(createSearchModeBarRow(ts.textOnlyLabel, group.textOnly, "is-text-only", ts, tb));
+        li.appendChild(bars);
+        listEl.appendChild(li);
+      });
+    }
+
+    const takeawayEl = document.getElementById("bench-meaning-takeaway");
+    if (takeawayEl) {
+      const hDec = parseRatioString(h.decisions_found);
+      const tDec = parseRatioString(tx.decisions_found);
+      const hDev = parseRatioString(h.development);
+      const tDev = parseRatioString(tx.development);
+      const ready = Boolean(hDec && tDec && hDev && tDev);
+      takeawayEl.textContent = ready
+        ? formatTemplate(ts.takeaway, {
+            hybridDecisions: formatNumber(hDec.found),
+            textDecisions: formatNumber(tDec.found),
+            decisionsTotal: formatNumber(hDec.total),
+            hybridDev: formatNumber(hDev.found),
+            textDev: formatNumber(tDev.found),
+            devTotal: formatNumber(hDev.total),
+          })
+        : "";
+      takeawayEl.hidden = !ready;
+    }
+
+    const caveatEl = document.getElementById("bench-meaning-caveat");
+    if (caveatEl) {
+      const hRand = parseRatioString(h.fresh_random);
+      const tRand = parseRatioString(tx.fresh_random);
+      if (hRand && tRand) {
+        const fmtRatio = (r) =>
+          formatTemplate(tb.units.ratio, { found: formatNumber(r.found), total: formatNumber(r.total) });
+        const same = hRand.found === tRand.found && hRand.total === tRand.total;
+        caveatEl.textContent = same
+          ? formatTemplate(ts.caveatSameRandom, { ratio: fmtRatio(hRand) })
+          : formatTemplate(ts.caveatDiffRandom, { hybrid: fmtRatio(hRand), text: fmtRatio(tRand) });
+        caveatEl.hidden = false;
+      } else {
+        caveatEl.textContent = "";
+        caveatEl.hidden = true;
+      }
+    }
+  }
 
   function renderBench() {
     const section = document.getElementById("bench");
@@ -538,6 +674,8 @@
         headlinesEl.appendChild(li);
       });
     }
+
+    renderBenchSearchModes(bench, tb);
 
     const wwCaption = document.getElementById("bench-with-without-caption");
     if (wwCaption && bench.questions && Number.isFinite(bench.questions.total)) {
