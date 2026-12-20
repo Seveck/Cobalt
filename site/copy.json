@@ -47,16 +47,31 @@
     "how": {
       "title": "Cómo funciona",
       "steps": [
-        { "title": "Instala Cobalt", "body": "Descarga el instalador para tu sistema. La primera vez prepara el buscador en tu equipo (unos 130 MB)." },
-        { "title": "Conecta tus IAs", "body": "En Conectores activas las IAs que usas. Cobalt las configura por ti; no tienes que editar archivos." },
-        { "title": "Trabaja como siempre", "body": "Tus IAs consultan Cobalt antes de preguntarte otra vez y te piden permiso antes de guardar nada, así que decides qué se queda." }
+        {
+          "title": "Instala Cobalt",
+          "body": "Descarga el instalador para tu sistema. La primera vez prepara el buscador en tu equipo (unos 130 MB)."
+        },
+        {
+          "title": "Conecta tus IAs",
+          "body": "En Conectores activas las IAs que usas. Cobalt las configura por ti; no tienes que editar archivos."
+        },
+        {
+          "title": "Trabaja como siempre",
+          "body": "Tus IAs consultan Cobalt antes de preguntarte otra vez y te piden permiso antes de guardar nada, así que decides qué se queda."
+        }
       ]
     },
     "why": {
       "title": "Por qué Cobalt",
       "points": [
-        { "title": "Sin cuentas ni servidores", "body": "Tus memorias se guardan en tu equipo. Cobalt no tiene cuentas ni servidores propios y no lleva ningún sistema de rastreo." },
-        { "title": "Compartida entre tus IAs", "body": "Lo que aprende una IA queda disponible para las demás. Si cambias de Claude a Codex o a Gemini, siguen sabiendo lo mismo." },
+        {
+          "title": "Sin cuentas ni servidores",
+          "body": "Tus memorias se guardan en tu equipo. Cobalt no tiene cuentas ni servidores propios y no lleva ningún sistema de rastreo."
+        },
+        {
+          "title": "Compartida entre tus IAs",
+          "body": "Lo que aprende una IA queda disponible para las demás. Si cambias de Claude a Codex o a Gemini, siguen sabiendo lo mismo."
+        },
         {
           "id": "meaning",
           "title": "Entiende lo que preguntas, no solo las palabras",
@@ -65,16 +80,37 @@
           "linkLabel": "Ver la comparación",
           "linkHref": "#bench-meaning"
         },
-        { "title": "Te dice cuándo no sabe", "body": "Si Cobalt no tiene nada sobre lo que preguntas, tu IA te lo dice en vez de inventar. Si dos notas se contradicen, te pregunta cuál es la buena." },
-        { "title": "Avisa de lo desactualizado", "body": "Si el archivo del que salió una memoria cambió desde entonces, tu IA lo sabe y lo vuelve a mirar." },
-        { "title": "Ahorra tokens y lo mide", "body": "Entrega solo lo relevante, ajustado al límite que pide cada IA, y te muestra cuánto te ahorra." },
-        { "title": "Varias IAs a la vez", "body": "Si pones a dos IAs a trabajar en paralelo, se reservan tareas y archivos y comparten un tablón para no pisarse." }
+        {
+          "title": "Te dice cuándo no sabe",
+          "body": "Si Cobalt no tiene nada sobre lo que preguntas, tu IA te lo dice en vez de inventar. Si dos notas se contradicen, te pregunta cuál es la buena."
+        },
+        {
+          "title": "Avisa de lo desactualizado",
+          "body": "Si el archivo del que salió una memoria cambió desde entonces, tu IA lo sabe y lo vuelve a mirar."
+        },
+        {
+          "title": "Ahorra tokens y lo mide",
+          "body": "Entrega solo lo relevante, ajustado al límite que pide cada IA, y te muestra cuánto te ahorra."
+        },
+        {
+          "title": "Varias IAs a la vez",
+          "body": "Si pones a dos IAs a trabajar en paralelo, se reservan tareas y archivos y comparten un tablón para no pisarse."
+        }
       ],
       "compareTitle": "Frente a otras formas de dar memoria a una IA",
       "compare": [
-        { "title": "Memorias en la nube", "body": "Guardan tus datos en servidores ajenos y cada servicio mantiene su propia memoria. Cobalt guarda todo en tu equipo y lo comparte entre todas tus IAs." },
-        { "title": "Archivos de notas por proyecto", "body": "Hay que escribirlos y mantenerlos a mano, y se cargan enteros en cada sesión. Cobalt busca solo lo relevante para cada pregunta." },
-        { "title": "La memoria propia de cada IA", "body": "Solo sirve dentro de esa herramienta; con Cobalt, todas tus IAs acceden a la misma memoria." }
+        {
+          "title": "Memorias en la nube",
+          "body": "Guardan tus datos en servidores ajenos y cada servicio mantiene su propia memoria. Cobalt guarda todo en tu equipo y lo comparte entre todas tus IAs."
+        },
+        {
+          "title": "Archivos de notas por proyecto",
+          "body": "Hay que escribirlos y mantenerlos a mano, y se cargan enteros en cada sesión. Cobalt busca solo lo relevante para cada pregunta."
+        },
+        {
+          "title": "La memoria propia de cada IA",
+          "body": "Solo sirve dentro de esa herramienta; con Cobalt, todas tus IAs acceden a la misma memoria."
+        }
       ]
     },
     "bench": {
@@ -209,7 +245,8 @@
         "savingsRange": "−{{min}} a −{{max}}",
         "ratio": "{{found}}/{{total}}",
         "arrow": "{{prev}} → {{curr}}"
-      }
+      },
+      "approxNote": "Son cifras aproximadas, medidas en un solo equipo (lo detallamos abajo, en «Cómo se midió»). En el tuyo pueden cambiar según el procesador, la memoria, el sistema y lo que tengas abierto, y también según tu proyecto y cómo pregunten tus IAs."
     },
     "ais": {
       "title": "Funciona con tus IAs",
@@ -275,19 +312,45 @@
         "En equipos modestos, el perfil Eco consume menos."
       ]
     },
-    "demo": { "title": "Cobalt en acción", "alt": "Cobalt mostrando el mapa 3D de la memoria" },
+    "demo": {
+      "title": "Cobalt en acción",
+      "alt": "Cobalt mostrando el mapa 3D de la memoria"
+    },
     "faq": {
       "title": "Preguntas frecuentes",
       "items": [
-        { "q": "¿Es gratis?", "a": "Sí, para uso personal y no comercial (licencia PolyForm Noncommercial). El código es público en GitHub." },
-        { "q": "¿Necesito internet?", "a": "Solo la primera vez para descargar el modelo de búsqueda, para recibir actualizaciones y si usas el Asistente con un proveedor en la nube. Tu memoria funciona sin conexión." },
-        { "q": "¿Mis IAs guardan cosas sin preguntarme?", "a": "No. Están configuradas para pedirte permiso antes de guardar algo, y lo que guardan aparece en Propuestas o en tu mapa para que lo revises." },
-        { "q": "¿Dónde se guardan mis datos?", "a": "En una carpeta de tu usuario en tu equipo. Puedes exportarlos, hacer copias y volver a un punto de restauración desde la app." },
-        { "q": "¿Funciona con mi IA?", "a": "Con cualquier IA compatible con MCP. Las más usadas se conectan en un clic desde Conectores." },
-        { "q": "¿Cómo se actualiza?", "a": "Cobalt te avisa cuando hay una versión nueva y, al actualizar, te muestra qué cambió." }
+        {
+          "q": "¿Es gratis?",
+          "a": "Sí, para uso personal y no comercial (licencia PolyForm Noncommercial). El código es público en GitHub."
+        },
+        {
+          "q": "¿Necesito internet?",
+          "a": "Solo la primera vez para descargar el modelo de búsqueda, para recibir actualizaciones y si usas el Asistente con un proveedor en la nube. Tu memoria funciona sin conexión."
+        },
+        {
+          "q": "¿Mis IAs guardan cosas sin preguntarme?",
+          "a": "No. Están configuradas para pedirte permiso antes de guardar algo, y lo que guardan aparece en Propuestas o en tu mapa para que lo revises."
+        },
+        {
+          "q": "¿Dónde se guardan mis datos?",
+          "a": "En una carpeta de tu usuario en tu equipo. Puedes exportarlos, hacer copias y volver a un punto de restauración desde la app."
+        },
+        {
+          "q": "¿Funciona con mi IA?",
+          "a": "Con cualquier IA compatible con MCP. Las más usadas se conectan en un clic desde Conectores."
+        },
+        {
+          "q": "¿Cómo se actualiza?",
+          "a": "Cobalt te avisa cuando hay una versión nueva y, al actualizar, te muestra qué cambió."
+        }
       ]
     },
-    "news": { "title": "Novedades", "new": "Nuevo", "fixed": "Corregido", "inProgress": "Próxima versión" },
+    "news": {
+      "title": "Novedades",
+      "new": "Nuevo",
+      "fixed": "Corregido",
+      "inProgress": "Próxima versión"
+    },
     "report": {
       "title": "¿Algo no funciona o tienes una idea?",
       "bug": "Reportar un fallo",
@@ -386,16 +449,31 @@
     "how": {
       "title": "How it works",
       "steps": [
-        { "title": "Install Cobalt", "body": "Download Cobalt for your system. The first time, it sets up search on your computer (about 130 MB)." },
-        { "title": "Connect your AIs", "body": "In Connectors, turn on the AIs you use. Cobalt configures them for you; no files to edit." },
-        { "title": "Work as usual", "body": "Your AIs check Cobalt before asking you again and ask your permission before saving anything, so you decide what stays." }
+        {
+          "title": "Install Cobalt",
+          "body": "Download Cobalt for your system. The first time, it sets up search on your computer (about 130 MB)."
+        },
+        {
+          "title": "Connect your AIs",
+          "body": "In Connectors, turn on the AIs you use. Cobalt configures them for you; no files to edit."
+        },
+        {
+          "title": "Work as usual",
+          "body": "Your AIs check Cobalt before asking you again and ask your permission before saving anything, so you decide what stays."
+        }
       ]
     },
     "why": {
       "title": "Why Cobalt",
       "points": [
-        { "title": "No accounts or servers", "body": "Your memories stay on your computer. Cobalt has no accounts, no servers of its own and no tracking." },
-        { "title": "Shared across your AIs", "body": "What one AI learns is available to the others. Switch from Claude to Codex or Gemini and they still know the same things." },
+        {
+          "title": "No accounts or servers",
+          "body": "Your memories stay on your computer. Cobalt has no accounts, no servers of its own and no tracking."
+        },
+        {
+          "title": "Shared across your AIs",
+          "body": "What one AI learns is available to the others. Switch from Claude to Codex or Gemini and they still know the same things."
+        },
         {
           "id": "meaning",
           "title": "Understands what you ask, not just the words",
@@ -404,16 +482,37 @@
           "linkLabel": "See the comparison",
           "linkHref": "#bench-meaning"
         },
-        { "title": "Tells you when it does not know", "body": "If Cobalt has nothing on what you ask, your AI tells you instead of making it up. If two notes contradict each other, it asks you which one is right." },
-        { "title": "Flags what is out of date", "body": "If the file a memory came from has changed since, your AI knows and looks at it again." },
-        { "title": "Saves tokens and shows it", "body": "It delivers only what is relevant, fitted to the limit each AI asks for, and shows you how much it saves." },
-        { "title": "Several AIs at once", "body": "When two AIs work in parallel, they reserve tasks and files and share a board so they do not get in each other's way." }
+        {
+          "title": "Tells you when it does not know",
+          "body": "If Cobalt has nothing on what you ask, your AI tells you instead of making it up. If two notes contradict each other, it asks you which one is right."
+        },
+        {
+          "title": "Flags what is out of date",
+          "body": "If the file a memory came from has changed since, your AI knows and looks at it again."
+        },
+        {
+          "title": "Saves tokens and shows it",
+          "body": "It delivers only what is relevant, fitted to the limit each AI asks for, and shows you how much it saves."
+        },
+        {
+          "title": "Several AIs at once",
+          "body": "When two AIs work in parallel, they reserve tasks and files and share a board so they do not get in each other's way."
+        }
       ],
       "compareTitle": "Compared with other ways to give an AI memory",
       "compare": [
-        { "title": "Cloud memories", "body": "They keep your data on someone else's servers and each service has its own memory. Cobalt keeps everything on your computer and shares it across all your AIs." },
-        { "title": "Per-project notes files", "body": "You have to write and maintain them by hand, and they are loaded whole in every session. Cobalt finds only what is relevant to each question." },
-        { "title": "Each AI's own memory", "body": "It stays inside that tool; with Cobalt, all your AIs read from the same memory." }
+        {
+          "title": "Cloud memories",
+          "body": "They keep your data on someone else's servers and each service has its own memory. Cobalt keeps everything on your computer and shares it across all your AIs."
+        },
+        {
+          "title": "Per-project notes files",
+          "body": "You have to write and maintain them by hand, and they are loaded whole in every session. Cobalt finds only what is relevant to each question."
+        },
+        {
+          "title": "Each AI's own memory",
+          "body": "It stays inside that tool; with Cobalt, all your AIs read from the same memory."
+        }
       ]
     },
     "bench": {
@@ -548,7 +647,8 @@
         "savingsRange": "−{{min}} to −{{max}}",
         "ratio": "{{found}}/{{total}}",
         "arrow": "{{prev}} → {{curr}}"
-      }
+      },
+      "approxNote": "These are approximate figures, measured on a single computer (details below, under “How it was measured”). On yours they may change with the processor, memory, operating system and what else is running, and also with your project and how your AIs ask."
     },
     "ais": {
       "title": "Works with your AIs",
@@ -614,19 +714,45 @@
         "On modest computers, the Eco profile uses less."
       ]
     },
-    "demo": { "title": "Cobalt in action", "alt": "Cobalt showing the 3D map of the memory" },
+    "demo": {
+      "title": "Cobalt in action",
+      "alt": "Cobalt showing the 3D map of the memory"
+    },
     "faq": {
       "title": "Frequently asked questions",
       "items": [
-        { "q": "Is it free?", "a": "Yes, for personal and non-commercial use (PolyForm Noncommercial license). The source code is public on GitHub." },
-        { "q": "Do I need internet?", "a": "Only the first time to download the search model, to get updates, and if you use the Assistant with a cloud provider. Your memory works offline." },
-        { "q": "Do my AIs save things without asking?", "a": "No. They are set up to ask your permission before saving anything, and what they save shows up in Proposals or on your map for you to review." },
-        { "q": "Where is my data stored?", "a": "In a folder in your user account on your computer. You can export it, make backups and go back to a restore point from the app." },
-        { "q": "Does it work with my AI?", "a": "With any MCP-compatible AI. The most common ones connect in one click from Connectors." },
-        { "q": "How does it update?", "a": "Cobalt tells you when a new version is out and, after updating, shows you what changed." }
+        {
+          "q": "Is it free?",
+          "a": "Yes, for personal and non-commercial use (PolyForm Noncommercial license). The source code is public on GitHub."
+        },
+        {
+          "q": "Do I need internet?",
+          "a": "Only the first time to download the search model, to get updates, and if you use the Assistant with a cloud provider. Your memory works offline."
+        },
+        {
+          "q": "Do my AIs save things without asking?",
+          "a": "No. They are set up to ask your permission before saving anything, and what they save shows up in Proposals or on your map for you to review."
+        },
+        {
+          "q": "Where is my data stored?",
+          "a": "In a folder in your user account on your computer. You can export it, make backups and go back to a restore point from the app."
+        },
+        {
+          "q": "Does it work with my AI?",
+          "a": "With any MCP-compatible AI. The most common ones connect in one click from Connectors."
+        },
+        {
+          "q": "How does it update?",
+          "a": "Cobalt tells you when a new version is out and, after updating, shows you what changed."
+        }
       ]
     },
-    "news": { "title": "What's new", "new": "New", "fixed": "Fixed", "inProgress": "Next version" },
+    "news": {
+      "title": "What's new",
+      "new": "New",
+      "fixed": "Fixed",
+      "inProgress": "Next version"
+    },
     "report": {
       "title": "Something not working, or have an idea?",
       "bug": "Report a bug",

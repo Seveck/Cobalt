@@ -737,7 +737,19 @@ figure {
 
 .bench-explainer {
   margin-top: 0.85rem;
+}
+
+/* Visible reminder that the numbers come from one computer. */
+.bench-approx {
+  max-width: 42rem;
+  margin-top: 1rem;
   margin-bottom: 2.5rem;
+  padding: 0.7rem 0.9rem;
+  border-left: 2px solid var(--cobalt-bright);
+  background-color: rgba(255, 255, 255, 0.03);
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
 }
 
 .bench-headlines {
