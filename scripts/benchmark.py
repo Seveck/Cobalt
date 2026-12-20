@@ -517,6 +517,19 @@ def watch_stop_signals():
     threading.Thread(target=wait, daemon=True).start()
 
 
+def set_text_only(db):
+    """Search by words only: the vector side gets weight 0 and its floor is out of reach, so a
+    result needs lexical support (the Spanish-English glossary is part of that side). The same
+    index and questions as the hybrid run, to show what the meaning-based side adds."""
+    with sqlite3.connect(db, timeout=30) as conn:
+        raw = conn.execute("SELECT value_json FROM app_config WHERE key = 'search'").fetchone()
+        cfg = json.loads(raw[0]) if raw else {}
+        cfg.setdefault("rrf", {})["vector_weight"] = 0.0
+        cfg["min_similarity"] = 1.0
+        conn.execute("INSERT OR REPLACE INTO app_config (key, value_json, updated_at) "
+                     "VALUES ('search', ?, datetime('now'))", (json.dumps(cfg),))
+
+
 def questions_only(a):
     """Search quality on an already indexed home: the database is restored from a pristine copy
     first, so every run starts from the same index and earlier runs' saved decisions are gone."""
@@ -532,7 +545,13 @@ def questions_only(a):
         partial.rename(pristine)
     shutil.rmtree(env.cobalt_home)
     shutil.copytree(pristine, env.cobalt_home, ignore=skip)
-    result = {"cobalt": a.label or "unlabelled", "mode": "questions-only (not for publishing)"}
+    result = {"cobalt": a.label or "unlabelled", "mode": "questions-only (not for publishing)",
+              "build": a.build or "unspecified"}
+    if a.text_only:
+        set_text_only(env.cobalt_home / "cobalt.db")
+        result["search"] = "text-only (full-text + glossary, no vectors)"
+    else:
+        result["search"] = "hybrid (default)"
     try:
         env.start_daemon()
         guard = Guard(env, dry_run=True)  # quality only: battery does not change it
@@ -577,6 +596,10 @@ def main():
     ap.add_argument("--only", help="dry run: use only this folder of the corpus (questions may miss)")
     ap.add_argument("--keep", action="store_true", help="keep the throwaway home (to inspect it)")
     ap.add_argument("--label", help="version label (Cobalt 0.1.2 and older have no --version)")
+    ap.add_argument("--build", help="how the binary was built (recorded in the results), e.g. "
+                    "'release: pnpm tauri build --no-bundle'")
+    ap.add_argument("--text-only", action="store_true",
+                    help="with --reuse: search by words only, to compare with the hybrid search")
     ap.add_argument("--reuse", help="questions only, on a home kept with --keep (no indexing, no "
                     "machine numbers): to compare search changes quickly. Not for publishing.")
     a = ap.parse_args()
@@ -600,7 +623,8 @@ def main():
     corpus_files = [p for p in env.project.rglob("*") if p.is_file()]
     version = a.label or env.run("--version").stdout.decode().strip()
     print(f"{version} · corpus {commit} · {len(corpus_files)} files · home {root}", flush=True)
-    result = {"cobalt": version, "corpus_commit": commit, "corpus_files": len(corpus_files),
+    result = {"cobalt": version, "build": a.build or "unspecified",
+              "corpus_commit": commit, "corpus_files": len(corpus_files),
               "machine": machine(), "tokenizer": "cl100k_base", "model": a.model}
 
     seed_models(env, Path(a.models), a.model)
