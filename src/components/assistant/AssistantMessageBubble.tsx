@@ -12,12 +12,12 @@ import {
   BookOpen,
   ChevronDown,
   Loader2,
+  MessageSquareText,
   RefreshCw,
   ShieldCheck,
   StopCircle,
   User,
 } from "lucide-react";
-import { GemIcon } from "@/components/icons/GemIcon";
 import { ErrorAlert } from "@/components/ui";
 import {
   extractInlineCitationIds,
@@ -288,7 +288,7 @@ export const AssistantMessageBubble = memo(function AssistantMessageBubble({
       <div className="rounded-[2px] border border-rule bg-surface-2/85 px-3.5 py-3">
         <div className="mb-1.5 flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-cobalt-ink">
-            <GemIcon size={10} aria-hidden />
+            <MessageSquareText size={10} aria-hidden />
             {provider ? provider.name : t("assistant.title")}
           </span>
 
