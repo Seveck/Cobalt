@@ -12,13 +12,13 @@ import {
   Loader2,
   Maximize2,
   MessageSquare,
+  MessageSquareText,
   Minimize2,
   Plus,
   Settings,
   Square,
   X,
 } from "lucide-react";
-import { GemIcon } from "@/components/icons/GemIcon";
 import { ErrorAlert, Select, Skeleton, type SelectOption } from "@/components/ui";
 import { isLocalProviderEndpoint } from "@/lib/assistant";
 import {
@@ -595,7 +595,7 @@ export function AssistantPanel() {
                 /* Empty state with example prompts */
                 <div className="py-6 text-center">
                   <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-[2px] border border-cobalt-rule bg-cobalt-wash text-cobalt-ink">
-                    <GemIcon size={18} aria-hidden />
+                    <MessageSquareText size={18} aria-hidden />
                   </div>
                   <h3 className="mt-3 text-sm font-semibold text-bone">
                     {t("assistant.emptyState.title")}
@@ -797,7 +797,7 @@ export function AssistantPanel() {
   const panelHeader = (
     <header className="flex shrink-0 items-center justify-between gap-2 border-b border-rule bg-surface px-4 py-2.5">
       <div className="flex min-w-0 items-center gap-2">
-        <GemIcon size={14} className="shrink-0 text-cobalt-ink" aria-hidden />
+        <MessageSquareText size={14} className="shrink-0 text-cobalt-ink" aria-hidden />
         <h2 className="truncate text-sm font-semibold tracking-tight text-bone">
           {t("assistant.title")}
         </h2>
