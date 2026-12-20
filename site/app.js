@@ -59,8 +59,15 @@
     }
   }
 
+  // A measured CPU average that rounds to 0 is shown as "< 0.1 %", never as an exact 0.
+  function formatCpuPercent(value) {
+    if (!Number.isFinite(value)) return "";
+    return value < 0.1 ? `< ${formatPercent(0.1)}` : formatPercent(value);
+  }
+
   function formatBenchUnit(unitKey, value, t) {
     if (!Number.isFinite(value)) return "";
+    if (unitKey === "pct" && value < 0.1) return formatCpuPercent(value);
     return formatTemplate(t.bench.units[unitKey], { value: formatNumber(value) });
   }
 
@@ -658,7 +665,7 @@
           }),
         },
         {
-          value: formatPercent(h.idle_cpu_pct),
+          value: formatCpuPercent(h.idle_cpu_pct),
           label: tb.headlines.idleCpu,
           note: tb.headlines.idleCpuNote,
         },

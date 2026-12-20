@@ -1,6 +1,6 @@
 {
-  "$comment": "Measured numbers shown in the website's benchmark section. Source: scripts/benchmark.py, run 2026-12-18 on one computer, corpus = Cobalt's own repository at commit a5e99f2 (436 files), tokenizer cl100k_base. 'previous' = Cobalt 0.1.2, 'current' = Cobalt 0.1.3 (measured on its release candidate). Facts only: edit these numbers only from a new measurement.",
-  "date": "2026-12-18",
+  "$comment": "Measured numbers shown in the website's benchmark section. Source: scripts/benchmark.py, run 2026-12-18 (previous version) and 2026-12-20 (current, release build of 0.1.3) on one computer, corpus = Cobalt's own repository at commit a5e99f2 (436 files), tokenizer cl100k_base. 'previous' = Cobalt 0.1.2, 'current' = Cobalt 0.1.3, the published release build. Facts only: edit these numbers only from a new measurement.",
+  "date": "2026-12-20",
   "machine": {
     "cpu": "Intel Core i3-8130U",
     "threads": 4,
@@ -20,21 +20,21 @@
     "decisions": 12
   },
   "headline": {
-    "tokens_saved_pct": 33,
+    "tokens_saved_pct": 32,
     "answered_pct": 55,
     "decisions_found": 11,
     "decisions_total": 12,
-    "idle_cpu_pct": 0.1
+    "idle_cpu_pct": 0.0
   },
   "with_without": {
     "tokens_without_total": 228149,
-    "tokens_with_total_including_reads_after_misses": 152334,
-    "tokens_with_results_only": 51537,
+    "tokens_with_total_including_reads_after_misses": 154343,
+    "tokens_with_results_only": 51576,
     "median_tokens_per_question_without": 3318,
-    "median_tokens_per_question_with": 921,
+    "median_tokens_per_question_with": 926,
     "saved_pct_documented_questions": [
       47,
-      57
+      55
     ],
     "saved_pct_fresh_random_questions": -3,
     "tokens_retyped_per_session_without": 297,
@@ -79,17 +79,17 @@
     {
       "metric": "tokens_with_reads_vs_without_pct",
       "previous": -14,
-      "current": -33
+      "current": -32
     },
     {
       "metric": "background_memory_mb",
       "previous": 672,
-      "current": 457
+      "current": 484
     },
     {
       "metric": "indexing_peak_memory_mb",
       "previous": 1327,
-      "current": 989
+      "current": 1035
     },
     {
       "metric": "files_indexed",
@@ -99,36 +99,36 @@
     {
       "metric": "indexing_minutes",
       "previous": 22,
-      "current": 31
+      "current": 29
     },
     {
       "metric": "search_ms_median",
       "previous": 83,
-      "current": 94
+      "current": 113
     },
     {
       "metric": "search_ms_p95",
       "previous": 100,
-      "current": 116
+      "current": 140
     }
   ],
   "speed_ms": {
-    "search_median": 94,
-    "search_p95": 116,
-    "save_median": 143,
-    "session_start_median": 64,
-    "startup_s": 2
+    "search_median": 113,
+    "search_p95": 140,
+    "save_median": 166,
+    "session_start_median": 67,
+    "startup_s": 1
   },
   "resources": {
-    "idle_cpu_pct": 0.1,
-    "indexing_cpu_avg_pct": 40,
-    "background_memory_mb": 457,
-    "window_extra_memory_mb": 323,
-    "idle_memory_no_projects_rss_mb": 580,
-    "window_open_rss_mb": 836,
-    "indexing_peak_rss_mb": 989,
+    "idle_cpu_pct": 0.0,
+    "indexing_cpu_avg_pct": 41,
+    "background_memory_mb": 484,
+    "window_extra_memory_mb": 312,
+    "idle_memory_no_projects_rss_mb": 578,
+    "window_open_rss_mb": 822,
+    "indexing_peak_rss_mb": 1035,
     "disk_mb": 45,
-    "program_mb": 83,
+    "program_mb": 84,
     "search_model_mb": 118,
     "search_model": "granite-embedding-97m-multilingual-r2"
   },
