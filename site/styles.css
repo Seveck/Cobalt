@@ -1693,13 +1693,6 @@ figure {
     padding-block: 0.85rem;
   }
 
-  .site-nav {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 1.4rem;
-  }
-
   .header-actions {
     gap: 0.85rem;
   }
@@ -1711,12 +1704,6 @@ figure {
   .header-download {
     padding: 0.4rem 0.9rem;
     font-size: 0.85rem;
-  }
-
-  .nav-toggle,
-  .nav-backdrop,
-  .nav-drawer {
-    display: none;
   }
 
   .hero {
@@ -1810,7 +1797,23 @@ figure {
   }
 }
 
-@media (min-width: 1020px) {
+/* Six links fit in one row from 1100 px; below that the ☰ menu is used (also in app.js/docs.js). */
+@media (min-width: 1100px) {
+  .site-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.4rem;
+  }
+
+  .nav-toggle,
+  .nav-backdrop,
+  .nav-drawer {
+    display: none;
+  }
+}
+
+@media (min-width: 1200px) {
   .header-inner {
     gap: 1.5rem;
   }

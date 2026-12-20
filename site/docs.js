@@ -1500,7 +1500,7 @@
       }
     });
 
-    const desktopMedia = window.matchMedia("(min-width: 860px)");
+    const desktopMedia = window.matchMedia("(min-width: 1100px)");
     const onDesktopChange = (e) => {
       if (e.matches && state.drawerOpen) setDrawerOpen(false);
       if (e.matches && state.navDrawerOpen) setNavDrawerOpen(false);
