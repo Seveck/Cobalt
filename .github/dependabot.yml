@@ -20,6 +20,11 @@ updates:
     groups:
       rust-minor-and-patch:
         update-types: [minor, patch]
+    # The optional lancedb store shares its arrow types with ours: a major arrow update must
+    # land together with the lancedb release that uses it, so it is done by hand, not alone.
+    ignore:
+      - dependency-name: "arrow-*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /
