@@ -223,6 +223,52 @@ DECISIONS = [
      "How are dates stored?"),
 ]
 
+# Frozen 2026-12-21, before any embedding-model comparison: decisions saved in one language and
+# asked for in the other (Cobalt serves Spanish and English speakers equally). Six each way.
+# Measured after DECISIONS and reported apart, so earlier results stay comparable.
+CROSS_DECISIONS = [
+    ("Decisión: los registros de auditoría se guardan 90 días y después se borran solos.",
+     "How long do we keep the audit logs?"),
+    ("Decisión: el tema oscuro es el predeterminado; el claro se activa desde el perfil.",
+     "Which theme is the default, light or dark?"),
+    ("Corrección: el correo de bienvenida no llegaba porque el dominio no tenía registro SPF; se añadió en el DNS.",
+     "Why was the welcome email not being delivered?"),
+    ("Regla: toda migración de la base de datos debe poder revertirse y se prueba antes en una copia de producción.",
+     "What rules apply to database migrations?"),
+    ("Decisión: las contraseñas se protegen con Argon2id y no con bcrypt.",
+     "Which password hashing algorithm do we use?"),
+    ("Preferencia del equipo: los pull requests se revisan en menos de 24 horas.",
+     "How quickly should pull requests be reviewed?"),
+    ("Decision: feature flags live in the config service and are cached for 60 seconds.",
+     "¿Dónde se guardan los interruptores de funciones y cuánto tiempo se cachean?"),
+    ("Fix: search results were duplicated because the index was rebuilt twice at startup; the second rebuild was removed.",
+     "¿Por qué salían resultados repetidos en la búsqueda?"),
+    ("Decision: uploads larger than 25 MB are rejected before they reach the server.",
+     "¿Cuál es el tamaño máximo de un archivo subido?"),
+    ("Rule: every public endpoint is rate limited to 100 requests per minute per IP address.",
+     "¿Cuántas peticiones por minuto se permiten por cada IP?"),
+    ("Decision: the mobile app only talks to the GraphQL gateway, never to the services directly.",
+     "¿Con qué se comunica la aplicación móvil?"),
+    ("Fix: the nightly report was empty because the job ran in UTC while the data used local time; it now uses the business time zone.",
+     "¿Por qué el informe nocturno salía vacío?"),
+]
+
+
+def cross_language(saver, asker):
+    """Saves CROSS_DECISIONS with one AI and asks for them with another; ranks per direction."""
+    for content, _ in CROSS_DECISIONS:
+        timed_call(saver, "save_memory", {"content": content, "category": "decision", "confidence": 1})
+    rows = []
+    for content, question in CROSS_DECISIONS:
+        st, *_ = timed_call(asker, "search_memory", {"query": question})
+        rank = next((i + 1 for i, h in enumerate(hits(st))
+                     if content[:60] in (h.get("content") or "")), None)
+        rows.append({"question": question, "rank": rank,
+                     "direction": "en_asks_es" if not question.startswith("¿") else "es_asks_en"})
+    found = lambda d: sum(r["rank"] is not None for r in rows if r["direction"] == d)
+    return {"en_question_spanish_note": f"{found('en_asks_es')}/6",
+            "es_question_english_note": f"{found('es_asks_en')}/6", "per_decision": rows}
+
 
 class Sampler:
     """Samples RSS and CPU of the Cobalt process (and its children) once per second."""
@@ -569,6 +615,9 @@ def questions_only(a):
             st, *_ = timed_call(other, "search_memory", {"query": question})
             per_decision.append(next((i + 1 for i, h in enumerate(hits(st))
                                       if content[:60] in (h.get("content") or "")), None))
+        saver = Session(env, "claude-code")
+        result["cross_language"] = cross_language(saver, other)
+        saver.close()
         other.close()
         guard.check("questions")
         result["context"] = context_summary(result["questions"])
@@ -730,6 +779,9 @@ def main():
             with_tokens += tokens(text)
             per_decision.append({"question": question, "rank": rank, "results": len(hits(st)),
                                  "top": [(h.get("content") or "")[:80] for h in hits(st)[:3]]})
+        saver = Session(env, "claude-code")
+        result["cross_language"] = cross_language(saver, other)
+        saver.close()
         other.close()
         hook = json.dumps({"hook_event_name": "SessionStart", "session_id": "bench2",
                            "cwd": str(env.project), "source": "startup"})
