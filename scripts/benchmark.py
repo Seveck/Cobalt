@@ -254,13 +254,24 @@ CROSS_DECISIONS = [
 ]
 
 
-def cross_language(saver, asker):
+def fresh_search(env, query, client="codex"):
+    """One question = one new AI session. Within a session Cobalt does not resend a memory it
+    already sent (it comes back as `already_sent`, without its text), so asking unrelated
+    questions in one session would count answers it did find, earlier, as misses."""
+    session = Session(env, client)
+    try:
+        return timed_call(session, "search_memory", {"query": query})
+    finally:
+        session.close()
+
+
+def cross_language(saver, env):
     """Saves CROSS_DECISIONS with one AI and asks for them with another; ranks per direction."""
     for content, _ in CROSS_DECISIONS:
         timed_call(saver, "save_memory", {"content": content, "category": "decision", "confidence": 1})
     rows = []
     for content, question in CROSS_DECISIONS:
-        st, *_ = timed_call(asker, "search_memory", {"query": question})
+        st, *_ = fresh_search(env, question)
         rank = next((i + 1 for i, h in enumerate(hits(st))
                      if content[:60] in (h.get("content") or "")), None)
         rows.append({"question": question, "rank": rank,
@@ -467,10 +478,10 @@ def not_indexed(db, project):
     return missing
 
 
-def ask(session, env, questions):
+def ask(env, questions):
     rows = []
     for question, truth in questions:
-        st, text, err, ms = timed_call(session, "search_memory", {"query": question})
+        st, text, err, ms = fresh_search(env, question, "claude-code")
         found = [(h.get("file_path") or "").replace("\\", "/") for h in hits(st)]
         hit = any(any(f.endswith(t) for t in truth) for f in found)
         sizes = [tokens((env.project / t).read_text(encoding="utf-8", errors="replace"))
@@ -603,22 +614,20 @@ def questions_only(a):
         guard = Guard(env, dry_run=True)  # quality only: battery does not change it
         time.sleep(30)  # let the start-up check of the watched folder settle
         s = Session(env, "claude-code")
-        result["questions"] = ask(s, env, QUESTIONS)
-        result["heldout_questions"] = ask(s, env, HELDOUT)
-        result["fresh_questions"] = ask(s, env, FRESH)
+        result["questions"] = ask(env, QUESTIONS)
+        result["heldout_questions"] = ask(env, HELDOUT)
+        result["fresh_questions"] = ask(env, FRESH)
         for content, _ in DECISIONS:
             timed_call(s, "save_memory", {"content": content, "category": "decision", "confidence": 1})
         s.close()
-        other = Session(env, "codex")
         per_decision = []
         for content, question in DECISIONS:
-            st, *_ = timed_call(other, "search_memory", {"query": question})
+            st, *_ = fresh_search(env, question)
             per_decision.append(next((i + 1 for i, h in enumerate(hits(st))
                                       if content[:60] in (h.get("content") or "")), None))
         saver = Session(env, "claude-code")
-        result["cross_language"] = cross_language(saver, other)
+        result["cross_language"] = cross_language(saver, env)
         saver.close()
-        other.close()
         guard.check("questions")
         result["context"] = context_summary(result["questions"])
         result["context_heldout"] = context_summary(result["heldout_questions"])
@@ -740,9 +749,9 @@ def main():
         guard.check("idle")
         s = Session(env, "claude-code")
         search_start = time.time()
-        rows = ask(s, env, QUESTIONS)
-        heldout = ask(s, env, HELDOUT)
-        fresh = ask(s, env, FRESH)
+        rows = ask(env, QUESTIONS)
+        heldout = ask(env, HELDOUT)
+        fresh = ask(env, FRESH)
         guard.check("questions")
         result["search_cost"] = summary(sampler.window(search_start, time.time()))
         result["questions"] = rows
@@ -768,10 +777,9 @@ def main():
             save_ms.append(ms)
         s.close()
         result["latency_ms"]["save_p50"] = pct(save_ms, 50)
-        other = Session(env, "codex")
         found, with_tokens, per_decision = 0, 0, []
         for content, question in DECISIONS:
-            st, text, err, ms = timed_call(other, "search_memory", {"query": question})
+            st, text, err, ms = fresh_search(env, question)
             rank = next((i + 1 for i, h in enumerate(hits(st))
                          if (h.get("content") or "").strip() == content
                          or content[:60] in (h.get("content") or "")), None)
@@ -780,9 +788,8 @@ def main():
             per_decision.append({"question": question, "rank": rank, "results": len(hits(st)),
                                  "top": [(h.get("content") or "")[:80] for h in hits(st)[:3]]})
         saver = Session(env, "claude-code")
-        result["cross_language"] = cross_language(saver, other)
+        result["cross_language"] = cross_language(saver, env)
         saver.close()
-        other.close()
         hook = json.dumps({"hook_event_name": "SessionStart", "session_id": "bench2",
                            "cwd": str(env.project), "source": "startup"})
         starts = []
