@@ -1,0 +1,59 @@
+# cargo-deny: checks every Rust dependency for known vulnerabilities (RustSec), licenses that
+# Cobalt cannot ship, and packages from unknown sources. Run locally with `cargo deny check`;
+# CI runs it on every pull request, on main and every Monday (.github/workflows/security.yml).
+
+[graph]
+all-features = true
+
+[advisories]
+# Every vulnerability fails the check, in any crate. An unmaintained crate fails when Cobalt
+# depends on it directly (indirect ones are their parent crate's to replace), unless listed here
+# with the reason and the plan to replace it.
+unmaintained = "workspace"
+yanked = "deny"
+ignore = [
+  # chrono is unmaintained, with no known vulnerability. Replacing it (jiff or time) touches
+  # cobalt-core, cobalt-store, cobalt-mcp and the app: planned as its own change.
+  { id = "RUSTSEC-2026-0543", reason = "unmaintained, no vulnerability; migration planned" },
+]
+
+[licenses]
+# Permissive licenses only, plus MPL-2.0 (file-level copyleft: changes to those files stay
+# public, which Cobalt never needs to make). GPL/AGPL code cannot be shipped under Cobalt's
+# license, so it is never allowed. A crate offered under several licenses passes when one of
+# them is on this list (e.g. r-efi: MIT OR Apache-2.0 OR LGPL-2.1-or-later).
+allow = [
+  "MIT",
+  "MIT-0",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "BSL-1.0",
+  "ISC",
+  "Zlib",
+  "0BSD",
+  "CC0-1.0",
+  "Unlicense",
+  "Unicode-3.0",
+  "CDLA-Permissive-2.0",
+  "MPL-2.0",
+]
+confidence-threshold = 0.93
+
+[licenses.private]
+# Cobalt's own crates are never published (publish = false); their license is LICENSE.
+ignore = true
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+# Only crates.io. A dependency from any other registry or a git repository fails the check
+# until it is reviewed and added here.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

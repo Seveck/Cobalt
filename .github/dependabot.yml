@@ -1,0 +1,56 @@
+# Dependabot: weekly update pull requests for Rust crates, npm packages (pnpm) and the GitHub
+# Actions the workflows use (pinned by commit hash; Dependabot keeps the hash and its comment
+# current). Security fixes are opened as soon as an advisory is published, outside this schedule.
+# Every update goes through the same checks and review as any other pull request.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    # Wait a week after a version is published: hijacked packages are usually caught and pulled
+    # within days. Security updates are not delayed.
+    cooldown:
+      default-days: 7
+    labels: [dependencies, rust]
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      rust-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    # Wait a week after a version is published: hijacked packages are usually caught and pulled
+    # within days. Security updates are not delayed.
+    cooldown:
+      default-days: 7
+    labels: [dependencies, javascript]
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    # Wait a week after a version is published: hijacked packages are usually caught and pulled
+    # within days. Security updates are not delayed.
+    cooldown:
+      default-days: 7
+    labels: [dependencies, github-actions]
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      actions:
+        patterns: ["*"]
