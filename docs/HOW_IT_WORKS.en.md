@@ -106,10 +106,12 @@ on its own stays a **proposal** until you accept it.
   project are global and apply everywhere. Code marked as reusable is searched across all projects.
 - **Subfolders count as the same project.** An unknown folder creates a new, empty project. Your
   home folder and the root of the disk are never a project: there only global memories are used.
-- **Languages.** Meaning-based search relates Spanish and English text, but a short note is found
-  best when searched in the language it was written in. That is why the instructions tell the AI to
-  search code in English and your notes in their language, and to repeat the search in the other
-  language when it finds no answer.
+- **Languages.** Meaning-based search relates text across languages, but a short note is found best
+  when searched in the language it was written in. That is why AIs save memories in English, the
+  language of code, whatever language the person speaks, and always talk to them in theirs. They
+  search in English first and, when that finds no answer, repeat the search in the person's
+  language, where their notes and documents may be. If the person prefers another language, the AI
+  explains once why English is recommended and then respects their choice.
 - **It indexes your files** in pieces that respect paragraphs and lines, and watches for changes to
   keep them current. A `.memoryignore` file decides what is not indexed, and files holding
   credentials are never indexed.

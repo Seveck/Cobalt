@@ -111,10 +111,12 @@ propone por su cuenta queda como **propuesta** hasta que tú la aceptes.
 - **Las subcarpetas cuentan como el mismo proyecto.** Una carpeta desconocida crea un proyecto nuevo
   y vacío. Tu carpeta personal y la raíz del disco nunca son un proyecto: ahí solo se usan las
   memorias globales.
-- **Idiomas.** La búsqueda por significado relaciona textos en español e inglés, pero una nota corta
-  se encuentra mejor buscándola en el idioma en que se escribió. Por eso las instrucciones dicen a
-  la IA que busque el código en inglés y tus notas en su idioma, y que repita la búsqueda en el
-  otro idioma si no encuentra la respuesta.
+- **Idiomas.** La búsqueda por significado relaciona textos en distintos idiomas, pero una nota corta
+  se encuentra mejor buscándola en el idioma en que se escribió. Por eso las IAs guardan las memorias
+  en inglés, el idioma del código, hable el idioma que hable la persona, y le hablan siempre en el
+  suyo. Buscan primero en inglés y, si no encuentran la respuesta, repiten en el idioma de la
+  persona, en el que pueden estar sus notas y documentos. Si la persona prefiere otro idioma, la IA
+  le explica una vez por qué se recomienda el inglés y después respeta su elección.
 - **Indexa tus archivos** en trozos que respetan párrafos y líneas, y vigila los cambios para
   mantenerlos al día. Un archivo `.memoryignore` decide qué no se indexa, y nunca indexa archivos con
   credenciales.

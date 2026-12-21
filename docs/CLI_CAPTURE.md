@@ -50,7 +50,8 @@ instructions file (backup `.bak-<stamp>` first, keeping only the oldest and the 
 - Daemon handling: emits `cobalt://cli-activity`; edited files under a project are re-indexed
   immediately; on `Stop`/`SessionEnd`/Codex `agent-turn-complete` (if `capture.session_handoffs`)
   it creates/refreshes an automatic **handoff** for the project from the last assistant message
-  (scrubbed, ≤ 250 tokens) plus touched files — ephemeral, never permanent memory.
+  (scrubbed, ≤ 250 tokens) plus touched files — ephemeral, never permanent memory. Since v1.51.0
+  only a session that changed files leaves one: a turn that only answered questions does not.
 
 ### 3.1 Generic hook format (any tool, v1.5.0)
 Any source name other than `claude`, `codex`, `gemini`, `git` uses this format; the source becomes
@@ -70,17 +71,18 @@ optional `X-Cobalt-Cwd` header). Unknown events are ignored.
   as above) with `message` + the session's touched files.
 
 ### 3.2 Context at session start (v1.13.0, `capture.session_context`, default on)
-On `SessionStart` (startup, resume, clear and compact), the Claude Code and Gemini CLI hooks
-ask the daemon for context. The hook (`cobalt --hook claude|gemini`) sends `{"cobalt_context": …}`,
+On `SessionStart` (startup, resume, clear and compact), the Claude Code, Gemini CLI and
+Antigravity hooks ask the daemon for context. The hook (`cobalt --hook claude|gemini`) sends `{"cobalt_context": …}`,
 and the daemon returns what `list_project_rules` + `resume_handoff` would return for that cwd's
-project: rules, preferences and the latest unconsumed handoff, which is then marked consumed by
-that client. The result is capped at 6,000 characters. The hook prints
+project: rules, preferences, the project's recent decisions and notes, and the latest unconsumed
+handoff. The handoff is only shown, not taken: the AI calls `resume_handoff` when it picks up that
+work, which marks it taken so other AIs stop seeing it. The result is capped at 6,000 characters. The hook prints
 `{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"…"}}`, the documented
 shape for both clients. It prints nothing when Cobalt is closed, when there is nothing to say,
 or when the option is off, and it never blocks the session (waits ≤ 4 s). Codex has no
 SessionStart hook; it relies on the global instructions.
 
-### 3.3 Memory proposals (v1.14.0, `capture.proposals`, default on)
+### 3.3 Memory proposals (v1.14.0, `capture.proposals`, off by default since v1.36.0)
 At each turn/session end (Claude `Stop`/`SessionEnd`, Gemini `AfterAgent`/`SessionEnd`, Codex
 `agent-turn-complete`, generic `turn_end`/`session_end` with optional `user_message`), Cobalt
 looks at the AI's last message for **decisions** and **fixes** (root cause + solution) and at the

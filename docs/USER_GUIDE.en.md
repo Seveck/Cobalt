@@ -471,7 +471,7 @@ Where: Connectors → Automatic capture.
 
 With global instructions on, the AI asks you before saving anything in Cobalt and shows what it would save. If you say yes, it saves it (and starts Cobalt in the background if it is closed). If you say no, nothing is saved. The instructions update themselves when Cobalt updates.
 
-The instructions also tell the AI which language to search in, because it changes what it finds: code is searched in English (it is almost always written in English) and your decisions and notes in the language you wrote them in. If a search does not answer, the AI repeats it once in the other language and with more text before reading files. You can ask the AI to save notes in one language (for example English, like the code) and always show them to you in yours. It keeps answering you in your language. The first time, the AI recommends writing code in English so Cobalt finds it better; if you agree, it writes new code in English even when you talk to it in another language (it does not translate or rename existing code unless you ask), and it offers to save your answer so it does not ask again.
+The instructions also teach the AI Cobalt's best practices. It saves memories in English whatever language you speak, because code is written in English and a note is found best when it is searched in its own language; function names, paths, error messages and your quoted words are never translated. It always talks to you in your language, also when it shows what it would save. It searches in English first with specific words and, if that does not answer, repeats once in your language (your notes and documents may be in it) before reading files. Each memory must make sense on its own; it never saves logs, whole files, keys or temporary state, and when a decision changes it updates the old one instead of saving another. If you prefer something done differently, for example saving in Spanish, the AI explains once why the other way is recommended, then does it your way and offers to save your choice as a preference. The first time, the AI recommends writing code in English so Cobalt finds it better; if you agree, it writes new code in English even when you talk to it in another language (it does not translate or rename existing code unless you ask), and it offers to save your answer so it does not ask again.
 
 Limits: Codex CLI sends handoffs at the end of its turn. Claude Code, Gemini CLI, and Antigravity also send activity when they start. Read-only pauses saving captured information.
 
@@ -1378,7 +1378,7 @@ Yes. It gives you steps and a Take me there button. You can also open Help.
 - **Can I take a template out of the Library and keep the note?** Yes. Click **Retire**.
 - **Can I pin a rule for my AI assistants?** Yes. Turn on **Nuclear Law** in **Memory details → More details → Governance**.
 - **Can I hide a memory and get it back later?** Yes. Use **Archive**, then **Restore memory**.
-- **Can I delete all memories from one source with one button?** Not yet. Deleting by source is planned.
+- **Can I delete all memories from one source with one button?** Yes, from Map → More tools → Clean up duplicates → By origin. Cobalt creates a restore point first.
 - **Can I see which AI read a memory?** Yes. Check **More details → AI tools using this memory** in Memory details.
 - **Can I replay an AI search on the map?** Yes. Use **Replay in 3D** in **Request History**.
 - **Can I see how much money I saved?** Yes, as an estimate. Set your prices in **Settings → Advanced options → Savings**.
@@ -1404,11 +1404,12 @@ Yes. It gives you steps and a Take me there button. You can also open Help.
 - **Can I turn on study, meeting, or journal tools?** Not yet. Those tools and profiles are planned.
 - **Can I stop the map from spinning?** Yes. Use **Pause rotation** or turn on **Reduced motion**. It also stops on its own after 3 minutes without use and resumes when you move the mouse.
 - **Can I save a graph of my projects by day?** Yes. Ask chat to save the graph and open it in **My graphs**.
-- **Can I import a graph file from the selector?** Not yet. **My graphs** lets you open, export, and delete saved graphs.
+- **Can I import a graph file someone shared with me?** Yes. In the graph builder press Import and choose the `.cobalt-graph` file. **My graphs** lets you open, export and delete saved graphs.
 - **Can I share a theme with someone else?** Yes. Click **Export** in **My themes** and share the file.
 - **Can I publish my theme in the community catalog?** Not yet. Publishing is planned.
 - **Can I protect a note so my AI assistants can't read it?** Yes. Click **Encrypt** in **Memory details → Content**.
 - **Can I keep one project's decisions out of another?** Yes, always. Each AI gets the memories of the project it works in plus the global ones; your other projects only if you ask.
+- **Can my AI save memories in my own language?** Yes. Ask it: it explains once why English is recommended and, if you still prefer yours, saves them in your language and offers to save that choice as a preference.
 - **Can I move encrypted notes and checkpoints to another device?** Not yet. Portable backups skip both. Support for moving them is planned.
 - **Can I protect a portable backup with a password?** Yes. Use **Settings → Data & tools → Backup** and enter a password for the file.
 - **Can I put a password on a capsule?** Not yet. Use **Backup** if you need a password-protected copy.
@@ -1416,5 +1417,5 @@ Yes. It gives you steps and a Take me there button. You can also open Help.
 - **Can I install any search engine or model as an add-on?** Not yet. Add-ons and custom models are planned.
 - **Can I use Cobalt on a phone or sync it across my devices?** Not yet. A mobile app and encrypted sync are long-term plans.
 - **Can I share my memory live with my team?** Not yet. Shared memories are a long-term plan.
-- **Can I get signed automatic updates?** Not yet. It's planned.
+- **Can I get signed automatic updates?** Yes. Cobalt tells you when a new version is out, downloads it, checks its digital signature and installs it when you press Update now.
 - **Can I uninstall Cobalt, its connections, and all its data from Settings?** Yes. Use **Settings → Advanced options → Uninstall Cobalt**; you can save a copy of your memories first.
