@@ -217,6 +217,32 @@ pub fn refresh_global_rules(dirs: &PlatformDirs) -> usize {
     changed
 }
 
+/// The AI client behind an MCP `clientInfo.name`, for the clients that read Cobalt's global
+/// rules file (names seen in real sessions: `claude-code`, `codex-mcp-client`,
+/// `antigravity-client`, `gemini-cli-mcp-client`).
+pub(crate) fn rules_client(name: &str) -> Option<AiClient> {
+    let name = name.trim().to_ascii_lowercase();
+    if name == "claude-code" {
+        Some(AiClient::ClaudeCode)
+    } else if name.starts_with("codex") {
+        Some(AiClient::CodexCli)
+    } else if name.starts_with("gemini-cli") {
+        Some(AiClient::GeminiCli)
+    } else if name.starts_with("antigravity") {
+        Some(AiClient::Antigravity)
+    } else {
+        None
+    }
+}
+
+/// `true` when the client's global rules file holds the current Cobalt block, so the AI already
+/// has every rule and the MCP server instructions can stay short (v1.53.0).
+pub(crate) fn has_current_rules(client: AiClient, dirs: &PlatformDirs) -> bool {
+    global_file(client, dirs)
+        .and_then(|path| std::fs::read_to_string(path).ok())
+        .is_some_and(|text| text.contains(&format!("{BEGIN}\n{GLOBAL_RULES}\n{END}")))
+}
+
 fn hook_command(exe: &Path, source: &str) -> String {
     format!("\"{}\" {HOOK_FLAG} {source}", exe.to_string_lossy())
 }
@@ -756,6 +782,32 @@ mod tests {
         // Up to date (or not installed): nothing to do.
         assert_eq!(refresh_global_rules(&d), 0);
         assert_eq!(std::fs::read_to_string(&file).unwrap(), text);
+    }
+
+    #[test]
+    fn short_instructions_only_for_clients_with_the_current_rules() {
+        assert_eq!(rules_client("claude-code"), Some(AiClient::ClaudeCode));
+        assert_eq!(rules_client("codex-mcp-client"), Some(AiClient::CodexCli));
+        assert_eq!(
+            rules_client("antigravity-client"),
+            Some(AiClient::Antigravity)
+        );
+        assert_eq!(
+            rules_client("gemini-cli-mcp-client"),
+            Some(AiClient::GeminiCli)
+        );
+        assert_eq!(rules_client("claude-ai"), None);
+        assert_eq!(rules_client("cursor-vscode"), None);
+        let root = tempfile::tempdir().unwrap();
+        let d = dirs(root.path());
+        assert!(!has_current_rules(AiClient::ClaudeCode, &d));
+        let file = global_file(AiClient::ClaudeCode, &d).unwrap();
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, format!("# Mine\n{BEGIN}\n- Old rules.\n{END}\n")).unwrap();
+        assert!(!has_current_rules(AiClient::ClaudeCode, &d));
+        refresh_global_rules(&d);
+        assert!(has_current_rules(AiClient::ClaudeCode, &d));
+        assert!(!has_current_rules(AiClient::CodexCli, &d));
     }
 
     #[test]

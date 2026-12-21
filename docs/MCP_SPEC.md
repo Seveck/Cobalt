@@ -9,8 +9,9 @@ Code: `crates/cobalt-mcp`. Rust DTOs: `cobalt_core::mcp`.
 | stdio | Client launches `cobalt --mcp-stdio`; the bridge relays JSON-RPC to the single daemon over the local authenticated socket (auto-starts `cobalt --headless`). |
 | Streamable HTTP | `http://127.0.0.1:7437/mcp` (+ legacy SSE endpoint for older clients). Localhost only. |
 
-- Server name `cobalt`, version = app version. Capabilities: `tools` (with `listChanged`), `logging`.
+- Server name `cobalt`, version = app version. Capabilities: `tools` (`listChanged: false`), `logging`.
 - **Client identity** = `clientInfo.name` from `initialize` (fallback `unknown`). Every telemetry row and live pulse carries it.
+- **Server instructions** (`initialize.instructions`): the full rules and best practices, or, since v1.53.0, a short pointer for Claude Code, Codex, Gemini CLI and Antigravity when their global rules file already holds Cobalt's current rules block (same rules twice would cost ~700 tokens per session).
 - **Project resolution** (every tool with `project?`), first match wins:
   1. explicit `project` argument: exact project name, else an absolute path resolved by `projects.root_path` prefix;
   2. MCP roots (`roots/list`) when the client supports them;

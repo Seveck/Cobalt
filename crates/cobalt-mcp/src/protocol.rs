@@ -18,6 +18,12 @@ pub const SUPPORTED_PROTOCOL_VERSIONS: [&str; 4] =
 
 const ROOTS_REQUEST_ID: &str = "cobalt-roots";
 
+/// Sent instead of [`INSTRUCTIONS`] to an AI whose global rules file already holds Cobalt's
+/// current rules (v1.53.0): the same text twice would cost ~700 tokens every session.
+const INSTRUCTIONS_WITH_RULES: &str = "Cobalt is the user's persistent memory shared by all their \
+AI tools. Your global instructions have a \"Cobalt\" section with its rules and best practices: \
+follow every one. Full guide, section Best practices: GET http://127.0.0.1:7437/api/v1/guide.";
+
 const INSTRUCTIONS: &str = "Cobalt is the user's persistent memory shared by all their AI tools. \
 At session start and after switching projects, call list_project_rules unless its rules are already \
 in your context (Cobalt's session hook adds them): obey LAW lines, follow PREF lines. Call \
@@ -154,9 +160,23 @@ impl Session {
                 "protocolVersion": version,
                 "capabilities": { "tools": { "listChanged": false }, "logging": {} },
                 "serverInfo": { "name": SERVER_NAME, "title": "Cobalt", "version": env!("CARGO_PKG_VERSION") },
-                "instructions": INSTRUCTIONS,
+                "instructions": self.instructions(),
             }),
         )
+    }
+
+    /// The short instructions when this AI already reads Cobalt's current global rules.
+    fn instructions(&self) -> &'static str {
+        let has_rules =
+            crate::capture_install::rules_client(&self.ctx.client_name).is_some_and(|client| {
+                crate::connectors::PlatformDirs::detect()
+                    .is_ok_and(|dirs| crate::capture_install::has_current_rules(client, &dirs))
+            });
+        if has_rules {
+            INSTRUCTIONS_WITH_RULES
+        } else {
+            INSTRUCTIONS
+        }
     }
 
     fn tools_list(&self) -> Value {
