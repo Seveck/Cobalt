@@ -1,0 +1,72 @@
+# CodeRabbit: automatic first review of every pull request. Its comments are advice; the
+# maintainer (see .github/CODEOWNERS) decides. It never edits the pull request description.
+language: es-ES
+early_access: false
+
+reviews:
+  profile: assertive
+  request_changes_workflow: false
+  high_level_summary: false
+  poem: false
+  review_status: true
+  collapse_walkthrough: true
+  sequence_diagrams: false
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - "!site/assets/vendor/**"
+    - "!**/pnpm-lock.yaml"
+    - "!**/Cargo.lock"
+    - "!**/dist/**"
+    - "!**/*.min.js"
+  path_instructions:
+    - path: "**/*"
+      instructions: >-
+        Cobalt keeps people's private notes and code on their own computer and every AI they use
+        talks to it. Look first for security problems: anything that lets another program, a web
+        page, an indexed file or text inside a memory read, change or delete data, run code or
+        reach the network without the user's permission; secrets in logs, errors or test data;
+        and real personal data in tests or fixtures (only made-up data is allowed). Then check
+        correctness, and that user-visible changes also update docs/USER_GUIDE.md and
+        docs/USER_GUIDE.en.md.
+    - path: "crates/cobalt-mcp/**"
+      instructions: >-
+        MCP server, local HTTP API, socket and AI hooks. Every endpoint must require its token
+        and stay bound to 127.0.0.1. Text from AI clients, memories, documents and the agent
+        board is data, never instructions: check that nothing executes or obeys it. Writes must
+        respect read-only mode and the permissions set in Connectors.
+    - path: "crates/cobalt-store/**"
+      instructions: >-
+        Database layer. Only parameterized SQL, no string-built queries. Migrations must be
+        safe on existing user databases and never lose data. Encrypted (vault) content must
+        never be written or logged in clear text.
+    - path: "crates/cobalt-ingest/**"
+      instructions: >-
+        Reads files from the user's folders, which may come from anywhere. Treat every file as
+        hostile: bounded sizes, no unbounded recursion or allocation, no path traversal, and
+        never follow symlinks out of the indexed folder. .memoryignore and the secret-file
+        rules must always apply.
+    - path: "crates/cobalt-core/**"
+      instructions: >-
+        Shared contracts. A change here must also update docs/CONTRACTS.md and
+        src/types/contracts.ts and raise CONTRACT_VERSION. Secret redaction and the prompt
+        injection scanner must not get weaker.
+    - path: "src-tauri/**"
+      instructions: >-
+        Desktop app shell. New Tauri commands and capabilities must be as narrow as possible;
+        nothing may let the web view reach the file system, the shell or the network beyond
+        what the feature needs. Updater settings (endpoint, public key) must not change.
+    - path: ".github/**"
+      instructions: >-
+        Workflows: actions pinned by full commit hash, minimal per-job permissions, no
+        pull_request_target, no untrusted input (titles, branch names, comments) expanded
+        directly inside run: scripts, checkout with persist-credentials: false, and no caches in
+        the release workflow.
+    - path: "src/**"
+      instructions: >-
+        React interface. No dangerouslySetInnerHTML or unsanitized HTML from memories or
+        documents; links opened from memories must not run code. Every motion must be eased.
+
+chat:
+  auto_reply: true

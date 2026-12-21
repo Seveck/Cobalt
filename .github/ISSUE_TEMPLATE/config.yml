@@ -3,3 +3,6 @@ contact_links:
   - name: Sugerir una idea / Suggest an idea
     url: https://github.com/Seveck/Cobalt/discussions/new?category=ideas
     about: Las ideas van a Discussions, donde otros pueden votarlas. / Ideas go to Discussions, where others can vote on them.
+  - name: Problema de seguridad / Security problem
+    url: https://github.com/Seveck/Cobalt/security/advisories/new
+    about: Nunca en público. Infórmalo en privado; ver SECURITY.md. / Never in public. Report it privately; see SECURITY.md.

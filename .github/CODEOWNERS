@@ -1,0 +1,21 @@
+# Who must review changes to each part of Cobalt. The last matching line wins.
+# Today the maintainer owns everything; when trusted maintainers join, give them their areas here
+# and keep the security-sensitive paths at the end with the maintainer.
+
+*                                   @Seveck
+
+# Security-sensitive: always reviewed by the maintainer.
+/.github/                           @Seveck
+/LICENSE                            @Seveck
+/SECURITY.md                        @Seveck
+/deny.toml                          @Seveck
+/src-tauri/tauri.conf.json          @Seveck
+/src-tauri/capabilities/            @Seveck
+/crates/cobalt-core/                @Seveck
+/crates/cobalt-mcp/                 @Seveck
+/crates/cobalt-store/               @Seveck
+/docs/CONTRACTS.md                  @Seveck
+/src/types/contracts.ts             @Seveck
+/scripts/                           @Seveck
+/Cargo.lock                         @Seveck
+/pnpm-lock.yaml                     @Seveck

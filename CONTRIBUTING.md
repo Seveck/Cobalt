@@ -21,6 +21,28 @@ condition: anyone may use it, change it and share their version, but nobody may 
 The author may decline any contribution, for example one that does not fit the project's
 direction. This is not a judgement of your work.
 
+## How pull requests are reviewed
+
+Every pull request goes through the same steps, so it helps to know them before you start:
+
+1. **Automatic checks** must pass: tests and a real smoke test on Linux, macOS and Windows, code
+   scanning (CodeQL), and the security checks of every dependency it adds (known
+   vulnerabilities, licenses and sources).
+2. **CodeRabbit** leaves a first automatic review within minutes. Answer or fix its comments; it
+   is advice, not a decision.
+3. **A code owner** (see `.github/CODEOWNERS`) reviews and approves it. Changes to security
+   sensitive parts (the MCP server, the database, file reading, workflows) always need the
+   maintainer.
+
+The checks of a pull request from outside the project wait until the maintainer approves the
+run: that is a safety rule for every outside pull request, not a judgement of your work.
+
+New here? Look for issues labelled
+[`good first issue`](https://github.com/Seveck/Cobalt/labels/good%20first%20issue).
+
+Never put real personal data, keys or tokens in a pull request, issue or test. Report security
+problems privately, as [SECURITY.md](SECURITY.md) explains.
+
 ## Your contribution
 
 A pull request is a contribution under the same license as Cobalt (section 5 of the Apache
