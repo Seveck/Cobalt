@@ -149,7 +149,9 @@ pub(crate) fn definitions() -> Vec<Tool> {
         ),
         tool(
             "cobalt_help",
-            "Search Cobalt's own user manual. Call it BEFORE answering any question about how to use Cobalt, \
+            "Search Cobalt's own user manual and its plain-language explanation of how Cobalt works inside \
+             (storage, search, which memories each AI sees per project, languages, several AIs, privacy). \
+             Call it BEFORE answering any question about how to use Cobalt, how it works, \
              whether Cobalt can do something, or where a feature or setting is. Send the user's question in their words; \
              empty query = list of every feature.",
             json!({"query":{"type":"string","description":"The user's question or the feature they mean"}}),

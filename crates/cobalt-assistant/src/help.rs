@@ -1,5 +1,5 @@
-//! `cobalt_help`: the chat's knowledge of Cobalt itself (`docs/USER_GUIDE.md`, bundled at build
-//! time). Splits the manual into feature blocks (`### …` under `## …`) and returns the few that
+//! `cobalt_help`: the chat's knowledge of Cobalt itself (`docs/USER_GUIDE.md` and the plain-language
+//! internals in `docs/HOW_IT_WORKS.md`, both bundled at build time). Splits the manual into feature blocks (`### …` under `## …`) and returns the few that
 //! best match the user's question, so the model answers "¿cómo hago X?" / "¿puedo hacer X?" from
 //! the real manual without loading all of it into every turn.
 
@@ -8,6 +8,9 @@ use std::sync::OnceLock;
 /// The user manual in Spanish and English (same structure and deep links).
 pub const USER_GUIDE: &str = include_str!("../../../docs/USER_GUIDE.md");
 pub const USER_GUIDE_EN: &str = include_str!("../../../docs/USER_GUIDE.en.md");
+/// How Cobalt works inside (storage, search, projects, several AIs, privacy), in both languages.
+pub const HOW_IT_WORKS: &str = include_str!("../../../docs/HOW_IT_WORKS.md");
+pub const HOW_IT_WORKS_EN: &str = include_str!("../../../docs/HOW_IT_WORKS.en.md");
 
 /// Blocks returned per question, and a character budget for all of them together.
 const MAX_BLOCKS: usize = 3;
@@ -50,10 +53,34 @@ fn blocks(english: bool) -> &'static [Block] {
     static ES: OnceLock<Vec<Block>> = OnceLock::new();
     static EN: OnceLock<Vec<Block>> = OnceLock::new();
     if english {
-        EN.get_or_init(|| parse(USER_GUIDE_EN))
+        EN.get_or_init(|| {
+            with_internals(
+                parse(USER_GUIDE_EN),
+                HOW_IT_WORKS_EN,
+                "How Cobalt works inside",
+            )
+        })
     } else {
-        ES.get_or_init(|| parse(USER_GUIDE))
+        ES.get_or_init(|| {
+            with_internals(parse(USER_GUIDE), HOW_IT_WORKS, "Cómo funciona por dentro")
+        })
     }
+}
+
+/// Adds the internals document, one block per `##` section, under its own title. Its developer
+/// section is only links to technical specs, so it is left out.
+fn with_internals(mut manual: Vec<Block>, internals: &str, label: &str) -> Vec<Block> {
+    for mut block in parse(internals) {
+        let section = normalize(&block.section);
+        let section = section.trim();
+        if section.starts_with("para desarrolladores") || section.starts_with("for developers") {
+            continue;
+        }
+        block.heading = normalize(&format!("{label} {}", block.section));
+        block.section = label.to_owned();
+        manual.push(block);
+    }
+    manual
 }
 
 /// The Q&A section ("¿Puedo…?" / "Can I…?").
@@ -277,5 +304,20 @@ mod tests {
         assert!(updates.contains("Actualizaciones"), "{updates}");
         let links = top("conectar antigravity");
         assert!(links.contains("cobalt://open/connectors"), "{links}");
+        // The internals document is part of the chat's knowledge too.
+        let scope = top("¿Las decisiones de un proyecto aparecen en otro proyecto?");
+        assert!(scope.contains("globales"), "{scope}");
+        let inside = top("¿Dónde se guarda todo lo de Cobalt?");
+        assert!(inside.contains("cobalt.db"), "{inside}");
+        let search_works = top("¿Cómo busca Cobalt por significado?");
+        assert!(
+            search_works.contains("Cómo funciona por dentro"),
+            "{search_works}"
+        );
+        let english = search("Which memories does each AI see from other projects?", true)
+            .into_iter()
+            .map(|(_, text)| text)
+            .collect::<String>();
+        assert!(english.contains("global"), "{english}");
     }
 }
