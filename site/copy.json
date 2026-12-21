@@ -36,7 +36,7 @@
       "ctaGeneric": "Descargar Cobalt",
       "otherSystems": "Otros sistemas",
       "version": "Versión {{version}}",
-      "free": "Gratis para uso personal",
+      "free": "Gratis para todos",
       "status": "Cobalt es una app madura, pero sigue en desarrollo activo: puede que algunas cosas no funcionen a la perfección.",
       "statusLink": "Cuéntanos fallos e ideas"
     },
@@ -321,7 +321,7 @@
       "items": [
         {
           "q": "¿Es gratis?",
-          "a": "Sí, para uso personal y no comercial (licencia PolyForm Noncommercial). El código es público en GitHub."
+          "a": "Sí, para cualquier persona y cualquier uso, también en empresas y en trabajos pagados. El código es público en GitHub. Puedes modificarlo y compartir tu versión, siempre que siga siendo gratis: nadie puede venderlo (licencia Apache 2.0 con Commons Clause)."
         },
         {
           "q": "¿Necesito internet?",
@@ -367,7 +367,7 @@
       "requirements": "Requisitos",
       "report": "Fallos e ideas",
       "docs": "Documentación",
-      "license": "Licencia PolyForm Noncommercial 1.0.0",
+      "license": "Licencia Apache 2.0 + Commons Clause",
       "source": "Código en GitHub",
       "language": "English"
     },
@@ -438,7 +438,7 @@
       "ctaGeneric": "Download Cobalt",
       "otherSystems": "Other systems",
       "version": "Version {{version}}",
-      "free": "Free for personal use",
+      "free": "Free for everyone",
       "status": "Cobalt is a mature app, but it is still in active development: some things may not work perfectly.",
       "statusLink": "Tell us about bugs and ideas"
     },
@@ -723,7 +723,7 @@
       "items": [
         {
           "q": "Is it free?",
-          "a": "Yes, for personal and non-commercial use (PolyForm Noncommercial license). The source code is public on GitHub."
+          "a": "Yes, for anyone and any use, including at companies and in paid work. The source code is public on GitHub. You may change it and share your version, as long as it stays free: nobody may sell it (Apache 2.0 license with the Commons Clause)."
         },
         {
           "q": "Do I need internet?",
@@ -769,7 +769,7 @@
       "requirements": "Requirements",
       "report": "Bugs and ideas",
       "docs": "Docs",
-      "license": "PolyForm Noncommercial License 1.0.0",
+      "license": "Apache 2.0 + Commons Clause license",
       "source": "Source on GitHub",
       "language": "Español"
     },

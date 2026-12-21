@@ -12,6 +12,6 @@
 - [ ] User-facing changes are described in `docs/USER_GUIDE.md` and `docs/USER_GUIDE.en.md`.
 - [ ] Tests and fixtures use made-up data only.
 
-## Contributor License Agreement
+## Contribution terms
 
-- [ ] **I have read and agree to the [Contributor License Agreement](https://github.com/Seveck/Cobalt/blob/main/CONTRIBUTING.md#contributor-license-agreement).** This contribution is my own work, or I have the right to submit it under those terms.
+- [ ] This is my own work, or I have the right to submit it under [Cobalt's license](https://github.com/Seveck/Cobalt/blob/main/LICENSE) (Apache 2.0 with the Commons Clause).

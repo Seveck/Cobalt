@@ -1,15 +1,11 @@
 # Contributing to Cobalt
 
-Thank you for your interest in Cobalt. Bug reports, ideas and code are all welcome. Please read
-this page first, especially the [Contributor License Agreement](#contributor-license-agreement):
-it is required for any code or documentation contribution.
+Thank you for your interest in Cobalt. Bug reports, ideas and code are all welcome.
 
 ## How Cobalt is licensed
 
-Cobalt is **source-available**, not open source. It is published under the
-[PolyForm Noncommercial License 1.0.0](LICENSE), and its author also sells commercial licenses.
-For that dual licensing to remain possible, the author must hold the rights to every part of the
-code, including contributions. That is why contributions need the agreement below.
+Cobalt is free for everyone under the [Apache License 2.0 with the Commons Clause](LICENSE)
+condition: anyone may use it, change it and share their version, but nobody may sell it.
 
 ## Ways to contribute
 
@@ -25,34 +21,13 @@ code, including contributions. That is why contributions need the agreement belo
 The author may decline any contribution, for example one that does not fit the project's
 direction. This is not a judgement of your work.
 
-## Contributor License Agreement
+## Your contribution
 
-By submitting a contribution (code, documentation, translations, images or any other material) to
-this repository, for example through a pull request, you ("You") agree to the following terms
-with Cobalt's author, Seveck ("the Author"):
-
-1. **Your right to contribute.** The contribution is your original work, or you have the right
-   to submit it under these terms. If your employer or anyone else has rights to it, you have
-   their permission to make this agreement. You will say so in the pull request if any part of
-   the contribution comes from a third party, and name its license.
-2. **Copyright license.** You grant the Author and anyone who receives Cobalt from the Author a
-   perpetual, worldwide, non-exclusive, royalty-free, irrevocable license to use, copy, modify,
-   publish, distribute, sublicense and sell your contribution and works based on it, under any
-   license terms the Author chooses. This includes noncommercial and commercial licenses, and
-   changing Cobalt's license in the future.
-3. **Patent license.** You grant the Author and anyone who receives Cobalt from the Author a
-   perpetual, worldwide, non-exclusive, royalty-free, irrevocable license to any of your patent
-   claims that your contribution, alone or combined with Cobalt, would infringe. The license
-   covers making, using, selling, offering for sale, importing and otherwise transferring Cobalt.
-4. **No obligation.** The Author is not required to use your contribution. You provide it
-   "as is", without warranties of any kind, and you are not expected to provide support for it.
-5. **No compensation.** You will not receive payment or royalties for your contribution,
-   including when Cobalt is sold or licensed commercially.
-6. **You keep your copyright.** This is a license, not a transfer of ownership. You may still use
-   your own contribution in any other way.
-
-To accept, tick the agreement box in the pull request template. **Pull requests without that
-confirmation will not be merged.**
+A pull request is a contribution under the same license as Cobalt (section 5 of the Apache
+License 2.0), so there is no separate agreement to sign. By opening one you confirm that it is
+your own work, or that you have the right to submit it under that license, and you say in the pull
+request if any part comes from someone else, and under which license. You keep your copyright, and
+the author does not have to accept a contribution.
 
 ## Development
 

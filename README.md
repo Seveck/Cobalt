@@ -8,7 +8,7 @@
   <a href="https://github.com/Seveck/Cobalt/stargazers"><img src="https://img.shields.io/github/stars/Seveck/Cobalt?style=flat&label=%E2%98%85&color=2f6fdb" alt="Stars"></a>
   <a href="https://github.com/Seveck/Cobalt/releases"><img src="https://img.shields.io/github/downloads/Seveck/Cobalt/total?label=downloads&color=2ea44f" alt="Downloads"></a>
   <a href="https://github.com/Seveck/Cobalt/releases/latest"><img src="https://img.shields.io/github/v/release/Seveck/Cobalt?label=version&color=2f6fdb" alt="Latest version"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-555" alt="License: PolyForm Noncommercial"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0%20%2B%20Commons%20Clause-555" alt="License: Apache 2.0 with Commons Clause"></a>
   <img src="https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-2f6fdb" alt="Windows, macOS and Linux">
 </p>
 
@@ -142,23 +142,25 @@ pnpm typecheck           # TypeScript checks
 Cobalt is a mature app, but it is still in active development, so some things may not work
 perfectly. Bug reports are welcome as [issues](https://github.com/Seveck/Cobalt/issues), and ideas
 in [Discussions → Ideas](https://github.com/Seveck/Cobalt/discussions/categories/ideas), where
-others can comment and vote on them. Code and documentation contributions require
-agreeing to the Contributor License Agreement; see [CONTRIBUTING.md](CONTRIBUTING.md). Report
+others can comment and vote on them. Code and documentation contributions are welcome as pull
+requests; see [CONTRIBUTING.md](CONTRIBUTING.md). Report
 security problems privately through **Security → Report a vulnerability**.
 
 ## License
 
-Cobalt is **source-available**, not open source. It is licensed under the
-[PolyForm Noncommercial License 1.0.0](LICENSE).
+Cobalt is **free for everyone, and must stay free**. It is licensed under the
+[Apache License 2.0 with the Commons Clause](LICENSE) condition: source-available, not open source.
 
-- **Free** for personal, non-commercial use: study, research, hobby projects and personal
-  productivity. Charities, schools, public research and government institutions can use it free
-  of charge as well.
-- **Commercial use requires a paid commercial license.** This includes using Cobalt in or for a
-  company, offering it as part of a product or service, and selling it in any form.
-- Nobody may sell Cobalt, or a modified version of it, except its author.
-
-To ask about a commercial license, contact the author through
-[GitHub](https://github.com/Seveck).
+- **Free for any use:** personal or commercial, at home, at school or inside a company, including
+  in paid work you do for others.
+- **Change it and share your version:** you may modify Cobalt and publish your own version, as long
+  as it stays free, keeps this license and says what you changed. Improvements are also welcome as
+  pull requests to this repository.
+- **No selling:** nobody may sell Cobalt or a version of it, or charge for hosting, installing or
+  supporting it, or for anything whose value comes mainly from Cobalt.
+- The license gives no right to use the name "Cobalt" or its logo: a changed version needs its own
+  name.
+- Versions 0.1.0 to 0.1.3, published under the PolyForm Noncommercial License, may also be used
+  under these terms.
 
 Copyright © 2026 Seveck. All rights not expressly granted are reserved.

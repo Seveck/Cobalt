@@ -1339,7 +1339,7 @@ Keywords: where my data is stored, exclude files, skip secrets.
 ## Can I…?
 
 **Can I use Cobalt at my company or sell it?**
-Personal use is free (study, your own projects, personal productivity), and so is use by charities, schools and public institutions. Using it in or for a company requires a paid commercial license. Nobody except its author may sell Cobalt or a modified version of it. For a commercial license, contact the author on GitHub (github.com/Seveck).
+You can use it at your company for free, yes: Cobalt is free for anyone and any use, including at companies and in paid work. Selling it, no: nobody may sell it or charge for installing, hosting or supporting it. You may change it and share your version, as long as it stays free, keeps the license (Apache 2.0 with the Commons Clause), says what you changed and uses another name. Improvements can also be proposed as contributions (pull requests) to the official repository.
 
 **Can I delete everything one AI saved?**
 Yes. In Clean up memory → By origin, press Delete all on that AI. A restore point is saved first.
