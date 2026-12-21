@@ -471,7 +471,7 @@ Dónde: Conectores → Captura automática.
 
 Con las instrucciones globales, la IA te pregunta antes de guardar algo en Cobalt y te muestra lo que guardaría. Si dices que sí, lo guarda (y abre Cobalt en segundo plano si está cerrado). Si dices que no, no guarda nada. Las instrucciones se actualizan solas cuando Cobalt se actualiza.
 
-Las instrucciones también le dicen a la IA en qué idioma buscar, porque eso cambia lo que encuentra: el código se busca en inglés (casi siempre está escrito en inglés) y tus decisiones y notas, en el idioma en que las escribiste. Si una búsqueda no trae la respuesta, la IA la repite una vez en el otro idioma y con más texto antes de leer archivos. Te sigue respondiendo en tu idioma. La primera vez, la IA te recomienda escribir el código en inglés para que Cobalt lo encuentre mejor; si aceptas, escribe el código nuevo en inglés aunque le hables en español (no traduce ni renombra el que ya existe, salvo que se lo pidas), y te ofrece guardar tu respuesta para no volver a preguntar.
+Las instrucciones también le dicen a la IA en qué idioma buscar, porque eso cambia lo que encuentra: el código se busca en inglés (casi siempre está escrito en inglés) y tus decisiones y notas, en el idioma en que las escribiste. Si una búsqueda no trae la respuesta, la IA la repite una vez en el otro idioma y con más texto antes de leer archivos. Puedes pedirle a la IA que guarde las notas en un idioma (por ejemplo, en inglés, como el código) y que te las muestre siempre en el tuyo. Te sigue respondiendo en tu idioma. La primera vez, la IA te recomienda escribir el código en inglés para que Cobalt lo encuentre mejor; si aceptas, escribe el código nuevo en inglés aunque le hables en español (no traduce ni renombra el que ya existe, salvo que se lo pidas), y te ofrece guardar tu respuesta para no volver a preguntar.
 
 Límites: Codex CLI envía relevos al fin de turno. Claude Code, Gemini CLI y Antigravity también admiten eventos de inicio. Solo lectura pausa las escrituras capturadas.
 
@@ -544,6 +544,23 @@ Dónde: Ajustes → Datos y herramientas → Carpetas y proyectos → Tus carpet
 Límites: Al borrar un archivo, sus fragmentos se archivan. Las notas de usuarios e IAs se conservan.
 
 Palabras clave: seguir cambios, sincronizar carpetas, actualizaciones en segundo plano.
+
+[Llévame ahí](cobalt://open/tools/projects)
+
+
+### Carpetas y proyectos — qué memorias ve cada IA
+
+Cada memoria pertenece a un proyecto o es global. Así, lo que decides en un proyecto no se mezcla con otro.
+
+Dónde: Ajustes → Datos y herramientas → Carpetas y proyectos.
+
+1. Trabaja con tu IA dentro de la carpeta del proyecto. Cobalt lo reconoce por la carpeta o por su repositorio git; las subcarpetas cuentan como el mismo proyecto.
+2. La IA recibe las memorias de ese proyecto y las globales. Las de tus otros proyectos no aparecen.
+3. Si quieres que consulte otro proyecto, pídeselo por su nombre.
+
+Límites: Una carpeta que Cobalt no conoce crea un proyecto nuevo y vacío. Tu carpeta personal y la raíz del disco nunca son un proyecto: ahí la IA solo usa las memorias globales. Las preferencias guardadas sin proyecto son globales y valen en todos tus proyectos. El código marcado como reutilizable se busca en todos tus proyectos. Para que un proyecto sea independiente, no lo crees dentro de la carpeta de otro.
+
+Palabras clave: memorias de otro proyecto, globales, separar proyectos, mezclar decisiones, proyecto nuevo, subcarpeta.
 
 [Llévame ahí](cobalt://open/tools/projects)
 
@@ -1391,6 +1408,7 @@ Sí. Responde con los pasos y un botón Llévame ahí. También tienes la secci�
 - **¿Compartir un tema con otra persona?** Sí. Pulsa **Exportar** en **Mis temas** y comparte el archivo.
 - **¿Publicar mi tema en el catálogo de la comunidad?** Todavía no. La publicación está planificada.
 - **¿Proteger una nota para que mis IAs no puedan leerla?** Sí. Pulsa **Cifrar** en **Detalles de la memoria → Contenido**.
+- **¿Que las decisiones de un proyecto no aparezcan en otro?** Sí, es así siempre. Cada IA recibe las memorias del proyecto en el que trabaja y las globales; las de tus otros proyectos solo si se lo pides.
 - **¿Llevar a otro equipo las notas cifradas y los puntos de control?** Todavía no. Los respaldos portátiles los omiten. El traslado está pendiente.
 - **¿Proteger con contraseña una copia portátil?** Sí. Usa **Ajustes → Datos y herramientas → Respaldo** y escribe una contraseña para el archivo.
 - **¿Poner contraseña a una cápsula?** Todavía no. Usa **Respaldo** si necesitas proteger la copia con contraseña.

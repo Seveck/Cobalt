@@ -104,6 +104,17 @@ propone por su cuenta queda como **propuesta** hasta que tú la aceptes.
 
 - **Cada carpeta de trabajo es un proyecto.** Cobalt lo detecta por la carpeta en la que trabaja la
   IA o por el repositorio git. Las copias de un mismo repositorio (worktrees) comparten el proyecto.
+- **Cada IA ve solo su proyecto y lo global.** Una memoria pertenece a un proyecto o es global. La
+  IA recibe las del proyecto en el que trabaja más las globales; las de tus otros proyectos no
+  aparecen salvo que se lo pidas por su nombre. Las preferencias guardadas sin proyecto son globales
+  y valen en todos. El código marcado como reutilizable se busca en todos tus proyectos.
+- **Las subcarpetas cuentan como el mismo proyecto.** Una carpeta desconocida crea un proyecto nuevo
+  y vacío. Tu carpeta personal y la raíz del disco nunca son un proyecto: ahí solo se usan las
+  memorias globales.
+- **Idiomas.** La búsqueda por significado relaciona textos en español e inglés, pero una nota corta
+  se encuentra mejor buscándola en el idioma en que se escribió. Por eso las instrucciones dicen a
+  la IA que busque el código en inglés y tus notas en su idioma, y que repita la búsqueda en el
+  otro idioma si no encuentra la respuesta.
 - **Indexa tus archivos** en trozos que respetan párrafos y líneas, y vigila los cambios para
   mantenerlos al día. Un archivo `.memoryignore` decide qué no se indexa, y nunca indexa archivos con
   credenciales.

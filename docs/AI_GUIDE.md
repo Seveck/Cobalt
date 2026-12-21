@@ -279,6 +279,9 @@ Resolution order for every call (first match wins):
 - A **git worktree** of a known repository resolves to the main checkout's project (no duplicate).
 - Home directory and filesystem root are never treated as projects.
 - Searches use *this project + global*; reusable assets search **all** projects.
+- Memories of the user's other projects never appear in a search unless you pass that project
+  explicitly; do that only when the user asks for it. Preferences saved without a project are
+  global and apply in every project.
 
 ---
 

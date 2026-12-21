@@ -100,6 +100,16 @@ on its own stays a **proposal** until you accept it.
 
 - **Each working folder is a project.** Cobalt detects it from the folder the AI works in or from the
   git repository. Copies of the same repository (worktrees) share the project.
+- **Each AI sees only its project and the global memories.** A memory belongs to one project or is
+  global. The AI gets the memories of the project it works in plus the global ones; your other
+  projects' memories do not appear unless you ask for them by name. Preferences saved without a
+  project are global and apply everywhere. Code marked as reusable is searched across all projects.
+- **Subfolders count as the same project.** An unknown folder creates a new, empty project. Your
+  home folder and the root of the disk are never a project: there only global memories are used.
+- **Languages.** Meaning-based search relates Spanish and English text, but a short note is found
+  best when searched in the language it was written in. That is why the instructions tell the AI to
+  search code in English and your notes in their language, and to repeat the search in the other
+  language when it finds no answer.
 - **It indexes your files** in pieces that respect paragraphs and lines, and watches for changes to
   keep them current. A `.memoryignore` file decides what is not indexed, and files holding
   credentials are never indexed.

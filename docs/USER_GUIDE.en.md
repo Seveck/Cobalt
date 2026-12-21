@@ -471,7 +471,7 @@ Where: Connectors → Automatic capture.
 
 With global instructions on, the AI asks you before saving anything in Cobalt and shows what it would save. If you say yes, it saves it (and starts Cobalt in the background if it is closed). If you say no, nothing is saved. The instructions update themselves when Cobalt updates.
 
-The instructions also tell the AI which language to search in, because it changes what it finds: code is searched in English (it is almost always written in English) and your decisions and notes in the language you wrote them in. If a search does not answer, the AI repeats it once in the other language and with more text before reading files. It keeps answering you in your language. The first time, the AI recommends writing code in English so Cobalt finds it better; if you agree, it writes new code in English even when you talk to it in another language (it does not translate or rename existing code unless you ask), and it offers to save your answer so it does not ask again.
+The instructions also tell the AI which language to search in, because it changes what it finds: code is searched in English (it is almost always written in English) and your decisions and notes in the language you wrote them in. If a search does not answer, the AI repeats it once in the other language and with more text before reading files. You can ask the AI to save notes in one language (for example English, like the code) and always show them to you in yours. It keeps answering you in your language. The first time, the AI recommends writing code in English so Cobalt finds it better; if you agree, it writes new code in English even when you talk to it in another language (it does not translate or rename existing code unless you ask), and it offers to save your answer so it does not ask again.
 
 Limits: Codex CLI sends handoffs at the end of its turn. Claude Code, Gemini CLI, and Antigravity also send activity when they start. Read-only pauses saving captured information.
 
@@ -544,6 +544,23 @@ Where: Settings → Data & tools → Folders & projects → Your folders & proje
 Limits: When you delete a file, Cobalt archives its imported passages. Notes saved by you or an AI are kept.
 
 Keywords: follow changes, sync folders, background updates.
+
+[Take me there](cobalt://open/tools/projects)
+
+
+### Folders & projects — which memories each AI sees
+
+Every memory belongs to one project or is global, so what you decide in one project does not mix with another.
+
+Where: Settings → Data & tools → Folders & projects.
+
+1. Work with your AI inside the project's folder. Cobalt recognizes it by the folder or by its git repository; subfolders count as the same project.
+2. The AI gets that project's memories plus the global ones. Memories from your other projects do not appear.
+3. If you want it to look at another project, ask for it by name.
+
+Limits: A folder Cobalt does not know creates a new, empty project. Your home folder and the root of the disk are never a project: there the AI only uses global memories. Preferences saved without a project are global and apply to every project. Code marked as reusable is searched across all your projects. To keep a project independent, do not create it inside another project's folder.
+
+Keywords: memories from another project, global, separate projects, mixed decisions, new project, subfolder.
 
 [Take me there](cobalt://open/tools/projects)
 
@@ -1391,6 +1408,7 @@ Yes. It gives you steps and a Take me there button. You can also open Help.
 - **Can I share a theme with someone else?** Yes. Click **Export** in **My themes** and share the file.
 - **Can I publish my theme in the community catalog?** Not yet. Publishing is planned.
 - **Can I protect a note so my AI assistants can't read it?** Yes. Click **Encrypt** in **Memory details → Content**.
+- **Can I keep one project's decisions out of another?** Yes, always. Each AI gets the memories of the project it works in plus the global ones; your other projects only if you ask.
 - **Can I move encrypted notes and checkpoints to another device?** Not yet. Portable backups skip both. Support for moving them is planned.
 - **Can I protect a portable backup with a password?** Yes. Use **Settings → Data & tools → Backup** and enter a password for the file.
 - **Can I put a password on a capsule?** Not yet. Use **Backup** if you need a password-protected copy.
