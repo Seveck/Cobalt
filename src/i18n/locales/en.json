@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "Cobalt",
-    "tagline": "Your private memory for notes, study and work, shared across all your AIs"
+    "tagline": "Your private memory for working with AI assistants, shared across all your AIs"
   },
   "common": {
     "close": "Close",

@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <strong>Your private memory for notes, study and work, shared across all your AIs.</strong><br>
+  <strong>Your private memory for working with AI assistants, shared across all your AIs.</strong><br>
   Local-first · works with any AI tool through MCP · Windows, macOS and Linux
 </p>
 
@@ -26,6 +26,17 @@
 </h3>
 
 ---
+
+## Start in 3 steps
+
+1. **Download** the installer for your system from
+   [Releases](https://github.com/Seveck/Cobalt/releases/latest) and open Cobalt.
+2. **Connect your AIs.** In *Connectors*, switch on Claude Desktop, Claude Code, Cursor, Windsurf,
+   Cline, Gemini CLI or Codex CLI. Any other MCP tool can connect too.
+3. **Ask any of them** about something you decided last week. It looks in Cobalt first, and what it
+   learns today is there for the next AI tomorrow.
+
+No account, no cloud and no telemetry: everything stays in `~/.cobalt` on your computer.
 
 ## What is Cobalt?
 
