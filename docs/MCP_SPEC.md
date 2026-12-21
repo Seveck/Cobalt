@@ -52,7 +52,7 @@ Reading the report leaves handoffs and request counts intact.
 ### 2.1 `search_memory`
 
 **Docstring**
-> Search the user's persistent memory (shared by all their AI tools) BEFORE reading large files, re-asking for context, or re-deriving past decisions. Runs hybrid semantic + exact-text search (vector + BM25, fused with RRF) over the current project and global memories. Returns atomic facts with confidence scores, the project's Nuclear Laws (always obey them), and token-savings metrics. Use precise queries: identifiers, error messages, component names, or the decision you need.
+> Search the user's persistent memory (shared by all their AI tools) BEFORE reading large files, re-asking for context, or re-deriving past decisions. Runs hybrid semantic + exact-text search (vector + BM25, fused with RRF) over the current project and global memories. Returns atomic facts with confidence scores, the project's Nuclear Laws (always obey them), and token-savings metrics. Use precise queries: identifiers, error messages, component names, or the decision you need. Query in English first (memories are saved in English); if nothing answers, retry once in the user's language with a larger `max_tokens`. Search another project only when the user asks.
 
 ```json
 {
@@ -160,7 +160,7 @@ Output: `SearchReusableAssetsOutput { assets[], savings }`.
 ### 2.3 `save_memory`
 
 **Docstring**
-> Save a durable, atomic memory ONLY after the user agreed (ask them first in one short line, showing the lines; if they say no, save nothing; a request to save counts as yes) when you: make or learn an architecture decision, fix a non-trivial bug (root cause + fix), learn a user preference or convention, or create a reusable piece of code (set is_reusable=true and original_file_path). Write 1–4 lines as "Context -> Decision -> Reason". Never save raw logs, full files, stack traces or secrets (they are redacted anyway). Near-duplicates are merged or versioned automatically, so do not search first just to avoid duplicates.
+> Save a durable, atomic memory ONLY after the user agreed (ask them first in one short line, showing the lines; if they say no, save nothing; a request to save counts as yes) when you: make or learn an architecture decision, fix a non-trivial bug (root cause + fix), learn a user preference or convention, or create a reusable piece of code (set is_reusable=true and original_file_path). Write 1–4 lines as "Context -> Decision -> Reason", in English whatever language the user speaks (identifiers, paths, error text, names and the user's quoted words stay as written), understandable on its own (one fact, what it is about, why). Show it to the user in their language. When a decision changes, use update_memory instead of saving one that contradicts it. Never save raw logs, full files, stack traces or secrets (they are redacted anyway). Near-duplicates are merged or versioned automatically, so do not search first just to avoid duplicates.
 
 ```json
 {

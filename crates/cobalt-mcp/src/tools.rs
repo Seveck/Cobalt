@@ -62,7 +62,7 @@ pub const TOOLS: [ToolSpec; 12] = [
     ToolSpec {
         name: TOOL_SEARCH_MEMORY,
         read_only: true,
-        description: "Search the user's memory (shared by all their AIs) before re-reading files, re-asking for context or re-deriving decisions. Hybrid semantic + exact search over this project and global memories; returns facts, the project's Nuclear Laws (obey them) and token savings. Query with identifiers, error text or the decision you need; code in English, the user's notes in their language. On a miss, retry in the other language (max_tokens 2500).",
+        description: "Search the user's memory (shared by all their AIs) before re-reading files, re-asking for context or re-deriving decisions. Hybrid semantic + exact search over this project and global memories; returns facts, the project's Nuclear Laws (obey them) and token savings. Query identifiers, error text or the decision, in English first; on a miss retry once in the user's language (max_tokens 2500).",
     },
     ToolSpec {
         name: TOOL_SEARCH_REUSABLE_ASSETS,
@@ -72,7 +72,7 @@ pub const TOOLS: [ToolSpec; 12] = [
     ToolSpec {
         name: TOOL_SAVE_MEMORY,
         read_only: false,
-        description: "Save a durable 1-4 line memory (Context -> Decision -> Reason): a decision, bug fix (cause + fix), preference or reusable code (is_reusable + original_file_path). Ask the user first in one line showing it; save only if they say yes. No logs, whole files or secrets. Near-duplicates merge. Preferences need the user's approval.",
+        description: "Save a self-contained 1-4 line memory in English (names/quotes verbatim; Context -> Decision -> Reason): a decision, bug fix (cause + fix), preference or reusable code (is_reusable + original_file_path). Ask the user first in one line showing it; save only if they say yes. No logs, whole files or secrets. Near-duplicates merge. A preference applies only with user_request.",
     },
     ToolSpec {
         name: TOOL_UPDATE_MEMORY,
@@ -1860,7 +1860,8 @@ impl Daemon {
         {
             return Err(CobaltError::Conflict(
                 "the user's preferences can only be changed from the Cobalt app; propose the new \
-                 wording with save_memory(category=\"preference\") instead"
+                 wording with save_memory(category=\"preference\") instead, with user_request = \
+                 the user's exact words if they asked for the change"
                     .into(),
             ));
         }
