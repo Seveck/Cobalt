@@ -232,10 +232,72 @@ async fn accept_loop(listener: Listener, daemon: Arc<Daemon>, token: String) {
     }
 }
 
+/// Longest line accepted before the handshake is checked (a real handshake is a few hundred
+/// bytes): an unauthenticated peer must not make the daemon buffer without limit.
+const MAX_HANDSHAKE_LINE: usize = 64 * 1024;
+/// Longest JSON-RPC line from an authenticated client: far above any real tool call or hook
+/// payload, and still bounded.
+const MAX_MESSAGE_LINE: usize = 16 * 1024 * 1024;
+
+/// Newline-delimited UTF-8 reader that refuses a line longer than `max` bytes instead of
+/// buffering it (`tokio::io::Lines` has no limit). Strips `\n` and `\r\n` like `Lines`.
+struct BoundedLines<R> {
+    reader: R,
+    buf: Vec<u8>,
+}
+
+impl<R: tokio::io::AsyncBufRead + Unpin> BoundedLines<R> {
+    fn new(reader: R) -> Self {
+        Self {
+            reader,
+            buf: Vec::new(),
+        }
+    }
+
+    async fn next_line(&mut self, max: usize) -> std::io::Result<Option<String>> {
+        self.buf.clear();
+        loop {
+            let available = self.reader.fill_buf().await?;
+            if available.is_empty() {
+                return if self.buf.is_empty() {
+                    Ok(None)
+                } else {
+                    self.finish().map(Some)
+                };
+            }
+            let newline = available.iter().position(|&b| b == b'\n');
+            let take = newline.unwrap_or(available.len());
+            if self.buf.len() + take > max {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    "line too long",
+                ));
+            }
+            self.buf.extend_from_slice(&available[..take]);
+            self.reader.consume(newline.map_or(take, |i| i + 1));
+            if newline.is_some() {
+                return self.finish().map(Some);
+            }
+        }
+    }
+
+    fn finish(&mut self) -> std::io::Result<String> {
+        if self.buf.last() == Some(&b'\r') {
+            self.buf.pop();
+        }
+        String::from_utf8(std::mem::take(&mut self.buf)).map_err(|_| {
+            std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "stream did not contain valid UTF-8",
+            )
+        })
+    }
+}
+
 async fn serve_connection(conn: Stream, daemon: Arc<Daemon>, token: &str) -> Result<()> {
     let mut send = &conn;
-    let mut lines = BufReader::new(&conn).lines();
-    let first = tokio::time::timeout(Duration::from_secs(5), lines.next_line())
+    let mut lines = BoundedLines::new(BufReader::new(&conn));
+    let first = tokio::time::timeout(Duration::from_secs(5), lines.next_line(MAX_HANDSHAKE_LINE))
         .await
         .map_err(|_| CobaltError::Daemon("handshake timeout".into()))??
         .ok_or_else(|| CobaltError::Daemon("connection closed before handshake".into()))?;
@@ -249,7 +311,7 @@ async fn serve_connection(conn: Stream, daemon: Arc<Daemon>, token: &str) -> Res
     send.write_all(b"{\"cobalt_ok\":true}\n").await?;
 
     // A hook client sends exactly one `{"cobalt_hook": ...}` line and leaves.
-    let first_msg = match lines.next_line().await? {
+    let first_msg = match lines.next_line(MAX_MESSAGE_LINE).await? {
         Some(l) => l,
         None => return Ok(()),
     };
@@ -301,14 +363,14 @@ async fn serve_connection(conn: Stream, daemon: Arc<Daemon>, token: &str) -> Res
 async fn serve_session<R: tokio::io::AsyncBufRead + Unpin>(
     session: &mut Session,
     send: &mut &Stream,
-    lines: &mut tokio::io::Lines<R>,
+    lines: &mut BoundedLines<R>,
     first_msg: String,
 ) -> Result<()> {
     let mut pending = Some(first_msg);
     loop {
         let line = match pending.take() {
             Some(l) => l,
-            None => match lines.next_line().await? {
+            None => match lines.next_line(MAX_MESSAGE_LINE).await? {
                 Some(l) => l,
                 None => break,
             },
@@ -790,6 +852,24 @@ pub async fn send_hook(home: &Path, env: &crate::capture::HookEnvelope) -> Resul
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
+    #[tokio::test]
+    async fn bounded_lines_split_like_lines_and_refuse_long_ones() {
+        let mut lines = super::BoundedLines::new(&b"one\r\ntwo\n\nlast"[..]);
+        assert_eq!(lines.next_line(8).await.unwrap().as_deref(), Some("one"));
+        assert_eq!(lines.next_line(8).await.unwrap().as_deref(), Some("two"));
+        assert_eq!(lines.next_line(8).await.unwrap().as_deref(), Some(""));
+        assert_eq!(lines.next_line(8).await.unwrap().as_deref(), Some("last"));
+        assert_eq!(lines.next_line(8).await.unwrap(), None);
+        // Longer than the limit, with or without a newline: refused, never buffered whole.
+        let mut long = super::BoundedLines::new(&b"0123456789\nok\n"[..]);
+        let err = long.next_line(8).await.unwrap_err();
+        assert_eq!(err.kind(), std::io::ErrorKind::InvalidData);
+        let mut endless = super::BoundedLines::new(&[b'x'; 100][..]);
+        assert!(endless.next_line(8).await.is_err());
+        let mut invalid = super::BoundedLines::new(&b"\xff\n"[..]);
+        assert!(invalid.next_line(8).await.is_err());
+    }
+
     use super::*;
 
     #[test]
