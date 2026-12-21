@@ -127,7 +127,11 @@ workerScope.onmessage = (event: MessageEvent<LayoutWorkerRequest>) => {
   const { requestId, layoutType, packedNodes, projects, params, sizeMetric } = message;
   const ids = packedNodes.ids;
   const nodes = unpackWorkerNodes(packedNodes);
-  const layoutFn = WORKER_LAYOUTS[layoutType] ?? galaxyLayout;
+  // Own keys only: a layout name such as "constructor" (it can come from an imported graph file)
+  // must never reach a built-in object method.
+  const layoutFn = Object.hasOwn(WORKER_LAYOUTS, layoutType)
+    ? WORKER_LAYOUTS[layoutType]
+    : galaxyLayout;
   const result = layoutFn({ nodes, edges: [], projects, params, sizeMetric });
 
   const positions = new Float32Array(ids.length * 3);
