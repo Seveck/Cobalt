@@ -1642,6 +1642,7 @@ async fn pruning_removes_archived_ingest_vectors_and_keeps_linked_vectors() {
 
 mod proposals;
 mod similarity;
+mod swap_real;
 
 mod coordination;
 mod custom_graphs;
