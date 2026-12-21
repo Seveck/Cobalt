@@ -176,7 +176,7 @@ pnpm typecheck           # TypeScript checks
 
 ## Contributing
 
-Cobalt is in active development, so some things may not work perfectly yet. Bug reports are welcome as [issues](https://github.com/Seveck/Cobalt/issues), and ideas
+Cobalt is a new project that is just getting started, so some things may not work perfectly yet. Bug reports are welcome as [issues](https://github.com/Seveck/Cobalt/issues), and ideas
 in [Discussions → Ideas](https://github.com/Seveck/Cobalt/discussions/categories/ideas), where
 others can comment and vote on them. Code and documentation contributions are welcome as pull
 requests; see [CONTRIBUTING.md](CONTRIBUTING.md). Report

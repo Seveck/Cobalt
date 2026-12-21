@@ -37,7 +37,7 @@
       "otherSystems": "Otros sistemas",
       "version": "Versión {{version}}",
       "free": "Gratis para todos",
-      "status": "Cobalt es una app madura, pero sigue en desarrollo activo: puede que algunas cosas no funcionen a la perfección.",
+      "status": "Cobalt es un proyecto que recién empieza: puede que algunas cosas aún no funcionen a la perfección.",
       "statusLink": "Cuéntanos fallos e ideas"
     },
     "what": {
@@ -439,7 +439,7 @@
       "otherSystems": "Other systems",
       "version": "Version {{version}}",
       "free": "Free for everyone",
-      "status": "Cobalt is a mature app, but it is still in active development: some things may not work perfectly.",
+      "status": "Cobalt is a new project that is just getting started: some things may not work perfectly yet.",
       "statusLink": "Tell us about bugs and ideas"
     },
     "what": {
