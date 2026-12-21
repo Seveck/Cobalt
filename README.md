@@ -13,8 +13,14 @@
 </p>
 
 <p align="center">
-  <strong>Your private memory for working with AI assistants, shared across all your AIs.</strong><br>
-  Local-first · works with any AI tool through MCP · Windows, macOS and Linux
+  <strong>Shared, persistent memory for your AI coding assistants.</strong><br>
+  What one AI learns about your project, the next one already knows: decisions, fixes and rules,
+  kept privately on your computer.
+</p>
+
+<p align="center">
+  Works with <b>Claude Code</b> · <b>Claude Desktop</b> · <b>Codex CLI</b> · <b>Gemini CLI</b> ·
+  <b>Cursor</b> · <b>Windsurf</b> · <b>Cline</b> · any MCP tool · local models
 </p>
 
 <h3 align="center">
@@ -31,7 +37,8 @@
 
 1. **[Download Cobalt](https://cobalt-ai.pages.dev/#download)**: the page picks the installer for
    your system (Windows, macOS or Linux). Open it when it finishes. All files are also in
-   [Releases](https://github.com/Seveck/Cobalt/releases/latest).
+   [Releases](https://github.com/Seveck/Cobalt/releases/latest). The installers are not signed
+   yet, so Windows or macOS may ask you to confirm once: see [Install](#install).
 2. **Connect your AIs.** In *Connectors*, switch on Claude Desktop, Claude Code, Cursor, Windsurf,
    Cline, Gemini CLI or Codex CLI. Any other MCP tool can connect too.
 3. **Ask any of them** about something you decided last week. It looks in Cobalt first, and what it
@@ -41,9 +48,13 @@ No account, no cloud and no telemetry: everything stays in `~/.cobalt` on your c
 
 ## What is Cobalt?
 
-Every AI assistant you use starts each conversation from zero. You explain your project to Claude,
-then again to Cursor, then again to a local model. Decisions, fixes and preferences get lost
-between sessions and between tools.
+Every AI assistant you use starts each conversation from zero.
+
+| Without Cobalt | With Cobalt |
+|---|---|
+| You explain your project again in every new conversation. | The AI looks it up in Cobalt before it starts. |
+| A bug one AI fixed is unknown to the next one. | What one AI saves, every other AI can find. |
+| Decisions stay buried in old chats you never reopen. | Decisions, fixes and rules are kept as short, searchable memories. |
 
 **Cobalt is one shared, persistent memory for all of them.** It runs on your computer as a
 desktop app plus a small background service. Your AI tools connect to it, look up what is already
@@ -52,6 +63,20 @@ preferences and project rules. The next session, or a different AI, picks up exa
 last one stopped.
 
 Everything stays on your device. There is no account, no cloud sync and no telemetry.
+
+## Measured, not promised
+
+We had AIs answer 56 questions about a real project (Cobalt's own code) on a modest laptop:
+4 threads, 8 GB RAM and no graphics card.
+
+- **11 of 12 decisions** saved by one AI were found by another AI, in a new conversation, without
+  anyone repeating them.
+- **32% fewer tokens** in total, counting the files the AI still had to open.
+- **0% CPU** while Cobalt is idle.
+
+These are approximate figures from one computer. Questions about details nobody wrote down save
+almost nothing: the AI opens the file as it would without Cobalt.
+[Full results and the script to repeat them →](https://cobalt-ai.pages.dev/#bench)
 
 ## How it works
 
@@ -151,8 +176,7 @@ pnpm typecheck           # TypeScript checks
 
 ## Contributing
 
-Cobalt is a mature app, but it is still in active development, so some things may not work
-perfectly. Bug reports are welcome as [issues](https://github.com/Seveck/Cobalt/issues), and ideas
+Cobalt is in active development, so some things may not work perfectly yet. Bug reports are welcome as [issues](https://github.com/Seveck/Cobalt/issues), and ideas
 in [Discussions → Ideas](https://github.com/Seveck/Cobalt/discussions/categories/ideas), where
 others can comment and vote on them. Code and documentation contributions are welcome as pull
 requests; see [CONTRIBUTING.md](CONTRIBUTING.md). Report
