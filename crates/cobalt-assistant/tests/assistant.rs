@@ -92,6 +92,10 @@ impl Provider for ProviderMock {
                 let memory = &results[0].1["memories"][0];
                 assert_eq!(memory["memory_id"], self.memory_id.to_string());
                 assert_eq!(memory["title"], "Keep oranges in the kitchen.");
+                // The model gets what it needs to judge the memory (best practices v1.53.0).
+                assert!(memory["category"].is_string());
+                assert!(memory["confidence"].is_number());
+                assert_eq!(memory["possibly_outdated"], false);
                 let excerpt = memory["excerpt"].as_str().expect("search result excerpt");
                 assert!(!excerpt.contains(SECRET));
                 assert!(excerpt.contains("[REDACTED:"));

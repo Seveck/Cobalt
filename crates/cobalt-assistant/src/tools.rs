@@ -215,13 +215,27 @@ struct GraphRange {
     until: Option<String>,
 }
 
+/// What the model must know to use a memory well: its kind (`ocr` text may be misread), how sure
+/// the AI that saved it was, and whether a more authoritative memory contradicts it.
+fn memory_facts(memory: &cobalt_core::model::Memory, possibly_outdated: bool) -> Value {
+    json!({
+        "category": memory.category,
+        "confidence": memory.confidence,
+        "possibly_outdated": possibly_outdated,
+    })
+}
+
 pub(crate) enum Effect {
     Data(Value),
     Activity {
         data: Value,
         ids: Vec<Id>,
     },
-    Memories(Vec<AssistantCitation>),
+    /// Memories to cite, plus what the model needs to judge each one (`facts`, same order).
+    Memories {
+        citations: Vec<AssistantCitation>,
+        facts: Vec<Value>,
+    },
     Graph(AssistantGraphSelection),
     /// A custom graph to open (v1.25.0); `temporary` = chat answer, never stored.
     ShowGraph {
@@ -279,13 +293,15 @@ pub(crate) async fn run(
                     expand_graph: false,
                 })
                 .await?;
-            let mut memories = Vec::new();
+            let mut citations = Vec::new();
+            let mut facts = Vec::new();
             for hit in &response.hits {
                 if !hit.memory.is_encrypted && !hit.memory.content.is_empty() {
-                    memories.push(citations::citation(store, &hit.memory, 1600, provider).await?);
+                    citations.push(citations::citation(store, &hit.memory, 1600, provider).await?);
+                    facts.push(memory_facts(&hit.memory, hit.outranked_by.is_some()));
                 }
             }
-            Ok(Effect::Memories(memories))
+            Ok(Effect::Memories { citations, facts })
         }
         "get_memory" => {
             let args: MemoryArgs = args(call)?;
@@ -299,9 +315,10 @@ pub(crate) async fn run(
                         && mem.branch_id == active
                 })
                 .ok_or_else(|| CobaltError::NotFound("available memory".into()))?;
-            Ok(Effect::Memories(vec![
-                citations::citation(store, &memory, 8000, provider).await?,
-            ]))
+            Ok(Effect::Memories {
+                citations: vec![citations::citation(store, &memory, 8000, provider).await?],
+                facts: vec![memory_facts(&memory, false)],
+            })
         }
         "list_folders" => Ok(Effect::Data(
             json!({"folders":folders(store, provider).await?}),

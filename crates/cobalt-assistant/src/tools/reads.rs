@@ -274,8 +274,9 @@ pub(super) async fn coordination(
     });
     if claims_and_board_empty(&data) {
         data["hint"] = json!(
-            "Nothing recorded. AIs only reserve and post when the optional tool 'Coordinar agentes' \
-             is on in Conectores > Herramientas opcionales and they were reconnected afterwards."
+            "Nothing recorded: no AI reserved work or posted on the board. The tool 'Coordinar \
+             agentes' is on by default; if the user turned it off in Conectores > Herramientas \
+             opcionales, AIs cannot coordinate until it is on again and they reconnect."
         );
     }
     Ok(Effect::Data(data))
