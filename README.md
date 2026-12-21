@@ -29,8 +29,9 @@
 
 ## Start in 3 steps
 
-1. **Download** the installer for your system from
-   [Releases](https://github.com/Seveck/Cobalt/releases/latest) and open Cobalt.
+1. **[Download Cobalt](https://cobalt-ai.pages.dev/#download)**: the page picks the installer for
+   your system (Windows, macOS or Linux). Open it when it finishes. All files are also in
+   [Releases](https://github.com/Seveck/Cobalt/releases/latest).
 2. **Connect your AIs.** In *Connectors*, switch on Claude Desktop, Claude Code, Cursor, Windsurf,
    Cline, Gemini CLI or Codex CLI. Any other MCP tool can connect too.
 3. **Ask any of them** about something you decided last week. It looks in Cobalt first, and what it
