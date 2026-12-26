@@ -13,7 +13,7 @@ async-trait.workspace = true
 fastembed = { version = "5.16", default-features = false, features = ["ort-download-binaries-rustls-tls"] }
 # Share the exact runtime and tokenizer selected by fastembed.
 ort = { version = "=2.0.0-rc.13", default-features = false, features = ["std", "api-24"] }
-tokenizers = { version = "0.22", default-features = false }
+tokenizers = { version = "1.0", default-features = false }
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
 serde.workspace = true
 tiktoken-rs = "0.12"
