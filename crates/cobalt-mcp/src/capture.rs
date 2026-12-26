@@ -5,7 +5,7 @@
 use std::collections::{HashMap, HashSet};
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 
 use cobalt_core::enums::{CliActivityKind, McpTransport, MemoryCategory, SourceType};
@@ -233,6 +233,53 @@ pub fn news_event(env: &HookEnvelope) -> Option<&'static str> {
         _ => &[],
     };
     events.iter().copied().find(|e| *e == event)
+}
+
+/// Mid-work events whose only use is the news in their answer: [`Daemon::handle_hook`] ignores
+/// them, so they are never queued or replayed.
+fn context_only(env: &HookEnvelope) -> bool {
+    matches!(
+        news_event(env),
+        Some("UserPromptSubmit" | "BeforeAgent" | "PreInvocation")
+    )
+}
+
+/// `source:session` of an event that ends a turn (it reads the last message and leaves a handoff
+/// and proposals); `None` for other events and when the payload names no session.
+fn turn_end_key(env: &HookEnvelope) -> Option<String> {
+    let p = &env.payload;
+    let event = str_at(p, "/hook_event_name");
+    let session = match env.source.as_str() {
+        "claude" => matches!(event, Some("Stop" | "SessionEnd")).then(|| str_at(p, "/session_id")),
+        "gemini" => {
+            matches!(event, Some("AfterAgent" | "SessionEnd")).then(|| str_at(p, "/session_id"))
+        }
+        "antigravity" => (str_at(p, "/hookEventName") == Some("Stop")
+            && str_at(p, "/terminationReason") == Some("NO_TOOL_CALL"))
+        .then(|| str_at(p, "/conversationId")),
+        "codex" => {
+            (str_at(p, "/type") == Some("agent-turn-complete")).then(|| str_at(p, "/thread-id"))
+        }
+        "git" => None,
+        _ => matches!(str_at(p, "/event"), Some("turn_end" | "session_end"))
+            .then(|| str_at(p, "/session_id")),
+    }??;
+    Some(format!("{}:{session}", env.source))
+}
+
+/// Queued events worth handling at the next start, in their order. Context-only events are
+/// dropped (their answer is long gone), and of the turn ends of one session only the last is
+/// kept: a turn end reads the transcript as it is now, so earlier ones would repeat the latest
+/// message as their own and leave duplicate handoffs and proposals.
+fn replay_plan(events: Vec<HookEnvelope>) -> Vec<HookEnvelope> {
+    let mut ended = HashSet::new();
+    let mut keep: Vec<HookEnvelope> = events
+        .into_iter()
+        .rev()
+        .filter(|env| !context_only(env) && turn_end_key(env).is_none_or(|k| ended.insert(k)))
+        .collect();
+    keep.reverse();
+    keep
 }
 
 /// The client's session id in a hook payload.
@@ -971,19 +1018,82 @@ impl Daemon {
             .await;
     }
 
-    /// Replays hook events queued while the daemon was down.
-    pub async fn replay_hook_queue(&self) {
+    /// Replays hook events queued while the daemon was down (see [`replay_plan`]), through the
+    /// hook worker so they keep their order with new events.
+    pub async fn replay_hook_queue(self: &Arc<Self>) {
         let path = self.home.join(HOOK_QUEUE_FILE);
         let Ok(raw) = std::fs::read_to_string(&path) else {
             return;
         };
         let _ = std::fs::remove_file(&path);
-        for line in raw.lines().filter(|l| !l.trim().is_empty()) {
-            if let Ok(env) = serde_json::from_str::<HookEnvelope>(line)
-                && let Err(err) = self.handle_hook(env).await
-            {
-                tracing::debug!(%err, "queued hook event failed");
+        let queued = raw
+            .lines()
+            .filter(|l| !l.trim().is_empty())
+            .filter_map(|l| serde_json::from_str::<HookEnvelope>(l).ok())
+            .collect();
+        for env in replay_plan(queued) {
+            if self.hook_jobs().send(HookJob::Event(env)).await.is_err() {
+                break;
             }
+        }
+    }
+
+    /// The hook worker's queue, started on first use. One task handles every hook event in
+    /// arrival order: a session's file edits are tracked before its turn end reads them.
+    fn hook_jobs(self: &Arc<Self>) -> &tokio::sync::mpsc::Sender<HookJob> {
+        self.hooks.get_or_init(|| {
+            let (jobs, queue) = tokio::sync::mpsc::channel(HOOK_QUEUE_DEPTH);
+            tokio::spawn(hook_worker(Arc::downgrade(self), queue));
+            jobs
+        })
+    }
+
+    /// Hands a parsed hook event to the worker and returns at once, so the hook is acknowledged
+    /// before the work is done (a hook kept waiting queues the event again for the next start).
+    /// When the worker is that far behind, the event is dropped instead of making a hook wait.
+    pub(crate) fn enqueue_hook(self: &Arc<Self>, env: HookEnvelope) {
+        if let Err(err) = self.hook_jobs().try_send(HookJob::Event(env)) {
+            tracing::debug!("hook event dropped: {err}");
+        }
+    }
+
+    /// Waits until every hook event accepted so far has been handled.
+    pub async fn hooks_settled(self: &Arc<Self>) {
+        let (done, settled) = tokio::sync::oneshot::channel();
+        if self.hook_jobs().send(HookJob::Flush(done)).await.is_ok() {
+            let _ = settled.await;
+        }
+    }
+}
+
+/// Hook events waiting for the worker: far above a burst of tool calls from several AIs.
+const HOOK_QUEUE_DEPTH: usize = 512;
+
+/// Work for the hook worker.
+pub(crate) enum HookJob {
+    Event(HookEnvelope),
+    /// Answered once every job before it is done.
+    Flush(tokio::sync::oneshot::Sender<()>),
+}
+
+/// Handles hook jobs one after the other until the daemon is gone.
+async fn hook_worker(daemon: Weak<Daemon>, mut queue: tokio::sync::mpsc::Receiver<HookJob>) {
+    while let Some(job) = queue.recv().await {
+        let env = match job {
+            HookJob::Event(env) => env,
+            HookJob::Flush(done) => {
+                let _ = done.send(());
+                continue;
+            }
+        };
+        let Some(daemon) = daemon.upgrade() else {
+            return;
+        };
+        // Its own task: a panic while handling one event must not stop the worker.
+        match tokio::spawn(async move { daemon.handle_hook(env).await }).await {
+            Ok(Ok(())) => {}
+            Ok(Err(err)) => tracing::debug!(%err, "hook event ignored"),
+            Err(err) => tracing::warn!(%err, "hook event handler failed"),
         }
     }
 }
@@ -1050,6 +1160,26 @@ fn git_payload(cwd: &Path) -> Value {
     })
 }
 
+/// How long a hook waits for the daemon's answer before queueing the event: mid-work news (on
+/// every prompt or tool call of the AI), session start context, and a plain event's
+/// acknowledgement (sent as soon as the event is parsed).
+const NEWS_WAIT: Duration = Duration::from_secs(2);
+const CONTEXT_WAIT: Duration = Duration::from_secs(4);
+const EVENT_WAIT: Duration = Duration::from_secs(2);
+/// What the daemon keeps of a hook's wait for connecting and writing the answer.
+const ANSWER_MARGIN: Duration = Duration::from_millis(500);
+
+/// Longest the daemon spends on the context it answers to `env`: within the hook's wait, so the
+/// hook never gives up and queues an event the daemon already took.
+pub(crate) fn context_budget(env: &HookEnvelope) -> Duration {
+    let wait = if news_event(env).is_some() {
+        NEWS_WAIT
+    } else {
+        CONTEXT_WAIT
+    };
+    wait.saturating_sub(ANSWER_MARGIN)
+}
+
 /// `cobalt --hook <source>`: forwards the event to the daemon or queues it. Always quick.
 pub async fn run_hook(home: &Path, source: &str, last_arg: Option<String>) -> Result<()> {
     let cwd = std::env::current_dir().ok();
@@ -1105,11 +1235,7 @@ pub async fn run_hook(home: &Path, source: &str, last_arg: Option<String>) -> Re
     if let Some(event) = news_event(&env) {
         // v1.52.0: mid-work, the other AIs' news (nothing printed when there is none). Short
         // timeout: this runs on every prompt or tool call of the AI.
-        let got = tokio::time::timeout(
-            Duration::from_secs(2),
-            crate::socket::request_context(home, &env),
-        )
-        .await;
+        let got = tokio::time::timeout(NEWS_WAIT, crate::socket::request_context(home, &env)).await;
         match got {
             Ok(Ok(news)) if !news.is_empty() => {
                 println!("{}", news_output(&env.source, event, &news));
@@ -1123,7 +1249,9 @@ pub async fn run_hook(home: &Path, source: &str, last_arg: Option<String>) -> Re
                 if env.source == "antigravity" {
                     println!("{{}}");
                 }
-                queue_hook(home, &env)?;
+                if !context_only(&env) {
+                    queue_hook(home, &env)?;
+                }
             }
         }
         return Ok(());
@@ -1131,11 +1259,8 @@ pub async fn run_hook(home: &Path, source: &str, last_arg: Option<String>) -> Re
     if wants_session_context(&env) {
         // SessionStart: ask the daemon for the rules + latest handoff and hand them to the
         // client on stdout (its documented JSON shape). Nothing is printed if Cobalt is closed.
-        let got = tokio::time::timeout(
-            Duration::from_secs(4),
-            crate::socket::request_context(home, &env),
-        )
-        .await;
+        let got =
+            tokio::time::timeout(CONTEXT_WAIT, crate::socket::request_context(home, &env)).await;
         match got {
             Ok(Ok(context)) => {
                 if !context.is_empty() {
@@ -1151,8 +1276,7 @@ pub async fn run_hook(home: &Path, source: &str, last_arg: Option<String>) -> Re
             }
         }
     }
-    let sent =
-        tokio::time::timeout(Duration::from_secs(2), crate::socket::send_hook(home, &env)).await;
+    let sent = tokio::time::timeout(EVENT_WAIT, crate::socket::send_hook(home, &env)).await;
     if !matches!(sent, Ok(Ok(()))) {
         queue_hook(home, &env)?;
     }
@@ -1222,6 +1346,155 @@ mod tests {
                 .count(),
             2
         );
+    }
+
+    fn queued(source: &str, payload: Value) -> HookEnvelope {
+        HookEnvelope {
+            source: source.into(),
+            cwd: Some("/tmp/p".into()),
+            payload,
+        }
+    }
+
+    #[test]
+    fn replay_keeps_the_last_turn_end_of_each_session() {
+        use serde_json::json;
+        let events = vec![
+            queued(
+                "claude",
+                json!({"hook_event_name": "SessionStart", "session_id": "a"}),
+            ),
+            queued(
+                "claude",
+                json!({"hook_event_name": "UserPromptSubmit", "session_id": "a"}),
+            ),
+            queued(
+                "claude",
+                json!({"hook_event_name": "PostToolUse", "session_id": "a", "n": 1}),
+            ),
+            queued(
+                "claude",
+                json!({"hook_event_name": "Stop", "session_id": "a", "n": 1}),
+            ),
+            queued(
+                "claude",
+                json!({"hook_event_name": "Stop", "session_id": "b"}),
+            ),
+            queued(
+                "gemini",
+                json!({"hook_event_name": "BeforeAgent", "session_id": "a"}),
+            ),
+            queued(
+                "gemini",
+                json!({"hook_event_name": "AfterAgent", "session_id": "a", "n": 1}),
+            ),
+            queued(
+                "claude",
+                json!({"hook_event_name": "PostToolUse", "session_id": "a", "n": 2}),
+            ),
+            queued(
+                "claude",
+                json!({"hook_event_name": "SessionEnd", "session_id": "a", "n": 2}),
+            ),
+            queued(
+                "gemini",
+                json!({"hook_event_name": "AfterAgent", "session_id": "a", "n": 2}),
+            ),
+            queued(
+                "antigravity",
+                json!({"hookEventName": "PreInvocation", "conversationId": "c"}),
+            ),
+            queued(
+                "antigravity",
+                json!({"hookEventName": "Stop", "terminationReason": "NO_TOOL_CALL", "conversationId": "c", "n": 1}),
+            ),
+            queued(
+                "antigravity",
+                json!({"hookEventName": "Stop", "terminationReason": "NO_TOOL_CALL", "conversationId": "c", "n": 2}),
+            ),
+            queued(
+                "codex",
+                json!({"type": "agent-turn-complete", "thread-id": "t", "n": 1}),
+            ),
+            queued(
+                "codex",
+                json!({"type": "agent-turn-complete", "thread-id": "t", "n": 2}),
+            ),
+            // Without a session id there is nothing to tell turns apart: all are kept.
+            queued("codex", json!({"type": "agent-turn-complete", "n": 3})),
+            queued("codex", json!({"type": "agent-turn-complete", "n": 4})),
+            queued(
+                "my-tool",
+                json!({"event": "turn_end", "session_id": "x", "n": 1}),
+            ),
+            queued(
+                "my-tool",
+                json!({"event": "session_end", "session_id": "x", "n": 2}),
+            ),
+            queued("git", json!({"sha": "1"})),
+            queued("git", json!({"sha": "2"})),
+        ];
+        let kept: Vec<String> = replay_plan(events)
+            .iter()
+            .map(|e| format!("{} {}", e.source, e.payload))
+            .collect();
+        let want: Vec<String> = [
+            ("claude", json!({"hook_event_name": "SessionStart", "session_id": "a"})),
+            ("claude", json!({"hook_event_name": "PostToolUse", "session_id": "a", "n": 1})),
+            ("claude", json!({"hook_event_name": "Stop", "session_id": "b"})),
+            ("claude", json!({"hook_event_name": "PostToolUse", "session_id": "a", "n": 2})),
+            ("claude", json!({"hook_event_name": "SessionEnd", "session_id": "a", "n": 2})),
+            ("gemini", json!({"hook_event_name": "AfterAgent", "session_id": "a", "n": 2})),
+            ("antigravity", json!({"hookEventName": "Stop", "terminationReason": "NO_TOOL_CALL", "conversationId": "c", "n": 2})),
+            ("codex", json!({"type": "agent-turn-complete", "thread-id": "t", "n": 2})),
+            ("codex", json!({"type": "agent-turn-complete", "n": 3})),
+            ("codex", json!({"type": "agent-turn-complete", "n": 4})),
+            ("my-tool", json!({"event": "session_end", "session_id": "x", "n": 2})),
+            ("git", json!({"sha": "1"})),
+            ("git", json!({"sha": "2"})),
+        ]
+        .iter()
+        .map(|(s, p)| format!("{s} {p}"))
+        .collect();
+        assert_eq!(kept, want);
+    }
+
+    #[test]
+    fn queue_lines_of_earlier_versions_still_load() {
+        let lines = [
+            r#"{"source":"claude","cwd":"/w/p","payload":{"hook_event_name":"Stop","session_id":"s"}}"#,
+            r#"{"source":"git","cwd":null,"payload":{"sha":"abc"}}"#,
+            r#"{"source":"my-tool","payload":{"event":"command","command":"make"}}"#,
+        ];
+        for line in lines {
+            let env: HookEnvelope = serde_json::from_str(line).unwrap();
+            let again: HookEnvelope =
+                serde_json::from_str(&serde_json::to_string(&env).unwrap()).unwrap();
+            assert_eq!(again.payload, env.payload, "{line}");
+        }
+        // What this version queues is the same shape.
+        let dir = tempfile::tempdir().unwrap();
+        queue_hook(dir.path(), &queued("claude", serde_json::json!({"a": 1}))).unwrap();
+        let raw = std::fs::read_to_string(dir.path().join(HOOK_QUEUE_FILE)).unwrap();
+        assert_eq!(
+            raw.trim(),
+            r#"{"source":"claude","cwd":"/tmp/p","payload":{"a":1}}"#
+        );
+    }
+
+    #[test]
+    fn context_answers_fit_in_the_hook_wait() {
+        let news = queued(
+            "claude",
+            serde_json::json!({"hook_event_name": "PostToolUse"}),
+        );
+        let start = queued(
+            "claude",
+            serde_json::json!({"hook_event_name": "SessionStart"}),
+        );
+        assert!(context_budget(&news) < NEWS_WAIT);
+        assert!(context_budget(&start) < CONTEXT_WAIT);
+        assert!(context_budget(&start) > context_budget(&news));
     }
 }
 

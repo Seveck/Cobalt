@@ -537,6 +537,8 @@ async fn mcp_end_to_end_over_socket_and_http() {
     cobalt_mcp::socket::send_hook(home.path(), &commit)
         .await
         .unwrap();
+    // Hooks are acknowledged before they are handled.
+    daemon.hooks_settled().await;
     {
         let cli = recorder.cli.lock().unwrap();
         assert!(
@@ -802,6 +804,209 @@ async fn stdio_bridge_survives_daemon_restart() {
         .expect("bridge ends when the client closes stdin")
         .unwrap()
         .unwrap();
+}
+
+/// Records CLI activity, but only once `open` is set: a hook whose handling is slow.
+#[derive(Default)]
+struct GatedSink {
+    open: std::sync::atomic::AtomicBool,
+    cli: Mutex<Vec<cobalt_core::events::CliActivity>>,
+}
+
+impl EventSink for GatedSink {
+    fn mcp_activity(&self, _: &McpActivity) {}
+    fn memory_changed(&self, _: &MemoryChanged) {}
+    fn read_only_changed(&self, _: bool) {}
+    fn firewall_blocked(&self, _: &str, _: &str) {}
+    fn agent_archived(&self, _: &str, _: &str, _: usize) {}
+    fn cli_activity(&self, a: &cobalt_core::events::CliActivity) {
+        let started = std::time::Instant::now();
+        while !self.open.load(std::sync::atomic::Ordering::SeqCst)
+            && started.elapsed() < std::time::Duration::from_secs(30)
+        {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        self.cli.lock().unwrap().push(a.clone());
+    }
+}
+
+/// A hook is acknowledged as soon as the daemon has it, even while handling is slow, so the
+/// hook never queues an event the daemon already took; one worker keeps each session's order;
+/// a replayed queue keeps only the last turn end of a session.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn hooks_are_acknowledged_at_once_and_handled_in_order() {
+    use cobalt_mcp::capture::{HookEnvelope, run_hook};
+    let home = tempfile::tempdir().unwrap();
+    let proj = tempfile::tempdir().unwrap();
+    let base = SqliteStore::open_at(home.path().join("cobalt.db"))
+        .await
+        .unwrap();
+    let config = Arc::new(ConfigManager::load(Arc::new(base.clone())).await.unwrap());
+    let tokens = Arc::new(TiktokenCounter::new(TokenEncoding::Cl100kBase));
+    let sink = Arc::new(GatedSink::default());
+    let daemon = Daemon::new(
+        Arc::new(base),
+        config,
+        tokens,
+        home.path().to_path_buf(),
+        sink.clone(),
+    );
+    let _socket = SocketServer::start(daemon.clone()).await.unwrap();
+    let cwd = proj.path().to_string_lossy().into_owned();
+    let file = |name: &str| proj.path().join(name).to_string_lossy().into_owned();
+    let claude_transcript = proj.path().join("claude.jsonl");
+    std::fs::write(
+        &claude_transcript,
+        concat!(
+            r#"{"type":"user","message":{"content":"migra la API"}}"#,
+            "\n",
+            r#"{"type":"assistant","message":{"content":[{"type":"text","text":"Hecho."}]}}"#,
+            "\n"
+        ),
+    )
+    .unwrap();
+    let agy_transcript = proj.path().join("agy.jsonl");
+    std::fs::write(
+        &agy_transcript,
+        r#"{"source":"MODEL","type":"PLANNER_RESPONSE","content":"Tests verdes."}"#,
+    )
+    .unwrap();
+    let queue = home.path().join(cobalt_core::paths::HOOK_QUEUE_FILE);
+    let quick = std::time::Duration::from_secs(2);
+
+    // Antigravity file edit, its handling blocked in the sink: the hook still returns at once.
+    let started = std::time::Instant::now();
+    let edit = json!({ "hookEventName": "PostToolUse", "conversationId": "c1", "cwd": cwd,
+                       "toolCall": { "name": "write_to_file", "args": { "TargetFile": file("a.rs") } } });
+    run_hook(home.path(), "antigravity", Some(edit.to_string()))
+        .await
+        .unwrap();
+    assert!(started.elapsed() < quick, "{:?}", started.elapsed());
+    // Claude edit (a mid-work news hook) and turn end, queued behind the slow one.
+    let claude = |payload: Value| HookEnvelope {
+        source: "claude".into(),
+        cwd: Some(cwd.clone()),
+        payload,
+    };
+    let started = std::time::Instant::now();
+    let news = cobalt_mcp::socket::request_context(
+        home.path(),
+        &claude(
+            json!({ "hook_event_name": "PostToolUse", "session_id": "s1", "tool_name": "Edit",
+                        "tool_input": { "file_path": file("b.rs") } }),
+        ),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        news, "",
+        "first hook of a session only sets its starting point"
+    );
+    cobalt_mcp::socket::send_hook(
+        home.path(),
+        &claude(json!({ "hook_event_name": "Stop", "session_id": "s1",
+                        "transcript_path": claude_transcript.to_string_lossy() })),
+    )
+    .await
+    .unwrap();
+    assert!(started.elapsed() < quick, "{:?}", started.elapsed());
+    let stop = json!({ "hookEventName": "Stop", "terminationReason": "NO_TOOL_CALL",
+                       "conversationId": "c1", "cwd": cwd,
+                       "transcriptPath": agy_transcript.to_string_lossy() });
+    run_hook(home.path(), "antigravity", Some(stop.to_string()))
+        .await
+        .unwrap();
+    assert!(
+        !queue.exists(),
+        "nothing queued for a daemon that took the events"
+    );
+    assert!(
+        sink.cli.lock().unwrap().is_empty(),
+        "acknowledged before handled"
+    );
+
+    sink.open.store(true, std::sync::atomic::Ordering::SeqCst);
+    daemon.hooks_settled().await;
+    let seen: Vec<(String, String, Vec<String>, Option<String>)> = sink
+        .cli
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|a| {
+            (
+                a.client_name.clone(),
+                a.kind.as_str().to_owned(),
+                a.files.clone(),
+                a.detail.clone(),
+            )
+        })
+        .collect();
+    let row = |client: &str, kind: &str, files: &[String], detail: Option<&str>| {
+        (
+            client.to_owned(),
+            kind.to_owned(),
+            files.to_vec(),
+            detail.map(str::to_owned),
+        )
+    };
+    assert_eq!(
+        seen,
+        [
+            row("antigravity", "file_edit", &[file("a.rs")], None),
+            row("claude-code", "file_edit", &[file("b.rs")], None),
+            row("claude-code", "turn_end", &[file("b.rs")], Some("Hecho.")),
+            row(
+                "antigravity",
+                "turn_end",
+                &[file("a.rs")],
+                Some("Tests verdes.")
+            ),
+        ]
+    );
+
+    // Events queued while Cobalt was closed: only the last turn end of a session is replayed
+    // (each one reads the transcript as it is now); old queue lines still load.
+    let lines = [
+        claude(json!({ "hook_event_name": "UserPromptSubmit", "session_id": "s2" })),
+        claude(
+            json!({ "hook_event_name": "PostToolUse", "session_id": "s2", "tool_name": "Write",
+                       "tool_input": { "file_path": file("c.rs") } }),
+        ),
+        claude(json!({ "hook_event_name": "Stop", "session_id": "s2",
+                       "transcript_path": claude_transcript.to_string_lossy() })),
+        claude(json!({ "hook_event_name": "Stop", "session_id": "s2",
+                       "transcript_path": claude_transcript.to_string_lossy() })),
+    ]
+    .iter()
+    .map(|e| serde_json::to_string(e).unwrap())
+    .chain([r#"{"source":"my-agent","payload":{"event":"command","command":"make"}}"#.into()])
+    .collect::<Vec<_>>();
+    std::fs::write(&queue, lines.join("\n") + "\n").unwrap();
+    sink.cli.lock().unwrap().clear();
+    daemon.replay_hook_queue().await;
+    daemon.hooks_settled().await;
+    assert!(!queue.exists());
+    let replayed: Vec<(String, String, Vec<String>)> = sink
+        .cli
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|a| {
+            (
+                a.client_name.clone(),
+                a.kind.as_str().to_owned(),
+                a.files.clone(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        replayed,
+        [
+            ("claude-code".into(), "file_edit".into(), vec![file("c.rs")]),
+            ("claude-code".into(), "turn_end".into(), vec![file("c.rs")]),
+            ("my-agent".into(), "command".into(), vec![]),
+        ]
+    );
 }
 
 /// v1.13.0: a Claude/Gemini SessionStart hook gets the project's rules and the latest handoff

@@ -621,12 +621,8 @@ async fn api_hook(
         cwd,
         payload,
     };
-    let daemon = ctx.daemon.clone();
-    tokio::spawn(async move {
-        if let Err(err) = daemon.handle_hook(env).await {
-            tracing::debug!(%err, "REST hook ignored");
-        }
-    });
+    // Same worker as the socket hooks: one order for every event of a session.
+    ctx.daemon.enqueue_hook(env);
     StatusCode::ACCEPTED.into_response()
 }
 

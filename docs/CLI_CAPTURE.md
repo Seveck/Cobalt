@@ -47,6 +47,14 @@ instructions file (backup `.bak-<stamp>` first, keeping only the oldest and the 
 - The hook process never blocks the client: it forwards the event over the authenticated local
   socket (`{"cobalt_hook": {...}}` after the handshake) and exits; if the daemon is down the event
   is appended to `~/.cobalt/hook-queue.jsonl` and replayed at the next daemon start. Always exits 0.
+- The daemon acknowledges an event as soon as it is parsed and hands it to one hook worker that
+  handles every event (socket and REST) in arrival order, so a session's file edits are tracked
+  before its turn end reads them. A context request (session start, mid-work news) is answered
+  within the hook's wait (2 s mid-work, 4 s at session start, minus a margin) and recorded by the
+  same worker. A worker more than 512 events behind drops new ones (debug log) rather than making
+  a hook wait. At replay, news-only events (`UserPromptSubmit`, `BeforeAgent`, `PreInvocation`)
+  are skipped (they are no longer queued either) and only the last turn end of each session is
+  handled: a turn end reads the transcript as it is now.
 - Daemon handling: emits `cobalt://cli-activity`; edited files under a project are re-indexed
   immediately; on `Stop`/`SessionEnd`/Codex `agent-turn-complete` (if `capture.session_handoffs`)
   it creates/refreshes an automatic **handoff** for the project from the last assistant message

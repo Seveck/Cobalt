@@ -419,8 +419,8 @@ Built-in hook sources and their events:
 What a hook triggers: live activity in the UI, immediate re-index of edited files, and at turn/
 session end an automatic **handoff** (last assistant message, scrubbed, ≤ 250 tokens + touched
 files; throttled to one per 10 min per session). Hooks never block the client: if Cobalt is
-closed, events go to `~/.cobalt/hook-queue.jsonl` and are replayed at the next start. Exit code
-is always 0.
+closed, events go to `~/.cobalt/hook-queue.jsonl` and are replayed at the next start (only the
+last turn end of each session). Exit code is always 0.
 
 ### 5.1 Your own hooks (any tool)
 

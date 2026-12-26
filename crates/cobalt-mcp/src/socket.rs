@@ -310,7 +310,8 @@ async fn serve_connection(conn: Stream, daemon: Arc<Daemon>, token: &str) -> Res
     }
     send.write_all(b"{\"cobalt_ok\":true}\n").await?;
 
-    // A hook client sends exactly one `{"cobalt_hook": ...}` line and leaves.
+    // A hook client sends exactly one `{"cobalt_hook": ...}` line and leaves. It is acknowledged
+    // as soon as it is parsed: the hook worker handles it afterwards, in arrival order.
     let first_msg = match lines.next_line(MAX_MESSAGE_LINE).await? {
         Some(l) => l,
         None => return Ok(()),
@@ -320,20 +321,24 @@ async fn serve_connection(conn: Stream, daemon: Arc<Daemon>, token: &str) -> Res
         && let Some(hook) = obj.get("cobalt_hook")
     {
         if let Ok(env) = serde_json::from_value::<crate::capture::HookEnvelope>(hook.clone()) {
-            let _ = daemon.handle_hook(env).await;
+            daemon.enqueue_hook(env);
         }
         send.write_all(b"{\"cobalt_ok\":true}\n").await?;
         return Ok(());
     }
-    // Session start: record the event, then answer with the context to inject (v1.13.0).
+    // Session start and mid-work news: answer with the context to inject (v1.13.0), within the
+    // hook's wait; the event itself is recorded by the hook worker.
     if let Ok(serde_json::Value::Object(obj)) =
         serde_json::from_str::<serde_json::Value>(&first_msg)
         && let Some(hook) = obj.get("cobalt_context")
     {
         let mut context = String::new();
         if let Ok(env) = serde_json::from_value::<crate::capture::HookEnvelope>(hook.clone()) {
-            context = daemon.session_context(&env).await;
-            let _ = daemon.handle_hook(env).await;
+            let budget = crate::capture::context_budget(&env);
+            context = tokio::time::timeout(budget, daemon.session_context(&env))
+                .await
+                .unwrap_or_default();
+            daemon.enqueue_hook(env);
         }
         let mut line =
             serde_json::to_vec(&serde_json::json!({ "cobalt_ok": true, "context": context }))?;
