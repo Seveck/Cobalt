@@ -66,9 +66,15 @@ type ModelKey = (PathBuf, usize);
 static MODELS: LazyLock<Mutex<HashMap<ModelKey, Weak<SharedModel>>>> =
     LazyLock::new(Mutex::default);
 
+type Resident = Option<(TextEmbedding, Instant)>;
+
 struct SharedModel {
-    resident: Mutex<Option<(TextEmbedding, Instant)>>,
+    resident: Mutex<Resident>,
     slot: Arc<tokio::sync::Semaphore>,
+    /// Runs this model's background embeddings at background priority, so they yield the CPU to
+    /// the user's own programs. Each model has its own thread: work for one model never queues
+    /// behind another's while it holds its slot.
+    documents: BackgroundThread,
 }
 
 impl SharedModel {
@@ -84,9 +90,38 @@ impl SharedModel {
         let model = Arc::new(Self {
             resident: Mutex::default(),
             slot: Arc::new(tokio::sync::Semaphore::new(1)),
+            documents: BackgroundThread::new("cobalt-embed"),
         });
         *entry = Arc::downgrade(&model);
         Ok(model)
+    }
+
+    fn lock(&self) -> Result<std::sync::MutexGuard<'_, Resident>> {
+        self.resident
+            .lock()
+            .map_err(|_| CobaltError::Internal("ONNX model lock poisoned".into()))
+    }
+
+    fn is_resident(&self) -> Result<bool> {
+        Ok(self.lock()?.is_some())
+    }
+
+    /// Returns the resident model, loading it first after an idle eviction.
+    fn resident<'a>(
+        self: &Arc<Self>,
+        resident: &'a mut Resident,
+        source: &CatalogFiles,
+        runtime: &tokio::runtime::Handle,
+    ) -> Result<&'a mut (TextEmbedding, Instant)> {
+        if resident.is_none() {
+            let model = source.load()?;
+            release_cpu_heap(true);
+            runtime.spawn(Self::evict_when_idle(Arc::downgrade(self)));
+            *resident = Some((model, Instant::now()));
+        }
+        resident
+            .as_mut()
+            .ok_or_else(|| CobaltError::Internal("ONNX model is not loaded".into()))
     }
 
     async fn evict_when_idle(state: Weak<Self>) {
@@ -197,10 +232,9 @@ impl FastembedEmbedder {
         })
     }
 
-    async fn embed(&self, input: Vec<String>, background: bool) -> Result<Vec<Vec<f32>>> {
-        if input.is_empty() {
-            return Ok(Vec::new());
-        }
+    /// Embeds one text. The model slot is held for a single text at a time, so a search or
+    /// save waiting for it runs after the current text, never after a whole batch.
+    async fn embed_one(&self, text: String, background: bool) -> Result<Vec<f32>> {
         let permit = self
             .model
             .slot
@@ -209,40 +243,34 @@ impl FastembedEmbedder {
             .await
             .map_err(|err| CobaltError::Internal(err.to_string()))?;
         let cpu = index_cpu(embedding_threads()).await?;
-        let source = self.source.clone();
+        // Keep the permits through completion of synchronous work, even if the caller stops waiting.
+        let mut held = (permit, cpu);
         let state = self.model.clone();
-        let spec = self.spec.clone();
+        let source = self.source.clone();
         let runtime = tokio::runtime::Handle::current();
+        if background && !state.is_resident()? {
+            // Searches wait for the same model, so it always loads at normal priority.
+            let (state, source, runtime) = (state.clone(), source.clone(), runtime.clone());
+            held = tokio::task::spawn_blocking(move || {
+                state.resident(&mut *state.lock()?, &source, &runtime)?;
+                Ok::<_, CobaltError>(held)
+            })
+            .await
+            .map_err(|err| CobaltError::Internal(err.to_string()))??;
+        }
+        let spec = self.spec.clone();
         let run = move || {
-            let (_permit, _cpu) = (permit, cpu);
-            let mut resident = state
-                .resident
-                .lock()
-                .map_err(|_| CobaltError::Internal("ONNX model lock poisoned".into()))?;
-            let (model, last_used) = match resident.as_mut() {
-                Some(model) => model,
-                None => {
-                    let model = source.load()?;
-                    release_cpu_heap(true);
-                    runtime.spawn(SharedModel::evict_when_idle(Arc::downgrade(&state)));
-                    resident.insert((model, Instant::now()))
-                }
-            };
+            let _held = held;
+            let mut resident = state.lock()?;
+            let (model, last_used) = state.resident(&mut resident, &source, &runtime)?;
             let activity = Activity(last_used);
-            let count = input.len();
-            let vectors = if source.quantization == QuantizationMode::Dynamic {
-                model.embed(input, None).map_err(embedding_error)?
-            } else {
-                model
-                    .embed(input, Some(crate::DOCUMENT_EMBED_BATCH))
-                    .map_err(embedding_error)?
-            };
+            let vectors = model.embed(vec![text], None).map_err(embedding_error)?;
             release_cpu_heap(false);
             drop(activity);
-            normalize(vectors, count, &spec)
+            one_vector(normalize(vectors, 1, &spec)?)
         };
         if background {
-            DOCUMENT_THREAD.run(run).await?
+            self.model.documents.run(run).await?
         } else {
             tokio::task::spawn_blocking(run)
                 .await
@@ -250,10 +278,6 @@ impl FastembedEmbedder {
         }
     }
 }
-
-/// Background indexing embeds here, at background priority, so it yields the CPU to the user's
-/// own programs. Searches and saves use normal-priority threads to stay responsive.
-static DOCUMENT_THREAD: BackgroundThread = BackgroundThread::new("cobalt-embed");
 
 #[async_trait]
 impl Embedder for FastembedEmbedder {
@@ -263,29 +287,18 @@ impl Embedder for FastembedEmbedder {
 
     async fn embed_documents(&self, texts: &[String]) -> Result<Vec<Vec<f32>>> {
         let background = is_background();
-        let input = texts
-            .iter()
-            .map(|text| prefixed(text, self.spec.document_prefix.as_deref()));
-        if self.source.quantization != QuantizationMode::Dynamic {
-            return self.embed(input.collect(), background).await;
-        }
-        // Dynamic scale depends on the batch. Each inference already runs
-        // independently, so release the slot between chunks to admit queries.
+        // One text per inference also suits dynamic quantization, whose scale depends on the batch.
         let mut vectors = Vec::with_capacity(texts.len());
-        for text in input {
-            vectors.push(one_vector(self.embed(vec![text], background).await?)?);
+        for text in texts {
+            let text = prefixed(text, self.spec.document_prefix.as_deref());
+            vectors.push(self.embed_one(text, background).await?);
         }
         Ok(vectors)
     }
 
     async fn embed_query(&self, text: &str) -> Result<Vec<f32>> {
-        one_vector(
-            self.embed(
-                vec![prefixed(text, self.spec.query_prefix.as_deref())],
-                is_background(),
-            )
-            .await?,
-        )
+        let text = prefixed(text, self.spec.query_prefix.as_deref());
+        self.embed_one(text, is_background()).await
     }
 }
 

@@ -31,6 +31,7 @@ pub fn is_background() -> bool {
 type Task = Box<dyn FnOnce() + Send>;
 
 /// A dedicated thread, started on first use, that runs queued work at background priority.
+/// The thread ends once this value is dropped and its queued work is done.
 pub struct BackgroundThread {
     name: &'static str,
     tasks: OnceCell<mpsc::Sender<Task>>,

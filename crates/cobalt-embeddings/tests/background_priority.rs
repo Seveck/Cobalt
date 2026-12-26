@@ -1,5 +1,6 @@
 //! Background priority of local embedding threads. Needs an installed model:
 //! COBALT_HOME=<model-home> cargo test -p cobalt-embeddings --test background_priority -- --ignored --nocapture
+//! COBALT_TEST_MODEL=<catalog id> picks another installed model than the default granite.
 
 #![cfg(target_os = "linux")]
 #![allow(clippy::unwrap_used)]
@@ -21,7 +22,8 @@ fn embedder() -> FastembedEmbedder {
         std::env::var_os(COBALT_HOME_ENV).is_some(),
         "set COBALT_HOME to a home with installed models"
     );
-    FastembedEmbedder::from_catalog(MODEL_GRANITE_97M_R2).unwrap()
+    let model = std::env::var("COBALT_TEST_MODEL").unwrap_or_else(|_| MODEL_GRANITE_97M_R2.into());
+    FastembedEmbedder::from_catalog(&model).unwrap()
 }
 
 /// Name and nice value of every thread of this process.
@@ -70,6 +72,43 @@ async fn embedding_threads_run_at_background_priority() {
     assert!(
         threads().iter().any(|(_, nice)| *nice == own),
         "normal-priority threads must keep their priority"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "requires an installed embedding ONNX model under COBALT_HOME"]
+async fn search_runs_between_background_texts() {
+    let _exclusive = EXCLUSIVE.lock().await;
+    let embedder = Arc::new(embedder());
+    embedder.embed_query("warm up").await.unwrap();
+    let batch: Vec<String> = (0..200)
+        .map(|i| format!("Note {i}: the build cache lives next to the workspace."))
+        .collect();
+    let indexing = tokio::spawn({
+        let embedder = embedder.clone();
+        async move {
+            as_background(embedder.embed_documents(&batch))
+                .await
+                .unwrap();
+            Instant::now()
+        }
+    });
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    let start = Instant::now();
+    embedder
+        .embed_query("where is the build cache")
+        .await
+        .unwrap();
+    let searched = Instant::now();
+    let indexed = indexing.await.unwrap();
+    eprintln!(
+        "search {:?}, indexing finished {:?} later",
+        searched - start,
+        indexed.saturating_duration_since(searched)
+    );
+    assert!(
+        searched < indexed,
+        "the search waited for the whole background batch"
     );
 }
 
