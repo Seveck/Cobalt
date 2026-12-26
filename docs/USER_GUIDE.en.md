@@ -1330,9 +1330,11 @@ Where: Settings → Data & tools → Importer → Ingestion report and Settings 
 2. Add your own exclusions to a .memoryignore file in the project or installation.
 3. Click Create backup and choose an encryption password if you want.
 
+Without any setup, Cobalt already skips what the project's .gitignore ignores, the dependency, build and cache folders of common languages (for example node_modules, target, build, .gradle or .cxx), compiled and binary files, keys and .env files. To read any of it, add the rule with a leading ! to your .memoryignore, for example !Pods/.
+
 Limits: Local data is in the .cobalt folder in your home folder. Original files are managed separately.
 
-Keywords: where my data is stored, exclude files, skip secrets.
+Keywords: where my data is stored, exclude files, skip secrets, skipped folders, node_modules, build.
 
 [Take me there](cobalt://open/tools/backup)
 

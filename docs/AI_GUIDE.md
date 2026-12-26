@@ -457,11 +457,13 @@ line form queues events while Cobalt is closed; the HTTP form needs Cobalt runni
 
 ## 6. Controlling what gets indexed — `.memoryignore`
 
-`.gitignore` syntax. Sources, later wins: built-in defaults (VCS/build folders such as `.git/`,
-`node_modules/`, `target/`, `dist/`, lockfiles, keys, env files, databases) → global
-`~/.cobalt/.memoryignore` → `<project root>/.memoryignore`. Re-include a default with `!pattern`.
-Applies to MCP writes linked to files, ingestion and the live watcher. Text files over 2 MiB are
-skipped.
+`.gitignore` syntax. Sources, later wins: built-in defaults (VCS folders and the build, cache and
+dependency folders of common ecosystems such as `.git/`, `node_modules/`, `target/`, `dist/`,
+`build/`, `.gradle/`, `.cxx/`, `Pods/`, `.dart_tool/`; lockfiles, keys, env files, databases,
+compiled objects and binaries) → global `~/.cobalt/.memoryignore` → the project's `.gitignore`
+and `.git/info/exclude` → `<project root>/.memoryignore`. Re-include a default with `!pattern`.
+Applies to MCP writes linked to files, ingestion and the live watcher. Folder walks also skip JSON,
+SQL and unrecognised file types over 2 MiB, other text over 4 MiB, and text that looks generated.
 
 ---
 
