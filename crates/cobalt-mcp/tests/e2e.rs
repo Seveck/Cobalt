@@ -832,7 +832,7 @@ impl EventSink for GatedSink {
 
 /// A hook is acknowledged as soon as the daemon has it, even while handling is slow, so the
 /// hook never queues an event the daemon already took; one worker keeps each session's order;
-/// a replayed queue keeps only the last turn end of a session.
+/// a replayed queue keeps only the last Claude Code turn end of a session.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn hooks_are_acknowledged_at_once_and_handled_in_order() {
     use cobalt_mcp::capture::{HookEnvelope, run_hook};
@@ -964,8 +964,8 @@ async fn hooks_are_acknowledged_at_once_and_handled_in_order() {
         ]
     );
 
-    // Events queued while Cobalt was closed: only the last turn end of a session is replayed
-    // (each one reads the transcript as it is now); old queue lines still load.
+    // Events queued while Cobalt was closed: only the last Claude Code turn end of a session is
+    // replayed (each one reads the transcript as it is now); old queue lines still load.
     let lines = [
         claude(json!({ "hook_event_name": "UserPromptSubmit", "session_id": "s2" })),
         claude(
@@ -1007,6 +1007,174 @@ async fn hooks_are_acknowledged_at_once_and_handled_in_order() {
             ("my-agent".into(), "command".into(), vec![]),
         ]
     );
+}
+
+/// A daemon over a fresh store in `home` whose CLI activity goes to a [`GatedSink`].
+async fn gated_daemon(home: &std::path::Path) -> (Arc<Daemon>, Arc<GatedSink>, SqliteStore) {
+    let base = SqliteStore::open_at(home.join("cobalt.db")).await.unwrap();
+    let config = Arc::new(ConfigManager::load(Arc::new(base.clone())).await.unwrap());
+    let tokens = Arc::new(TiktokenCounter::new(TokenEncoding::Cl100kBase));
+    let sink = Arc::new(GatedSink::default());
+    let daemon = Daemon::new(
+        Arc::new(base.clone()),
+        config,
+        tokens,
+        home.to_path_buf(),
+        sink.clone(),
+    );
+    (daemon, sink, base)
+}
+
+/// Writes `events` as the hook queue a closed Cobalt leaves behind.
+fn write_hook_queue(home: &std::path::Path, events: &[cobalt_mcp::capture::HookEnvelope]) {
+    let lines: Vec<String> = events
+        .iter()
+        .map(|e| serde_json::to_string(e).unwrap())
+        .collect();
+    std::fs::write(
+        home.join(cobalt_core::paths::HOOK_QUEUE_FILE),
+        lines.join("\n") + "\n",
+    )
+    .unwrap();
+}
+
+/// Only turn ends that read the transcript as it is now are cut down at replay: the ones that
+/// bring their own message and files (generic tools, Gemini CLI) are all handled, and an
+/// earlier Antigravity turn end still counts without holding back the last one's handoff.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn replay_keeps_the_data_each_turn_end_brings() {
+    use cobalt_core::traits::{HandoffRepository, ProjectRepository};
+    use cobalt_mcp::capture::HookEnvelope;
+    let home = tempfile::tempdir().unwrap();
+    let proj = tempfile::tempdir().unwrap();
+    let agy_proj = tempfile::tempdir().unwrap();
+    let (daemon, sink, store) = gated_daemon(home.path()).await;
+    sink.open.store(true, std::sync::atomic::Ordering::SeqCst);
+    let file = |name: &str| proj.path().join(name).to_string_lossy().into_owned();
+    let agy_file = agy_proj.path().join("d.rs").to_string_lossy().into_owned();
+    let agy_transcript = agy_proj.path().join("agy.jsonl");
+    std::fs::write(
+        &agy_transcript,
+        r#"{"source":"MODEL","type":"PLANNER_RESPONSE","content":"Tests verdes."}"#,
+    )
+    .unwrap();
+    let at = |source: &str, dir: &std::path::Path, payload: Value| HookEnvelope {
+        source: source.into(),
+        cwd: Some(dir.to_string_lossy().into_owned()),
+        payload,
+    };
+    let agy_stop = |user: &str| {
+        at(
+            "antigravity",
+            agy_proj.path(),
+            json!({ "hookEventName": "Stop", "terminationReason": "NO_TOOL_CALL",
+                    "conversationId": "c", "lastUserInput": user,
+                    "transcriptPath": agy_transcript.to_string_lossy() }),
+        )
+    };
+    write_hook_queue(
+        home.path(),
+        &[
+            at(
+                "my-tool",
+                proj.path(),
+                json!({ "event": "turn_end", "session_id": "x", "files": [file("a.rs")],
+                        "message": "first turn" }),
+            ),
+            at(
+                "my-tool",
+                proj.path(),
+                json!({ "event": "turn_end", "session_id": "x", "files": [file("b.rs")],
+                        "message": "second turn" }),
+            ),
+            at(
+                "gemini",
+                proj.path(),
+                json!({ "hook_event_name": "AfterAgent", "session_id": "g",
+                        "prompt": "uno", "prompt_response": "Gemini uno" }),
+            ),
+            at(
+                "gemini",
+                proj.path(),
+                json!({ "hook_event_name": "AfterAgent", "session_id": "g",
+                        "prompt": "dos", "prompt_response": "Gemini dos" }),
+            ),
+            at(
+                "antigravity",
+                agy_proj.path(),
+                json!({ "hookEventName": "PostToolUse", "conversationId": "c",
+                        "toolCall": { "name": "write_to_file", "args": { "TargetFile": agy_file } } }),
+            ),
+            agy_stop("primero"),
+            agy_stop("segundo"),
+        ],
+    );
+    daemon.replay_hook_queue().await;
+    daemon.hooks_settled().await;
+    let seen: Vec<(String, String, Vec<String>, Option<String>)> = sink
+        .cli
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|a| {
+            (
+                a.client_name.clone(),
+                a.kind.as_str().to_owned(),
+                a.files.clone(),
+                a.detail.clone(),
+            )
+        })
+        .collect();
+    let row = |client: &str, kind: &str, files: &[String], detail: Option<&str>| {
+        (
+            client.to_owned(),
+            kind.to_owned(),
+            files.to_vec(),
+            detail.map(str::to_owned),
+        )
+    };
+    let agy_files = [agy_file.clone()];
+    assert_eq!(
+        seen,
+        [
+            row("my-tool", "turn_end", &[file("a.rs")], Some("first turn")),
+            row(
+                "my-tool",
+                "turn_end",
+                &[file("a.rs"), file("b.rs")],
+                Some("second turn")
+            ),
+            row("gemini-cli", "turn_end", &[], Some("Gemini uno")),
+            row("gemini-cli", "turn_end", &[], Some("Gemini dos")),
+            row("antigravity", "file_edit", &agy_files, None),
+            // Read now, the transcript would give the latest answer: the earlier turn has none.
+            row("antigravity", "turn_end", &agy_files, None),
+            row("antigravity", "turn_end", &agy_files, Some("Tests verdes.")),
+        ]
+    );
+    let agy_project = store
+        .list_projects(false)
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|p| p.project)
+        .find(|p| {
+            p.root_path.as_deref().map(std::path::Path::new)
+                == Some(agy_proj.path().canonicalize().unwrap().as_path())
+                || p.root_path.as_deref().map(std::path::Path::new) == Some(agy_proj.path())
+        })
+        .expect("project of the Antigravity folder");
+    let handoff = store
+        .peek_handoff(Some(agy_project.id))
+        .await
+        .unwrap()
+        .expect("handoff of the last Antigravity turn");
+    assert!(
+        handoff.summary.contains("Tests verdes."),
+        "{}",
+        handoff.summary
+    );
+    assert_eq!(handoff.open_files, agy_files);
 }
 
 /// v1.13.0: a Claude/Gemini SessionStart hook gets the project's rules and the latest handoff

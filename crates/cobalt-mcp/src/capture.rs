@@ -244,39 +244,50 @@ fn context_only(env: &HookEnvelope) -> bool {
     )
 }
 
-/// `source:session` of an event that ends a turn (it reads the last message and leaves a handoff
-/// and proposals); `None` for other events and when the payload names no session.
-fn turn_end_key(env: &HookEnvelope) -> Option<String> {
+/// `source:session` of a turn end whose answer is read from the transcript as it is when the
+/// event is handled (Claude Code `Stop`/`SessionEnd`, Antigravity `Stop`); `None` for other
+/// events, for turn ends that bring their own messages (Gemini CLI, Codex, generic tools) and
+/// when the payload names no session.
+fn transcript_turn_end(env: &HookEnvelope) -> Option<String> {
     let p = &env.payload;
-    let event = str_at(p, "/hook_event_name");
     let session = match env.source.as_str() {
-        "claude" => matches!(event, Some("Stop" | "SessionEnd")).then(|| str_at(p, "/session_id")),
-        "gemini" => {
-            matches!(event, Some("AfterAgent" | "SessionEnd")).then(|| str_at(p, "/session_id"))
-        }
+        "claude" => matches!(str_at(p, "/hook_event_name"), Some("Stop" | "SessionEnd"))
+            .then(|| str_at(p, "/session_id")),
         "antigravity" => (str_at(p, "/hookEventName") == Some("Stop")
             && str_at(p, "/terminationReason") == Some("NO_TOOL_CALL"))
         .then(|| str_at(p, "/conversationId")),
-        "codex" => {
-            (str_at(p, "/type") == Some("agent-turn-complete")).then(|| str_at(p, "/thread-id"))
-        }
-        "git" => None,
-        _ => matches!(str_at(p, "/event"), Some("turn_end" | "session_end"))
-            .then(|| str_at(p, "/session_id")),
+        _ => None,
     }??;
     Some(format!("{}:{session}", env.source))
 }
 
 /// Queued events worth handling at the next start, in their order. Context-only events are
-/// dropped (their answer is long gone), and of the turn ends of one session only the last is
-/// kept: a turn end reads the transcript as it is now, so earlier ones would repeat the latest
-/// message as their own and leave duplicate handoffs and proposals.
+/// dropped (their answer is long gone). A turn end that reads its answer from the transcript
+/// would read the latest answer of the session, so only the last one of each session keeps it:
+/// earlier Claude Code turn ends are dropped (the transcript is all they bring), earlier
+/// Antigravity ones lose the transcript but keep the user message they carry. Turn ends that
+/// bring their own messages and files are all kept.
 fn replay_plan(events: Vec<HookEnvelope>) -> Vec<HookEnvelope> {
     let mut ended = HashSet::new();
     let mut keep: Vec<HookEnvelope> = events
         .into_iter()
         .rev()
-        .filter(|env| !context_only(env) && turn_end_key(env).is_none_or(|k| ended.insert(k)))
+        .filter(|env| !context_only(env))
+        .filter_map(|mut env| {
+            let Some(key) = transcript_turn_end(&env) else {
+                return Some(env);
+            };
+            if ended.insert(key) {
+                return Some(env);
+            }
+            if env.source != "antigravity" {
+                return None;
+            }
+            if let Some(payload) = env.payload.as_object_mut() {
+                payload.remove("transcriptPath");
+            }
+            Some(env)
+        })
         .collect();
     keep.reverse();
     keep
@@ -903,6 +914,11 @@ impl Daemon {
         if files.is_empty() {
             return;
         }
+        // A turn end without a message leaves no handoff, so it must not hold back the next one
+        // (a replayed Antigravity turn end that lost its transcript, see `replay_plan`).
+        let Some(message) = message.map(str::trim).filter(|m| !m.is_empty()) else {
+            return;
+        };
         {
             let mut t = self.sessions.lock().unwrap_or_else(|p| p.into_inner());
             if !force
@@ -914,9 +930,6 @@ impl Daemon {
             }
             t.last_handoff.insert(session.to_owned(), Instant::now());
         }
-        let Some(message) = message.map(str::trim).filter(|m| !m.is_empty()) else {
-            return;
-        };
         // The last assistant message may quote a README or web page it read: never carry text
         // shaped like instructions to the next session.
         if cobalt_core::injection::scan(message).is_some() {
@@ -1357,105 +1370,118 @@ mod tests {
     }
 
     #[test]
-    fn replay_keeps_the_last_turn_end_of_each_session() {
+    fn replay_keeps_one_transcript_read_per_session_and_every_turn_with_its_own_data() {
         use serde_json::json;
-        let events = vec![
-            queued(
+        let claude_stop = |session: &str, n: u32| {
+            json!({"hook_event_name": "Stop", "session_id": session, "n": n,
+                   "transcript_path": "/tmp/p/claude.jsonl"})
+        };
+        let agy_stop = |n: u32, transcript: bool| {
+            let mut p = json!({"hookEventName": "Stop", "terminationReason": "NO_TOOL_CALL",
+                               "conversationId": "c", "lastUserInput": format!("turn {n}")});
+            if transcript {
+                p["transcriptPath"] = json!("/tmp/p/agy.jsonl");
+            }
+            p
+        };
+        // (source, payload, what the replay keeps of it)
+        let cases = [
+            (
                 "claude",
                 json!({"hook_event_name": "SessionStart", "session_id": "a"}),
+                true,
             ),
-            queued(
+            (
                 "claude",
                 json!({"hook_event_name": "UserPromptSubmit", "session_id": "a"}),
+                false,
             ),
-            queued(
+            (
                 "claude",
                 json!({"hook_event_name": "PostToolUse", "session_id": "a", "n": 1}),
+                true,
             ),
-            queued(
-                "claude",
-                json!({"hook_event_name": "Stop", "session_id": "a", "n": 1}),
-            ),
-            queued(
-                "claude",
-                json!({"hook_event_name": "Stop", "session_id": "b"}),
-            ),
-            queued(
+            // The transcript is all a Claude Code turn end brings: only the last one reads it.
+            ("claude", claude_stop("a", 1), false),
+            ("claude", claude_stop("b", 1), true),
+            (
                 "gemini",
                 json!({"hook_event_name": "BeforeAgent", "session_id": "a"}),
+                false,
             ),
-            queued(
+            // Gemini CLI, Codex and generic turn ends bring their own messages: all kept.
+            (
                 "gemini",
-                json!({"hook_event_name": "AfterAgent", "session_id": "a", "n": 1}),
+                json!({"hook_event_name": "AfterAgent", "session_id": "a", "prompt": "p1"}),
+                true,
             ),
-            queued(
+            (
                 "claude",
                 json!({"hook_event_name": "PostToolUse", "session_id": "a", "n": 2}),
+                true,
             ),
-            queued(
+            (
                 "claude",
-                json!({"hook_event_name": "SessionEnd", "session_id": "a", "n": 2}),
+                json!({"hook_event_name": "SessionEnd", "session_id": "a", "n": 2,
+                       "transcript_path": "/tmp/p/claude.jsonl"}),
+                true,
             ),
-            queued(
+            (
                 "gemini",
-                json!({"hook_event_name": "AfterAgent", "session_id": "a", "n": 2}),
+                json!({"hook_event_name": "AfterAgent", "session_id": "a", "prompt": "p2"}),
+                true,
             ),
-            queued(
+            (
                 "antigravity",
                 json!({"hookEventName": "PreInvocation", "conversationId": "c"}),
+                false,
             ),
-            queued(
-                "antigravity",
-                json!({"hookEventName": "Stop", "terminationReason": "NO_TOOL_CALL", "conversationId": "c", "n": 1}),
-            ),
-            queued(
-                "antigravity",
-                json!({"hookEventName": "Stop", "terminationReason": "NO_TOOL_CALL", "conversationId": "c", "n": 2}),
-            ),
-            queued(
+            ("antigravity", agy_stop(1, true), true),
+            ("antigravity", agy_stop(2, true), true),
+            (
                 "codex",
                 json!({"type": "agent-turn-complete", "thread-id": "t", "n": 1}),
+                true,
             ),
-            queued(
+            (
                 "codex",
                 json!({"type": "agent-turn-complete", "thread-id": "t", "n": 2}),
+                true,
             ),
-            // Without a session id there is nothing to tell turns apart: all are kept.
-            queued("codex", json!({"type": "agent-turn-complete", "n": 3})),
-            queued("codex", json!({"type": "agent-turn-complete", "n": 4})),
-            queued(
+            (
                 "my-tool",
-                json!({"event": "turn_end", "session_id": "x", "n": 1}),
+                json!({"event": "turn_end", "session_id": "x", "files": ["a.rs"]}),
+                true,
             ),
-            queued(
+            (
                 "my-tool",
-                json!({"event": "session_end", "session_id": "x", "n": 2}),
+                json!({"event": "session_end", "session_id": "x", "files": ["b.rs"]}),
+                true,
             ),
-            queued("git", json!({"sha": "1"})),
-            queued("git", json!({"sha": "2"})),
+            ("git", json!({"sha": "1"}), true),
         ];
-        let kept: Vec<String> = replay_plan(events)
-            .iter()
-            .map(|e| format!("{} {}", e.source, e.payload))
-            .collect();
-        let want: Vec<String> = [
-            ("claude", json!({"hook_event_name": "SessionStart", "session_id": "a"})),
-            ("claude", json!({"hook_event_name": "PostToolUse", "session_id": "a", "n": 1})),
-            ("claude", json!({"hook_event_name": "Stop", "session_id": "b"})),
-            ("claude", json!({"hook_event_name": "PostToolUse", "session_id": "a", "n": 2})),
-            ("claude", json!({"hook_event_name": "SessionEnd", "session_id": "a", "n": 2})),
-            ("gemini", json!({"hook_event_name": "AfterAgent", "session_id": "a", "n": 2})),
-            ("antigravity", json!({"hookEventName": "Stop", "terminationReason": "NO_TOOL_CALL", "conversationId": "c", "n": 2})),
-            ("codex", json!({"type": "agent-turn-complete", "thread-id": "t", "n": 2})),
-            ("codex", json!({"type": "agent-turn-complete", "n": 3})),
-            ("codex", json!({"type": "agent-turn-complete", "n": 4})),
-            ("my-tool", json!({"event": "session_end", "session_id": "x", "n": 2})),
-            ("git", json!({"sha": "1"})),
-            ("git", json!({"sha": "2"})),
-        ]
+        let kept: Vec<String> = replay_plan(
+            cases
+                .iter()
+                .map(|(source, payload, _)| queued(source, payload.clone()))
+                .collect(),
+        )
         .iter()
-        .map(|(s, p)| format!("{s} {p}"))
+        .map(|e| format!("{} {}", e.source, e.payload))
         .collect();
+        let want: Vec<String> = cases
+            .iter()
+            .filter(|(_, _, keep)| *keep)
+            .map(|(source, payload, _)| {
+                // An earlier Antigravity turn end keeps its user message, not the transcript.
+                let payload = if *payload == agy_stop(1, true) {
+                    agy_stop(1, false)
+                } else {
+                    payload.clone()
+                };
+                format!("{source} {payload}")
+            })
+            .collect();
         assert_eq!(kept, want);
     }
 
