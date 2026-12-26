@@ -42,8 +42,7 @@ struct Context {
     writes: Mutex<()>,
     jobs: jobs::Jobs,
     revisions: std::sync::Mutex<documents::RevisionCache>,
-    #[cfg(target_os = "linux")]
-    background_documents: tokio::sync::OnceCell<tokio::sync::mpsc::Sender<DocumentTask>>,
+    background_documents: cobalt_embeddings::BackgroundThread,
     watcher_issues: std::sync::Mutex<VecDeque<IngestIssue>>,
     watcher_stats: watcher::Stats,
 }
@@ -118,8 +117,7 @@ impl IngestService {
                 writes: Mutex::new(()),
                 jobs: jobs::Jobs::default(),
                 revisions: std::sync::Mutex::default(),
-                #[cfg(target_os = "linux")]
-                background_documents: tokio::sync::OnceCell::new(),
+                background_documents: cobalt_embeddings::BackgroundThread::new("cobalt-ingest"),
                 watcher_issues: std::sync::Mutex::default(),
                 watcher_stats: watcher::Stats::default(),
             }),
@@ -127,14 +125,6 @@ impl IngestService {
             watcher_callbacks: watcher::Callbacks::default(),
         }
     }
-}
-
-#[cfg(target_os = "linux")]
-type DocumentTask = Box<dyn FnOnce() + Send>;
-
-#[cfg(target_os = "linux")]
-unsafe extern "C" {
-    fn nice(increment: std::ffi::c_int) -> std::ffi::c_int;
 }
 
 impl Context {
@@ -154,39 +144,9 @@ impl Context {
             let _cpu = cpu;
             work()
         };
-        #[cfg(target_os = "linux")]
         if background {
-            let worker = self
-                .background_documents
-                .get_or_try_init(|| async {
-                    let (send, mut receive) = tokio::sync::mpsc::channel::<DocumentTask>(1);
-                    std::thread::Builder::new()
-                        .name("cobalt-ingest".into())
-                        .spawn(move || {
-                            // SAFETY: nice takes an integer and applies to this dedicated thread on Linux.
-                            unsafe { nice(5) };
-                            while let Some(task) = receive.blocking_recv() {
-                                task();
-                            }
-                        })?;
-                    Ok::<_, std::io::Error>(send)
-                })
-                .await?;
-            let (send, receive) = tokio::sync::oneshot::channel();
-            worker
-                .send(Box::new(move || {
-                    if !send.is_closed() {
-                        let _ = send.send(work());
-                    }
-                }))
-                .await
-                .map_err(|error| cobalt_core::CobaltError::Internal(error.to_string()))?;
-            return receive
-                .await
-                .map_err(|error| cobalt_core::CobaltError::Internal(error.to_string()))?;
+            return self.background_documents.run(work).await?;
         }
-        #[cfg(not(target_os = "linux"))]
-        let _ = background;
         blocking(work).await
     }
 

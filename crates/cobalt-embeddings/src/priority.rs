@@ -3,9 +3,67 @@
 //! Lowered threads still use idle cores at full speed; they only yield when the user's own
 //! work (a compile, a game) wants the same cores.
 
+use cobalt_core::error::{CobaltError, Result};
+use tokio::sync::{OnceCell, mpsc, oneshot};
+
 /// Nice value for background threads on Linux.
 #[cfg(target_os = "linux")]
 const BACKGROUND_NICE: std::ffi::c_int = 5;
+
+type Task = Box<dyn FnOnce() + Send>;
+
+/// A dedicated thread, started on first use, that runs queued work at background priority.
+pub struct BackgroundThread {
+    name: &'static str,
+    tasks: OnceCell<mpsc::Sender<Task>>,
+}
+
+impl BackgroundThread {
+    pub const fn new(name: &'static str) -> Self {
+        Self {
+            name,
+            tasks: OnceCell::const_new(),
+        }
+    }
+
+    /// Runs `work` on this thread and returns its result. Work whose caller stops waiting
+    /// before it starts is skipped.
+    pub async fn run<T: Send + 'static>(
+        &self,
+        work: impl FnOnce() -> T + Send + 'static,
+    ) -> Result<T> {
+        let tasks = self
+            .tasks
+            .get_or_try_init(|| async { self.start() })
+            .await?;
+        let (send, receive) = oneshot::channel();
+        tasks
+            .send(Box::new(move || {
+                if !send.is_closed() {
+                    let _ = send.send(work());
+                }
+            }))
+            .await
+            .map_err(|error| CobaltError::Internal(error.to_string()))?;
+        receive
+            .await
+            .map_err(|_| CobaltError::Internal(format!("{} work did not finish", self.name)))
+    }
+
+    fn start(&self) -> Result<mpsc::Sender<Task>> {
+        let (send, mut receive) = mpsc::channel::<Task>(1);
+        std::thread::Builder::new()
+            .name(self.name.into())
+            .spawn(move || {
+                lower_current_thread_priority();
+                while let Some(task) = receive.blocking_recv() {
+                    // A panic drops the task's result sender, which reports an error to its caller.
+                    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(task));
+                }
+            })?;
+        Ok(send)
+    }
+}
 
 /// Lowers the calling thread to background priority. Best effort, and never raises a
 /// priority that is already lower.
@@ -68,12 +126,13 @@ pub(crate) fn lower_current_thread_priority() {
     }
 }
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 
     /// Reads the nice value of the calling thread from procfs.
+    #[cfg(target_os = "linux")]
     fn current_nice() -> i32 {
         let stat = std::fs::read_to_string("/proc/thread-self/stat").unwrap();
         // Fields after the parenthesized name start at field 3; nice is field 19.
@@ -86,6 +145,7 @@ mod tests {
         fields[16].parse().unwrap()
     }
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn lowers_only_the_calling_thread_and_is_idempotent() {
         let caller = current_nice();
@@ -98,5 +158,27 @@ mod tests {
         .unwrap();
         assert_eq!(lowered, caller.max(BACKGROUND_NICE));
         assert_eq!(current_nice(), caller);
+    }
+
+    #[tokio::test]
+    async fn background_thread_runs_queued_work_and_survives_panics() {
+        static WORKER: BackgroundThread = BackgroundThread::new("cobalt-test-bg");
+        let name = WORKER
+            .run(|| std::thread::current().name().map(str::to_owned))
+            .await
+            .unwrap();
+        assert_eq!(name.as_deref(), Some("cobalt-test-bg"));
+        assert!(
+            WORKER
+                .run(|| -> u8 { panic!("task panics") })
+                .await
+                .is_err()
+        );
+        assert_eq!(WORKER.run(|| 7).await.unwrap(), 7);
+        #[cfg(target_os = "linux")]
+        assert_eq!(
+            WORKER.run(current_nice).await.unwrap(),
+            current_nice().max(BACKGROUND_NICE)
+        );
     }
 }
