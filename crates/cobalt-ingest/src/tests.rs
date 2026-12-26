@@ -1377,6 +1377,104 @@ async fn watcher_prunes_sources_on_start_and_on_git_exclude_changes() {
 }
 
 #[tokio::test]
+async fn watcher_retires_files_indexed_before_a_default_ignore_covered_them() {
+    let dir = tempfile::tempdir().unwrap();
+    let (store, ingest, _) = setup(dir.path(), "test").await;
+    let root = dunce::canonicalize(dir.path()).unwrap().join("android");
+    let native = root.join("app/.cxx/Debug/4x1q/arm64-v8a");
+    std::fs::create_dir_all(&native).unwrap();
+    std::fs::create_dir_all(root.join("app/src")).unwrap();
+    let generated = [
+        root.join(".cxx/a.json"),
+        native.join("compile_commands.json"),
+    ];
+    std::fs::create_dir_all(root.join(".cxx")).unwrap();
+    std::fs::write(&generated[0], r#"{"abi":"arm64-v8a"}"#).unwrap();
+    std::fs::write(&generated[1], r#"[{"file":"native-lib.cpp"}]"#).unwrap();
+    let kept = root.join("app/src/notes.md");
+    std::fs::write(&kept, "Native bridge notes.").unwrap();
+    // Re-including `.cxx/` reproduces the rules of a version whose defaults did not list it.
+    let rules = root.join(".memoryignore");
+    std::fs::write(&rules, "!.cxx/\n").unwrap();
+    let project = store
+        .create_project(NewProject {
+            name: "Android".into(),
+            root_path: Some(path(&root)),
+            color_hex: None,
+        })
+        .await
+        .unwrap();
+    let initial = ingest
+        .ingest_paths(
+            IngestRequest {
+                watch: true,
+                project_id: Some(project.id),
+                ..req(&root)
+            },
+            quiet_progress(),
+        )
+        .await
+        .unwrap();
+    assert!(initial.errors.is_empty(), "{:?}", initial.errors);
+    let branch = store.active_branch().await.unwrap().id;
+    let mut stale = Vec::new();
+    for file in &generated {
+        let doc = source_at(&store, file)
+            .await
+            .expect("indexed by the old rules");
+        stale.extend(
+            store
+                .ingested_memories(branch, doc.id, "cobalt-ingest")
+                .await
+                .unwrap(),
+        );
+    }
+    assert!(!stale.is_empty());
+
+    // The upgrade: with the current defaults `.cxx/` is ignored again when Cobalt starts.
+    std::fs::remove_file(&rules).unwrap();
+    let (progress, mut updates) = mpsc::unbounded_channel();
+    let (changes, mut activity) = mpsc::unbounded_channel();
+    let ingest = ingest.with_watcher_callbacks(
+        Arc::new(move |update| progress.send(update).unwrap()),
+        Arc::new(move |event| changes.send(event).unwrap()),
+    );
+    ingest.start_watcher().await.unwrap();
+    assert_eq!(
+        watcher_job(&mut updates).await.last().unwrap().stage,
+        INGEST_STAGE_COMPLETED
+    );
+    for file in &generated {
+        assert!(
+            source_at(&store, file).await.is_none(),
+            "{}",
+            file.display()
+        );
+    }
+    for chunk in &stale {
+        assert!(store.get_memory(chunk.id).await.unwrap().is_none());
+    }
+    assert!(source_at(&store, &kept).await.is_some());
+    let deleted = activity.try_recv().unwrap();
+    assert_eq!(deleted.kind, MemoryChangeKind::Deleted);
+    assert_eq!(deleted.memory_ids.len(), stale.len());
+
+    // A native build writing new files under `.cxx/` starts no watcher job.
+    let objects = native.join("CMakeFiles/native.dir");
+    std::fs::create_dir_all(&objects).unwrap();
+    std::fs::write(objects.join("native-lib.cpp.o"), [0u8; 64]).unwrap();
+    std::fs::write(native.join("build.ninja"), "rule cc").unwrap();
+    std::fs::write(root.join(".cxx/b.json"), r#"{"abi":"x86_64"}"#).unwrap();
+    assert!(
+        tokio::time::timeout(Duration::from_millis(1250), updates.recv())
+            .await
+            .is_err()
+    );
+    ingest.stop_watcher().await.unwrap();
+    assert!(source_at(&store, &root.join(".cxx/b.json")).await.is_none());
+}
+
+#[tokio::test]
 async fn watcher_prunes_a_standalone_file_on_its_next_event() {
     let dir = tempfile::tempdir().unwrap();
     let (store, ingest, _) = setup(dir.path(), "test").await;
