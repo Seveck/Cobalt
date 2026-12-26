@@ -15,7 +15,7 @@ use fastembed::{
     UserDefinedEmbeddingModel,
 };
 
-use ort::environment::GlobalThreadPoolOptions;
+use ort::environment::{GlobalThreadPoolOptions, ThreadManager};
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 use ort::ep::CPU;
 
@@ -372,11 +372,37 @@ pub fn configure_onnx() -> Result<()> {
             .with_intra_threads(embedding_threads() as usize)
             .and_then(|pool| pool.with_inter_threads(1))
             .and_then(|pool| pool.with_spin_control(false))
+            .and_then(|pool| pool.with_thread_manager(BackgroundWorkers))
             .map_err(|error| error.to_string())?;
         ort::init().with_global_thread_pool(pool).commit();
         Ok(())
     });
     CONFIGURED.as_ref().map_err(embedding_error).copied()
+}
+
+/// Starts the shared ONNX worker threads at background priority, so indexing yields the CPU to
+/// the user's own work. A query keeps its calling thread at normal priority, and that thread
+/// runs any share of an operation that a busy worker has not picked up yet.
+struct BackgroundWorkers;
+
+impl ThreadManager for BackgroundWorkers {
+    type Thread = std::thread::JoinHandle<()>;
+
+    fn create(&self, work: impl FnOnce() + Send + 'static) -> ort::Result<Self::Thread> {
+        std::thread::Builder::new()
+            .name("cobalt-onnx".into())
+            .spawn(move || {
+                crate::priority::lower_current_thread_priority();
+                work();
+            })
+            .map_err(|error| ort::Error::new(error.to_string()))
+    }
+
+    fn join(thread: Self::Thread) -> ort::Result<()> {
+        thread
+            .join()
+            .map_err(|_| ort::Error::new("ONNX worker thread panicked"))
+    }
 }
 
 // Model construction and changing sequence lengths both leave unused glibc heap pages.

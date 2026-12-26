@@ -28,6 +28,7 @@ pub async fn index_cpu(threads: u32) -> Result<SemaphorePermit<'static>> {
 
 mod ollama;
 mod onnx;
+mod priority;
 mod tokens;
 
 use cobalt_core::engine::EmbeddingModelSpec;
