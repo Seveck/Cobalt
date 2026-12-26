@@ -39,7 +39,7 @@ async fn idle_watcher_neither_rereads_the_watched_set_nor_rebuilds_its_filter() 
     let root = dunce::canonicalize(dir.path()).unwrap().join("project");
     std::fs::create_dir_all(root.join("docs")).unwrap();
     std::fs::write(root.join("notes.md"), "Idle notes").unwrap();
-    std::fs::write(root.join("docs/guide.md"), "Idle guide").unwrap();
+    std::fs::write(root.join("docs").join("guide.md"), "Idle guide").unwrap();
     let initial = ingest
         .ingest_paths(
             IngestRequest {
@@ -131,7 +131,7 @@ async fn watcher_applies_an_edited_gitignore_to_later_events() {
         .unwrap();
     let (ingest, _updates) = start_watching(ingest, Duration::from_secs(30)).await;
 
-    let excluded = root.join("excluded/notes.md");
+    let excluded = root.join("excluded").join("notes.md");
     std::fs::write(&excluded, "Excluded notes").unwrap();
     tokio::time::sleep(Duration::from_millis(1250)).await;
     assert_eq!(source_at(&store, &excluded).await, None);
