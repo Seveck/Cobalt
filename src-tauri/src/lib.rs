@@ -44,6 +44,13 @@ fn without_deleted_suffix(path: std::path::PathBuf) -> std::path::PathBuf {
     }
 }
 
+/// Whether this start may bring the AIs' global rules and session hooks up to date. Those files
+/// belong to the installed Cobalt: a development build, or one running on another data folder
+/// (a test), would point every AI at itself. Connecting an AI by hand still works from both.
+fn updates_ai_configs(development: bool, custom_home: Option<std::ffi::OsString>) -> bool {
+    !development && custom_home.is_none_or(|home| home.is_empty())
+}
+
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -52,7 +59,7 @@ use cobalt_core::events::{
     ReadOnlyChanged,
 };
 use cobalt_core::model::MemoryChanged;
-use cobalt_core::paths::HEADLESS_FLAG;
+use cobalt_core::paths::{COBALT_HOME_ENV, HEADLESS_FLAG};
 use cobalt_core::telemetry::McpActivity;
 use cobalt_mcp::EventSink;
 use tauri::{AppHandle, Emitter, Manager, WindowEvent};
@@ -367,7 +374,9 @@ pub fn run() {
             spawn_snapshot_retention(handle.clone());
             spawn_database_watcher(handle.clone());
             spawn_background_start_sync(handle.clone());
-            if let Ok(dirs) = cobalt_mcp::connectors::PlatformDirs::detect() {
+            if updates_ai_configs(cfg!(debug_assertions), std::env::var_os(COBALT_HOME_ENV))
+                && let Ok(dirs) = cobalt_mcp::connectors::PlatformDirs::detect()
+            {
                 let refreshed = cobalt_mcp::capture_install::refresh_global_rules(&dirs);
                 if refreshed > 0 {
                     tracing::info!(refreshed, "global AI rules updated");
@@ -931,7 +940,15 @@ pub fn run_mcp_stdio_bridge() -> i32 {
 
 #[cfg(test)]
 mod launcher_tests {
-    use super::without_deleted_suffix;
+    use super::{updates_ai_configs, without_deleted_suffix};
+
+    #[test]
+    fn only_the_installed_cobalt_updates_the_ai_configs() {
+        assert!(updates_ai_configs(false, None));
+        assert!(updates_ai_configs(false, Some("".into())));
+        assert!(!updates_ai_configs(true, None), "development build");
+        assert!(!updates_ai_configs(false, Some("/tmp/test-home".into())));
+    }
 
     #[test]
     fn a_replaced_binary_resolves_to_its_new_file() {
