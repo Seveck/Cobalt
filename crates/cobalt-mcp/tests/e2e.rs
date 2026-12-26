@@ -1227,6 +1227,44 @@ async fn a_long_replay_never_turns_live_hooks_away() {
     assert!(!queue.exists(), "the live hook was taken, not queued");
 }
 
+/// With the worker's queue full, a live hook is still acknowledged at once and its event waits
+/// on disk for the next start: nothing the daemon accepted is lost.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn hooks_beyond_the_worker_queue_wait_on_disk() {
+    use cobalt_mcp::capture::HookEnvelope;
+    let home = tempfile::tempdir().unwrap();
+    let (daemon, sink, _store) = gated_daemon(home.path()).await;
+    let _socket = SocketServer::start(daemon.clone()).await.unwrap();
+    let names: Vec<String> = (0..530).map(|i| format!("c{i}")).collect();
+    for name in &names {
+        let env = HookEnvelope {
+            source: "my-agent".into(),
+            cwd: None,
+            payload: json!({ "event": "command", "command": name }),
+        };
+        cobalt_mcp::socket::send_hook(home.path(), &env)
+            .await
+            .unwrap();
+    }
+    let queue = home.path().join(cobalt_core::paths::HOOK_QUEUE_FILE);
+    let on_disk: Vec<String> = std::fs::read_to_string(&queue)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str::<HookEnvelope>(line).unwrap())
+        .map(|env| env.payload["command"].as_str().unwrap().to_owned())
+        .collect();
+    assert!(!on_disk.is_empty());
+    sink.open.store(true, std::sync::atomic::Ordering::SeqCst);
+    daemon.hooks_settled().await;
+    let handled = sink.cli.lock().unwrap();
+    let seen: Vec<String> = handled
+        .iter()
+        .filter_map(|a| a.detail.clone())
+        .chain(on_disk)
+        .collect();
+    assert_eq!(seen, names);
+}
+
 /// v1.13.0: a Claude/Gemini SessionStart hook gets the project's rules and the latest handoff
 /// back from the daemon (once: the handoff is consumed), ready to print as additionalContext.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

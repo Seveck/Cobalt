@@ -1063,10 +1063,20 @@ impl Daemon {
 
     /// Hands a parsed hook event to the worker and returns at once, so the hook is acknowledged
     /// before the work is done (a hook kept waiting queues the event again for the next start).
-    /// When the worker is that far behind, the event is dropped instead of making a hook wait.
+    /// When the worker is that far behind, the event waits on disk for the next start, like the
+    /// ones that arrive while Cobalt is closed.
     pub(crate) fn enqueue_hook(self: &Arc<Self>, env: HookEnvelope) {
-        if let Err(err) = self.hook_jobs().try_send(HookJob::Event(env)) {
-            tracing::debug!("hook event dropped: {err}");
+        use tokio::sync::mpsc::error::TrySendError;
+        let (TrySendError::Full(job) | TrySendError::Closed(job)) =
+            match self.hook_jobs().try_send(HookJob::Event(env)) {
+                Ok(()) => return,
+                Err(err) => err,
+            };
+        if let HookJob::Event(env) = job
+            && !context_only(&env)
+            && let Err(err) = queue_hook(&self.home, &env)
+        {
+            tracing::debug!(%err, "hook event dropped");
         }
     }
 
@@ -1107,13 +1117,27 @@ async fn hook_worker(daemon: Weak<Daemon>, mut queue: tokio::sync::mpsc::Receive
             let Some(daemon) = daemon.upgrade() else {
                 return;
             };
-            // Its own task: a panic while handling one event must not stop the worker.
-            match tokio::spawn(async move { daemon.handle_hook(env).await }).await {
-                Ok(Ok(())) => {}
-                Ok(Err(err)) => tracing::debug!(%err, "hook event ignored"),
-                Err(err) => tracing::warn!(%err, "hook event handler failed"),
-            }
+            let work = async move { daemon.handle_hook(env).await };
+            handle_within(HOOK_EVENT_LIMIT, work).await;
         }
+    }
+}
+
+/// Longest the worker waits for one event. Events take milliseconds; one that hangs (a project
+/// on a network drive that went away) must not hold back those of every other AI.
+const HOOK_EVENT_LIMIT: Duration = Duration::from_secs(60);
+
+/// Runs the handling of one event in its own task, so neither a panic nor a hang stops the
+/// worker. Past `limit` the task goes on by itself and the next event is taken.
+async fn handle_within(
+    limit: Duration,
+    work: impl std::future::Future<Output = Result<()>> + Send + 'static,
+) {
+    match tokio::time::timeout(limit, tokio::spawn(work)).await {
+        Ok(Ok(Ok(()))) => {}
+        Ok(Ok(Err(err))) => tracing::debug!(%err, "hook event ignored"),
+        Ok(Err(err)) => tracing::warn!(%err, "hook event handler failed"),
+        Err(_) => tracing::warn!("hook event still running after {limit:?}; taking the next one"),
     }
 }
 
@@ -1512,6 +1536,18 @@ mod tests {
             raw.trim(),
             r#"{"source":"claude","cwd":"/tmp/p","payload":{"a":1}}"#
         );
+    }
+
+    #[tokio::test]
+    async fn an_event_that_hangs_or_panics_does_not_stop_the_worker() {
+        let limit = Duration::from_millis(20);
+        let bounded = async {
+            handle_within(limit, std::future::pending()).await;
+            handle_within(limit, async { panic!("handler panics") }).await;
+        };
+        tokio::time::timeout(Duration::from_secs(5), bounded)
+            .await
+            .unwrap();
     }
 
     #[test]

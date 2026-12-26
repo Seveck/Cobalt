@@ -51,8 +51,8 @@ instructions file (backup `.bak-<stamp>` first, keeping only the oldest and the 
   handles every event (socket and REST) in arrival order, so a session's file edits are tracked
   before its turn end reads them. A context request (session start, mid-work news) is answered
   within the hook's wait (2 s mid-work, 4 s at session start, minus a margin) and recorded by the
-  same worker. A worker more than 512 events behind drops new ones (debug log) rather than making
-  a hook wait. The replayed queue reaches the worker as one job, so however long it is, live
+  same worker. A worker more than 512 events behind writes new ones to `hook-queue.jsonl` for the
+  next start rather than making a hook wait, and it waits at most 60 s for one event. The replayed queue reaches the worker as one job, so however long it is, live
   events still get in and are handled right after it. At replay, news-only events
   (`UserPromptSubmit`, `BeforeAgent`, `PreInvocation`) are skipped (they are no longer queued
   either). A Claude Code or Antigravity turn end reads the transcript as it is now, so only the
