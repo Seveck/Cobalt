@@ -6,7 +6,7 @@
 //! Only work run inside [`as_background`] embeds at background priority. Searches and saves
 //! keep normal priority, because someone is waiting for them. They still share the model, the
 //! CPU slots and the ONNX worker threads with background work, so while one is in progress a
-//! [`Foreground`] raises the lowered threads back wherever the OS allows it (Windows).
+//! [`Foreground`] raises the lowered threads back wherever the OS allows it (Windows, macOS).
 //! Linux does not; nice values are proportional shares there, so a lowered thread that a search
 //! waits for slows the search down but does not stall it.
 
@@ -223,7 +223,7 @@ mod tests {
         });
         let id = id.recv().unwrap();
         // Only systems that can raise a lowered thread again keep track of it.
-        assert_eq!(id.is_some(), cfg!(windows));
+        assert_eq!(id.is_some(), cfg!(any(windows, target_os = "macos")));
         assert_ne!(raised(id), Some(true));
         let first = Foreground::enter();
         let second = Foreground::enter();
