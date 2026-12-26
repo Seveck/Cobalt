@@ -1381,17 +1381,23 @@ async fn watcher_retires_files_indexed_before_a_default_ignore_covered_them() {
     let dir = tempfile::tempdir().unwrap();
     let (store, ingest, _) = setup(dir.path(), "test").await;
     let root = dunce::canonicalize(dir.path()).unwrap().join("android");
-    let native = root.join("app/.cxx/Debug/4x1q/arm64-v8a");
+    // One component per join: a `/` inside a joined segment is kept as-is on Windows, so the
+    // path would not match the backslash-separated one the scan stores.
+    let cxx = root.join(".cxx");
+    let native = root
+        .join("app")
+        .join(".cxx")
+        .join("Debug")
+        .join("4x1q")
+        .join("arm64-v8a");
+    let sources = root.join("app").join("src");
     std::fs::create_dir_all(&native).unwrap();
-    std::fs::create_dir_all(root.join("app/src")).unwrap();
-    let generated = [
-        root.join(".cxx/a.json"),
-        native.join("compile_commands.json"),
-    ];
-    std::fs::create_dir_all(root.join(".cxx")).unwrap();
+    std::fs::create_dir_all(&sources).unwrap();
+    std::fs::create_dir_all(&cxx).unwrap();
+    let generated = [cxx.join("a.json"), native.join("compile_commands.json")];
     std::fs::write(&generated[0], r#"{"abi":"arm64-v8a"}"#).unwrap();
     std::fs::write(&generated[1], r#"[{"file":"native-lib.cpp"}]"#).unwrap();
-    let kept = root.join("app/src/notes.md");
+    let kept = sources.join("notes.md");
     std::fs::write(&kept, "Native bridge notes.").unwrap();
     // Re-including `.cxx/` reproduces the rules of a version whose defaults did not list it.
     let rules = root.join(".memoryignore");
@@ -1460,18 +1466,19 @@ async fn watcher_retires_files_indexed_before_a_default_ignore_covered_them() {
     assert_eq!(deleted.memory_ids.len(), stale.len());
 
     // A native build writing new files under `.cxx/` starts no watcher job.
-    let objects = native.join("CMakeFiles/native.dir");
+    let objects = native.join("CMakeFiles").join("native.dir");
     std::fs::create_dir_all(&objects).unwrap();
     std::fs::write(objects.join("native-lib.cpp.o"), [0u8; 64]).unwrap();
     std::fs::write(native.join("build.ninja"), "rule cc").unwrap();
-    std::fs::write(root.join(".cxx/b.json"), r#"{"abi":"x86_64"}"#).unwrap();
+    let late = cxx.join("b.json");
+    std::fs::write(&late, r#"{"abi":"x86_64"}"#).unwrap();
     assert!(
         tokio::time::timeout(Duration::from_millis(1250), updates.recv())
             .await
             .is_err()
     );
     ingest.stop_watcher().await.unwrap();
-    assert!(source_at(&store, &root.join(".cxx/b.json")).await.is_none());
+    assert!(source_at(&store, &late).await.is_none());
 }
 
 #[tokio::test]
