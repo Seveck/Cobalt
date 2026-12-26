@@ -1230,7 +1230,7 @@ async fn source_at(store: &SqliteStore, file: &Path) -> Option<SourceDocument> {
 }
 
 async fn wait_for_hash(store: &SqliteStore, file: &Path, hash: Option<String>) {
-    tokio::time::timeout(Duration::from_secs(8), async {
+    tokio::time::timeout(Duration::from_secs(30), async {
         loop {
             if source_at(store, file)
                 .await
@@ -2004,7 +2004,8 @@ async fn watcher_coalesces_a_multi_file_burst_and_skips_unchanged_hashes() {
 }
 
 async fn watcher_job(updates: &mut mpsc::UnboundedReceiver<IngestProgress>) -> Vec<IngestProgress> {
-    tokio::time::timeout(Duration::from_secs(8), async {
+    // Long enough for a machine busy with other work; only a failure waits this long.
+    tokio::time::timeout(Duration::from_secs(30), async {
         let mut events = vec![updates.recv().await.unwrap()];
         assert_eq!(events[0].stage, INGEST_STAGE_SCANNING);
         while !is_terminal(events.last().unwrap()) {

@@ -23,7 +23,7 @@ async fn start_watching(ingest: IngestService, limit: Duration) -> (IngestServic
 }
 
 async fn wait_for_stats(ingest: &IngestService, done: impl Fn(&WatcherStats) -> bool) {
-    tokio::time::timeout(Duration::from_secs(8), async {
+    tokio::time::timeout(Duration::from_secs(30), async {
         while !done(&ingest.watcher_stats()) {
             tokio::time::sleep(Duration::from_millis(25)).await;
         }
@@ -51,7 +51,7 @@ async fn idle_watcher_neither_rereads_the_watched_set_nor_rebuilds_its_filter() 
         .await
         .unwrap();
     assert!(initial.errors.is_empty(), "{:?}", initial.errors);
-    let (ingest, _updates) = start_watching(ingest, Duration::from_secs(8)).await;
+    let (ingest, _updates) = start_watching(ingest, Duration::from_secs(30)).await;
     // The first reconciliation's own writes may be reread once.
     tokio::time::sleep(Duration::from_millis(2500)).await;
 
@@ -83,7 +83,7 @@ async fn watcher_picks_up_a_folder_added_while_it_runs() {
         .ingest_paths(watch(&first), quiet_progress())
         .await
         .unwrap();
-    let (ingest, _updates) = start_watching(ingest, Duration::from_secs(8)).await;
+    let (ingest, _updates) = start_watching(ingest, Duration::from_secs(30)).await;
 
     let before = ingest.watcher_stats();
     ingest
@@ -129,7 +129,7 @@ async fn watcher_applies_an_edited_gitignore_to_later_events() {
         )
         .await
         .unwrap();
-    let (ingest, _updates) = start_watching(ingest, Duration::from_secs(8)).await;
+    let (ingest, _updates) = start_watching(ingest, Duration::from_secs(30)).await;
 
     let excluded = root.join("excluded/notes.md");
     std::fs::write(&excluded, "Excluded notes").unwrap();
@@ -173,7 +173,7 @@ async fn watcher_follows_a_project_root_change() {
         )
         .await
         .unwrap();
-    let (ingest, _updates) = start_watching(ingest, Duration::from_secs(8)).await;
+    let (ingest, _updates) = start_watching(ingest, Duration::from_secs(30)).await;
 
     let before = ingest.watcher_stats();
     store

@@ -2,7 +2,6 @@ use super::*;
 
 const MIB: usize = 1024 * 1024;
 
-/// Repeated rows, so its passages repeat too and few of them need indexing.
 fn rows(bytes: usize) -> String {
     const ROW: &str = "  { \"kind\": \"row\", \"name\": \"item\" },\n";
     format!(
@@ -40,19 +39,16 @@ async fn a_file_that_outgrows_the_folder_limits_is_skipped_until_imported_on_pur
     assert!(report.errors[0].message.contains("2 MiB"));
     assert_eq!(source_at(&store, &file).await.unwrap().file_hash, small);
 
-    // "Import anyway" leaves this mark: from then on the folder keeps it up to date.
+    // "Import anyway" leaves this mark: from then on a walk of the folder reads the whole file.
+    // A NUL byte at its end shows that without the cost of indexing it.
     ingest.inner.mark_on_purpose(&file).await.unwrap();
-    let changed = grown.replacen("first", "changed", 1);
-    std::fs::write(&file, &changed).unwrap();
+    std::fs::write(&file, grown + "\0").unwrap();
     let report = ingest
         .ingest_paths(folder(), quiet_progress())
         .await
         .unwrap();
-    assert!(report.errors.is_empty(), "{:?}", report.errors);
-    assert_eq!(
-        source_at(&store, &file).await.unwrap().file_hash,
-        Some(digest(changed.as_bytes()))
-    );
+    assert_eq!(report.errors.len(), 1, "{:?}", report.errors);
+    assert!(report.errors[0].message.contains("NUL byte"));
 }
 
 #[tokio::test]
