@@ -1,5 +1,5 @@
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, RwLock};
 
 use crate::SCHEMA_VERSION;
@@ -9,6 +9,8 @@ use rusqlite::{Connection, OpenFlags, TransactionBehavior, params};
 use tokio::sync::Semaphore;
 
 const READERS: usize = 4;
+/// Tables the file watcher reads: watched source documents and the roots of their projects.
+const WATCH_TABLES: [&str; 2] = ["source_documents", "projects"];
 
 #[derive(Clone)]
 pub(crate) struct Database(Arc<Connections>);
@@ -21,6 +23,10 @@ struct Connections {
     readers: Mutex<Vec<Connection>>,
     read_slots: Arc<Semaphore>,
     index_io: RwLock<()>,
+    /// Set by the writer's update hook when a write touches one of `WATCH_TABLES`.
+    watch_touched: Arc<AtomicBool>,
+    /// Bumped after such a write returns, once it is visible to readers.
+    watch_generation: AtomicU64,
 }
 
 impl Drop for Connections {
@@ -86,6 +92,15 @@ impl Database {
                 crate::snapshots::backup_before_v6(&writer, &path)?;
             }
             migrate(&mut writer)?;
+            let watch_touched = Arc::new(AtomicBool::new(false));
+            let touched = watch_touched.clone();
+            writer
+                .update_hook(Some(move |_, _: &str, table: &str, _| {
+                    if WATCH_TABLES.contains(&table) {
+                        touched.store(true, Ordering::Relaxed);
+                    }
+                }))
+                .map_err(sql_error)?;
             let readers = (0..READERS)
                 .map(|_| {
                     let conn =
@@ -103,6 +118,8 @@ impl Database {
                 readers: Mutex::new(readers),
                 read_slots: Arc::new(Semaphore::new(READERS)),
                 index_io: RwLock::new(()),
+                watch_touched,
+                watch_generation: AtomicU64::new(0),
             })))
         })
         .await
@@ -147,6 +164,16 @@ impl Database {
         self.0.maintenance.clone().write_owned().await
     }
 
+    /// Changes after every write that touched watched source documents or project roots.
+    pub(crate) fn watch_generation(&self) -> u64 {
+        self.0.watch_generation.load(Ordering::Acquire)
+    }
+
+    /// Reports a change the update hook cannot see, such as a restored database.
+    pub(crate) fn watch_inputs_changed(&self) {
+        self.0.watch_generation.fetch_add(1, Ordering::AcqRel);
+    }
+
     pub(crate) fn queued_writes(&self) -> u64 {
         self.0.queued.load(Ordering::Relaxed) as u64
     }
@@ -179,7 +206,12 @@ impl Database {
         blocking(move || {
             let _permit = permit;
             let mut writer = lock(&db.writer)?;
-            work(&mut writer)
+            let result = work(&mut writer);
+            // The hook fires before the commit; announce the change once readers can see it.
+            if db.watch_touched.swap(false, Ordering::AcqRel) {
+                db.watch_generation.fetch_add(1, Ordering::AcqRel);
+            }
+            result
         })
         .await
     }

@@ -125,6 +125,14 @@ impl SqliteStore {
         Ok(self)
     }
 
+    /// A number that changes after every write to source documents or projects made through
+    /// this store or its clones, and after a snapshot restore. The file watcher compares it to
+    /// skip rereading the watched set while nothing changed. Writes from another process are
+    /// not seen.
+    pub fn watch_generation(&self) -> u64 {
+        self.db.watch_generation()
+    }
+
     fn data_path(&self, entry: &str) -> PathBuf {
         self.data_dir.join(entry)
     }

@@ -552,6 +552,8 @@ impl SnapshotRepository for SqliteStore {
                     })
                     .await?;
             }
+            // The backup API copies pages without row changes, so the update hook misses it.
+            store.db.watch_inputs_changed();
             Ok(target)
         })
         .await
