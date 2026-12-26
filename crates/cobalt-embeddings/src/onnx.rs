@@ -19,7 +19,9 @@ use ort::environment::{GlobalThreadPoolOptions, ThreadManager};
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 use ort::ep::CPU;
 
-use crate::{BackgroundThread, index_cpu, index_cpu_threads, normalize, one_vector, prefixed};
+use crate::{
+    BackgroundThread, index_cpu, index_cpu_threads, is_background, normalize, one_vector, prefixed,
+};
 
 /// Returns the catalog specification for the built-in default of this tier.
 pub fn default_model_spec(tier: HardwareTier) -> EmbeddingModelSpec {
@@ -195,7 +197,7 @@ impl FastembedEmbedder {
         })
     }
 
-    async fn embed(&self, input: Vec<String>, work: Work) -> Result<Vec<Vec<f32>>> {
+    async fn embed(&self, input: Vec<String>, background: bool) -> Result<Vec<Vec<f32>>> {
         if input.is_empty() {
             return Ok(Vec::new());
         }
@@ -239,22 +241,18 @@ impl FastembedEmbedder {
             drop(activity);
             normalize(vectors, count, &spec)
         };
-        match work {
-            Work::Documents => DOCUMENT_THREAD.run(run).await?,
-            Work::Query => tokio::task::spawn_blocking(run)
+        if background {
+            DOCUMENT_THREAD.run(run).await?
+        } else {
+            tokio::task::spawn_blocking(run)
                 .await
-                .map_err(|err| CobaltError::Internal(err.to_string()))?,
+                .map_err(|err| CobaltError::Internal(err.to_string()))?
         }
     }
 }
 
-/// Document embedding is indexing work: it runs at background priority so it yields the CPU to
-/// the user's own programs. Queries keep a normal-priority thread to stay responsive.
-enum Work {
-    Documents,
-    Query,
-}
-
+/// Background indexing embeds here, at background priority, so it yields the CPU to the user's
+/// own programs. Searches and saves use normal-priority threads to stay responsive.
 static DOCUMENT_THREAD: BackgroundThread = BackgroundThread::new("cobalt-embed");
 
 #[async_trait]
@@ -264,17 +262,18 @@ impl Embedder for FastembedEmbedder {
     }
 
     async fn embed_documents(&self, texts: &[String]) -> Result<Vec<Vec<f32>>> {
+        let background = is_background();
         let input = texts
             .iter()
             .map(|text| prefixed(text, self.spec.document_prefix.as_deref()));
         if self.source.quantization != QuantizationMode::Dynamic {
-            return self.embed(input.collect(), Work::Documents).await;
+            return self.embed(input.collect(), background).await;
         }
         // Dynamic scale depends on the batch. Each inference already runs
         // independently, so release the slot between chunks to admit queries.
         let mut vectors = Vec::with_capacity(texts.len());
         for text in input {
-            vectors.push(one_vector(self.embed(vec![text], Work::Documents).await?)?);
+            vectors.push(one_vector(self.embed(vec![text], background).await?)?);
         }
         Ok(vectors)
     }
@@ -283,7 +282,7 @@ impl Embedder for FastembedEmbedder {
         one_vector(
             self.embed(
                 vec![prefixed(text, self.spec.query_prefix.as_deref())],
-                Work::Query,
+                is_background(),
             )
             .await?,
         )

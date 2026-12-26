@@ -38,7 +38,7 @@ pub use cobalt_core;
 pub use fastembed::{Pooling, QuantizationMode};
 pub use ollama::OllamaEmbedder;
 pub use onnx::{FastembedEmbedder, OnnxFiles, configure_onnx, default_model_spec};
-pub use priority::BackgroundThread;
+pub use priority::{BackgroundThread, as_background, is_background};
 pub use tokens::TiktokenCounter;
 
 fn prefixed(text: &str, prefix: Option<&str>) -> String {

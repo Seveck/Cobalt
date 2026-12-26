@@ -1463,6 +1463,9 @@ impl Context {
         } else {
             INGEST_CLIENT
         };
+        // Watched changes and repairs are background work: their preparation and embeddings
+        // yield the CPU to the user's own programs. Imports the user asked for do not.
+        let background = work.run.from_watcher || work.repair.is_some();
         let conversations_zip = is_conversations_zip(path, source);
         let kind = if conversations_zip {
             SourceType::Json
@@ -1707,7 +1710,7 @@ impl Context {
         let result = tokio::select! {
             biased;
             _ = work.run.cancellation.cancelled() => return Err(CobaltError::Cancelled),
-            result = self.prepare_document(work.run.from_watcher || work.repair.is_some(), uses_ocr, prepared) => result,
+            result = self.prepare_document(background, uses_ocr, prepared) => result,
         };
         let (file_hash, total_tokens, redactions, contents, preferences, witnesses) = match result {
             Ok(Ok(Some(prepared))) => prepared,
@@ -1784,29 +1787,32 @@ impl Context {
                     )),
                 }
             });
-        let saved = self
-            .persist_file(
-                FileInput {
-                    path: file_path,
-                    project_id: work.req.project_id,
-                    branch: work.branch,
-                    kind,
-                    reusable,
-                    inherit_watch: !explicit,
-                    client,
-                    file_hash,
-                    revision,
-                    total_tokens,
-                    redactions,
-                    contents,
-                    preferences,
-                },
-                prior,
-                work.run,
-                report,
-                repair,
-            )
-            .await?;
+        let persist = self.persist_file(
+            FileInput {
+                path: file_path,
+                project_id: work.req.project_id,
+                branch: work.branch,
+                kind,
+                reusable,
+                inherit_watch: !explicit,
+                client,
+                file_hash,
+                revision,
+                total_tokens,
+                redactions,
+                contents,
+                preferences,
+            },
+            prior,
+            work.run,
+            report,
+            repair,
+        );
+        let saved = if background {
+            cobalt_embeddings::as_background(persist).await?
+        } else {
+            persist.await?
+        };
         if let Some(indexed) = indexed {
             self.remember_revision(path, indexed);
         }

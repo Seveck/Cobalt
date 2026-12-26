@@ -8,10 +8,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use cobalt_embeddings::FastembedEmbedder;
 use cobalt_embeddings::cobalt_core::engine::MODEL_GRANITE_97M_R2;
 use cobalt_embeddings::cobalt_core::paths::COBALT_HOME_ENV;
 use cobalt_embeddings::cobalt_core::traits::Embedder;
+use cobalt_embeddings::{FastembedEmbedder, as_background};
 
 // Tests share the process-wide ONNX runtime; the measurement must run alone.
 static EXCLUSIVE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
@@ -54,13 +54,12 @@ async fn embedding_threads_run_at_background_priority() {
     let embedder = embedder();
     let own = threads().iter().map(|(_, nice)| *nice).min().unwrap();
     embedder.embed_query("background priority").await.unwrap();
-    embedder
-        .embed_documents(&["background priority".to_owned()])
+    as_background(embedder.embed_documents(&["background priority".to_owned()]))
         .await
         .unwrap();
     let documents = nice_of("cobalt-embed");
-    assert_eq!(documents.len(), 1, "document embedding thread not found");
-    assert!(documents[0] >= own.max(5));
+    assert!(!documents.is_empty(), "document embedding thread not found");
+    assert!(documents.iter().all(|&nice| nice >= own.max(5)));
     let workers = nice_of("cobalt-onnx");
     eprintln!("ONNX worker nice values: {workers:?}");
     // Machines with fewer than four cores run ONNX on the calling thread only.
@@ -150,9 +149,12 @@ fn measure(embedder: &FastembedEmbedder, runtime: &tokio::runtime::Handle) {
     runtime
         .block_on(embedder.embed_documents(&batch[..1]))
         .unwrap();
+    // Background indexing, as the watcher runs it.
     let documents = || {
         let start = Instant::now();
-        runtime.block_on(embedder.embed_documents(&batch)).unwrap();
+        runtime
+            .block_on(as_background(embedder.embed_documents(&batch)))
+            .unwrap();
         start.elapsed()
     };
     let query = || {

@@ -2,6 +2,9 @@
 //!
 //! Lowered threads still use idle cores at full speed; they only yield when the user's own
 //! work (a compile, a game) wants the same cores.
+//!
+//! Only work run inside [`as_background`] embeds at background priority. Searches and saves
+//! keep normal priority, because someone is waiting for them.
 
 use cobalt_core::error::{CobaltError, Result};
 use tokio::sync::{OnceCell, mpsc, oneshot};
@@ -9,6 +12,21 @@ use tokio::sync::{OnceCell, mpsc, oneshot};
 /// Nice value for background threads on Linux.
 #[cfg(target_os = "linux")]
 const BACKGROUND_NICE: std::ffi::c_int = 5;
+
+tokio::task_local! {
+    static BACKGROUND: ();
+}
+
+/// Runs `work` as background indexing: local embeddings that this task requests inside it run
+/// at background priority. Tasks spawned from it do not inherit this and run at normal priority.
+pub async fn as_background<F: Future>(work: F) -> F::Output {
+    BACKGROUND.scope((), work).await
+}
+
+/// Whether the current task runs inside [`as_background`].
+pub fn is_background() -> bool {
+    BACKGROUND.try_with(|()| ()).is_ok()
+}
 
 type Task = Box<dyn FnOnce() + Send>;
 
@@ -158,6 +176,19 @@ mod tests {
         .unwrap();
         assert_eq!(lowered, caller.max(BACKGROUND_NICE));
         assert_eq!(current_nice(), caller);
+    }
+
+    #[tokio::test]
+    async fn only_work_inside_as_background_is_background() {
+        assert!(!is_background());
+        let (inside, spawned) = as_background(async {
+            let spawned = tokio::spawn(async { is_background() });
+            (is_background(), spawned.await.unwrap())
+        })
+        .await;
+        assert!(inside);
+        assert!(!spawned, "spawned tasks must fall back to normal priority");
+        assert!(!is_background());
     }
 
     #[tokio::test]

@@ -39,6 +39,8 @@ type EmbeddingCall = (usize, oneshot::Sender<()>);
 struct IngestEmbedderMock {
     spec: EmbeddingModelSpec,
     calls: Option<mpsc::UnboundedSender<EmbeddingCall>>,
+    /// Receives, for each document embedding, whether it ran as background work.
+    priorities: Option<mpsc::UnboundedSender<bool>>,
 }
 
 #[async_trait]
@@ -47,6 +49,9 @@ impl Embedder for IngestEmbedderMock {
         &self.spec
     }
     async fn embed_documents(&self, texts: &[String]) -> Result<Vec<Vec<f32>>> {
+        if let Some(priorities) = &self.priorities {
+            priorities.send(cobalt_embeddings::is_background()).unwrap();
+        }
         if let Some(calls) = &self.calls {
             let (release, wait) = oneshot::channel();
             calls.send((texts.len(), release)).unwrap();
@@ -71,6 +76,19 @@ async fn setup_with_embedder_gate(
     model: &str,
     calls: Option<mpsc::UnboundedSender<EmbeddingCall>>,
 ) -> (Arc<SqliteStore>, IngestService, Arc<dyn TokenCounter>) {
+    setup_with_embedder(dir, model, |spec| IngestEmbedderMock {
+        spec,
+        calls,
+        priorities: None,
+    })
+    .await
+}
+
+async fn setup_with_embedder(
+    dir: &Path,
+    model: &str,
+    embedder: impl FnOnce(EmbeddingModelSpec) -> IngestEmbedderMock,
+) -> (Arc<SqliteStore>, IngestService, Arc<dyn TokenCounter>) {
     let mut spec = default_model_spec(HardwareTier::Eco);
     spec.id = model.into();
     spec.dimensions = 2;
@@ -79,7 +97,7 @@ async fn setup_with_embedder_gate(
         SqliteStore::open_at(dir.join("cobalt.db"))
             .await
             .unwrap()
-            .with_sqlite_vec(Arc::new(IngestEmbedderMock { spec, calls }), tokens.clone())
+            .with_sqlite_vec(Arc::new(embedder(spec)), tokens.clone())
             .await
             .unwrap(),
     );
@@ -1529,6 +1547,51 @@ async fn watcher_prunes_a_standalone_file_on_its_next_event() {
             .nodes
             .is_empty()
     );
+}
+
+#[tokio::test]
+async fn only_watched_changes_embed_as_background_work() {
+    let dir = tempfile::tempdir().unwrap();
+    let (priorities, mut received) = mpsc::unbounded_channel();
+    let (store, ingest, _) = setup_with_embedder(dir.path(), "test", |spec| IngestEmbedderMock {
+        spec,
+        calls: None,
+        priorities: Some(priorities),
+    })
+    .await;
+    let mut drain = || std::iter::from_fn(|| received.try_recv().ok()).collect::<Vec<_>>();
+    let root = dunce::canonicalize(dir.path()).unwrap().join("project");
+    std::fs::create_dir_all(&root).unwrap();
+    let file = root.join("notes.md");
+    std::fs::write(&file, "Watched notes about the build cache.").unwrap();
+    let request = IngestRequest {
+        watch: true,
+        ..req(&file)
+    };
+    ingest
+        .ingest_paths(request, quiet_progress())
+        .await
+        .unwrap();
+    // An import the user asked for, and a saved note, keep normal priority.
+    store
+        .save_memory(memory("A note saved by hand."))
+        .await
+        .unwrap();
+    assert_eq!(drain(), [false, false]);
+
+    let (progress, mut updates) = mpsc::unbounded_channel();
+    let ingest = ingest.with_watcher_callbacks(
+        Arc::new(move |update| progress.send(update).unwrap()),
+        Arc::new(|_| {}),
+    );
+    ingest.start_watcher().await.unwrap();
+    watcher_job(&mut updates).await;
+    std::fs::write(&file, "Changed watched notes about the build cache.").unwrap();
+    let job = watcher_job(&mut updates).await;
+    assert_eq!(job.last().unwrap().stage, INGEST_STAGE_COMPLETED);
+    ingest.stop_watcher().await.unwrap();
+    let watched = drain();
+    assert!(!watched.is_empty() && watched.iter().all(|&background| background));
 }
 
 #[tokio::test]
