@@ -52,6 +52,9 @@ instructions file (backup `.bak-<stamp>` first, keeping only the oldest and the 
   it creates/refreshes an automatic **handoff** for the project from the last assistant message
   (scrubbed, ≤ 250 tokens) plus touched files — ephemeral, never permanent memory. Since v1.51.0
   only a session that changed files leaves one: a turn that only answered questions does not.
+  The last messages of a Claude Code or Antigravity transcript are read from its end, in one
+  backward pass over at most its last 32 MiB (a message older than that counts as missing), off
+  the async runtime: a turn end never re-reads a whole transcript.
 
 ### 3.1 Generic hook format (any tool, v1.5.0)
 Any source name other than `claude`, `codex`, `gemini`, `git` uses this format; the source becomes

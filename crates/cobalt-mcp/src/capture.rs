@@ -3,7 +3,7 @@
 //! touched files (through the [`EventSink`](crate::EventSink)) and automatic session handoffs.
 
 use std::collections::{HashMap, HashSet};
-use std::io::{BufRead, Write as _};
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -72,64 +72,122 @@ fn short(text: &str, max: usize) -> String {
     }
 }
 
-/// Last assistant text in a Claude Code transcript (JSONL), if readable.
-fn last_assistant_message(transcript: &Path) -> Option<String> {
-    let file = std::fs::File::open(transcript).ok()?;
-    let mut last = None;
-    for line in std::io::BufReader::new(file)
-        .lines()
-        .map_while(std::result::Result::ok)
-    {
-        let Ok(v) = serde_json::from_str::<Value>(&line) else {
-            continue;
-        };
-        if v.get("type").and_then(Value::as_str) != Some("assistant") {
-            continue;
-        }
-        if let Some(parts) = v.pointer("/message/content").and_then(Value::as_array) {
-            let text: Vec<&str> = parts
-                .iter()
-                .filter(|p| p.get("type").and_then(Value::as_str) == Some("text"))
-                .filter_map(|p| p.get("text").and_then(Value::as_str))
-                .collect();
-            if !text.is_empty() {
-                last = Some(text.join("\n"));
+/// Most bytes read from the end of a transcript when looking for its last messages. Transcripts
+/// grow to hundreds of MB and only the newest lines matter, so a turn end never costs a full
+/// read: a message older than this (a turn whose tool output alone is bigger) is reported as
+/// not found.
+const TRANSCRIPT_TAIL_MAX: u64 = 32 * 1024 * 1024;
+/// First read from the end of a transcript; each further read doubles, up to
+/// [`TAIL_CHUNK_MAX`].
+const TAIL_CHUNK: u64 = 64 * 1024;
+const TAIL_CHUNK_MAX: u64 = 4 * 1024 * 1024;
+
+/// Calls `visit` with the complete lines of a file from the last to the first (without `\n` or
+/// `\r\n`), reading backwards in growing chunks, until `visit` returns `false` or `max` bytes
+/// were read. The last line may be incomplete when the file is being written: callers skip what
+/// they cannot parse. A line longer than a chunk is joined across reads.
+fn for_each_line_backwards(
+    path: &Path,
+    max: u64,
+    mut visit: impl FnMut(&[u8]) -> bool,
+) -> std::io::Result<()> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut file = std::fs::File::open(path)?;
+    let mut pos = file.metadata()?.len();
+    let mut chunk = TAIL_CHUNK;
+    let mut scanned = 0u64;
+    // Bytes from `pos` up to the start of the last line already visited.
+    let mut pending: Vec<u8> = Vec::new();
+    loop {
+        if pos == 0 {
+            // The first line of the file is complete.
+            let line = pending.strip_suffix(b"\r").unwrap_or(&pending);
+            if !line.is_empty() {
+                visit(line);
             }
+            return Ok(());
         }
+        if scanned >= max {
+            // `pending` is the end of a line whose start was never read.
+            return Ok(());
+        }
+        let take = chunk.min(pos).min(max - scanned);
+        pos -= take;
+        scanned += take;
+        // At most TAIL_CHUNK_MAX: fits in usize everywhere.
+        let mut fresh = take as usize;
+        let mut read = vec![0u8; fresh];
+        file.seek(SeekFrom::Start(pos))?;
+        file.read_exact(&mut read)?;
+        read.extend_from_slice(&pending);
+        pending = read;
+        // Only the bytes just read can hold a newline: `pending` had none left.
+        while let Some(newline) = pending[..fresh].iter().rposition(|&b| b == b'\n') {
+            let line = &pending[newline + 1..];
+            let line = line.strip_suffix(b"\r").unwrap_or(line);
+            if !line.is_empty() && !visit(line) {
+                return Ok(());
+            }
+            pending.truncate(newline);
+            fresh = newline;
+        }
+        chunk = (chunk * 2).min(TAIL_CHUNK_MAX);
     }
-    last
 }
 
-/// Last plain-text message the user typed in a Claude Code transcript (tool results skipped).
-fn last_user_message(transcript: &Path) -> Option<String> {
-    let file = std::fs::File::open(transcript).ok()?;
-    let mut last = None;
-    for line in std::io::BufReader::new(file)
-        .lines()
-        .map_while(std::result::Result::ok)
-    {
-        let Ok(v) = serde_json::from_str::<Value>(&line) else {
-            continue;
+/// `text` parts of a message content array joined by newlines; `None` without any.
+fn text_parts(parts: &[Value]) -> Option<String> {
+    let text: Vec<&str> = parts
+        .iter()
+        .filter(|p| p.get("type").and_then(Value::as_str) == Some("text"))
+        .filter_map(|p| p.get("text").and_then(Value::as_str))
+        .collect();
+    (!text.is_empty()).then(|| text.join("\n"))
+}
+
+/// The end of a Claude Code turn as its transcript (JSONL) records it.
+#[derive(Debug, Default, PartialEq)]
+struct LastTurn {
+    /// Last assistant text.
+    assistant: Option<String>,
+    /// Last plain-text message the user typed (tool results skipped).
+    user: Option<String>,
+}
+
+/// Last assistant text and last user message of a Claude Code transcript, in one backward pass
+/// over at most [`TRANSCRIPT_TAIL_MAX`] bytes. Blocking: run it off the async runtime.
+fn last_turn(transcript: &Path) -> LastTurn {
+    let mut found = LastTurn::default();
+    let _ = for_each_line_backwards(transcript, TRANSCRIPT_TAIL_MAX, |line| {
+        let Ok(line) = std::str::from_utf8(line) else {
+            return true;
         };
-        if v.get("type").and_then(Value::as_str) != Some("user") {
-            continue;
-        }
-        match v.pointer("/message/content") {
-            Some(Value::String(t)) => last = Some(t.clone()),
-            Some(Value::Array(parts)) => {
-                let text: Vec<&str> = parts
-                    .iter()
-                    .filter(|p| p.get("type").and_then(Value::as_str) == Some("text"))
-                    .filter_map(|p| p.get("text").and_then(Value::as_str))
-                    .collect();
-                if !text.is_empty() {
-                    last = Some(text.join("\n"));
+        // Cheap substring checks first: most lines are tool output never worth parsing.
+        let want_assistant = found.assistant.is_none() && line.contains("\"assistant\"");
+        let want_user = found.user.is_none() && line.contains("\"user\"");
+        if (want_assistant || want_user)
+            && let Ok(v) = serde_json::from_str::<Value>(line)
+        {
+            match v.get("type").and_then(Value::as_str) {
+                Some("assistant") if want_assistant => {
+                    found.assistant = v
+                        .pointer("/message/content")
+                        .and_then(Value::as_array)
+                        .and_then(|parts| text_parts(parts));
                 }
+                Some("user") if want_user => {
+                    found.user = match v.pointer("/message/content") {
+                        Some(Value::String(t)) => Some(t.clone()),
+                        Some(Value::Array(parts)) => text_parts(parts),
+                        _ => None,
+                    };
+                }
+                _ => {}
             }
-            _ => {}
         }
-    }
-    last
+        found.assistant.is_none() || found.user.is_none()
+    });
+    found
 }
 
 /// Who sent a hook event and from where.
@@ -254,16 +312,19 @@ pub fn session_context_output(source: &str, context: &str) -> Value {
     }
 }
 
-/// Last answer of the agent in an Antigravity transcript (`MODEL` / `PLANNER_RESPONSE` steps).
+/// Last answer of the agent in an Antigravity transcript (`MODEL` / `PLANNER_RESPONSE` steps),
+/// read backwards like [`last_turn`]. Blocking: run it off the async runtime.
 fn antigravity_last_answer(transcript: &Path) -> Option<String> {
-    let file = std::fs::File::open(transcript).ok()?;
     let mut last = None;
-    for line in std::io::BufReader::new(file)
-        .lines()
-        .map_while(std::result::Result::ok)
-    {
-        let Ok(v) = serde_json::from_str::<Value>(&line) else {
-            continue;
+    let _ = for_each_line_backwards(transcript, TRANSCRIPT_TAIL_MAX, |line| {
+        let Ok(line) = std::str::from_utf8(line) else {
+            return true;
+        };
+        if !line.contains("\"PLANNER_RESPONSE\"") || !line.contains("\"MODEL\"") {
+            return true;
+        }
+        let Ok(v) = serde_json::from_str::<Value>(line) else {
+            return true;
         };
         if v.get("source").and_then(Value::as_str) == Some("MODEL")
             && v.get("type").and_then(Value::as_str) == Some("PLANNER_RESPONSE")
@@ -272,7 +333,8 @@ fn antigravity_last_answer(transcript: &Path) -> Option<String> {
         {
             last = Some(text.to_owned());
         }
-    }
+        last.is_none()
+    });
     last
 }
 
@@ -426,9 +488,15 @@ impl Daemon {
                         } else {
                             CliActivityKind::SessionEnd
                         };
-                        let transcript = str_at(p, "/transcript_path").map(Path::new);
-                        let message = transcript.and_then(last_assistant_message);
-                        let user = transcript.and_then(last_user_message);
+                        let LastTurn {
+                            assistant: message,
+                            user,
+                        } = match str_at(p, "/transcript_path").map(PathBuf::from) {
+                            Some(t) => tokio::task::spawn_blocking(move || last_turn(&t))
+                                .await
+                                .unwrap_or_default(),
+                            None => LastTurn::default(),
+                        };
                         activity.detail = message.as_deref().map(|m| short(&scrub(m).text, 160));
                         activity.files = self.session_files(&session);
                         self.auto_handoff(
@@ -528,8 +596,14 @@ impl Daemon {
                     }
                     // Normal end of a turn; cancellations and errors are not worth a proposal.
                     "Stop" if str_at(p, "/terminationReason") == Some("NO_TOOL_CALL") => {
-                        let message = str_at(p, "/transcriptPath")
-                            .and_then(|t| antigravity_last_answer(Path::new(t)));
+                        let message = match str_at(p, "/transcriptPath").map(PathBuf::from) {
+                            Some(t) => {
+                                tokio::task::spawn_blocking(move || antigravity_last_answer(&t))
+                                    .await
+                                    .unwrap_or_default()
+                            }
+                            None => None,
+                        };
                         let user = str_at(p, "/lastUserInput").map(str::to_owned);
                         activity.detail = message.as_deref().map(|m| short(&scrub(m).text, 160));
                         activity.files = self.session_files(&session);
@@ -1126,7 +1200,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            last_assistant_message(&t).as_deref(),
+            last_turn(&t).assistant.as_deref(),
             Some("Listo: migré la API a v2.")
         );
     }
@@ -1275,5 +1349,203 @@ mod parallel_hook_tests {
                 "{source} {payload}"
             );
         }
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod transcript_tests {
+    use super::*;
+
+    const USER: &str = r#"{"type":"user","message":{"role":"user","content":"migra la API"}}"#;
+    const ANSWER: &str =
+        r#"{"type":"assistant","message":{"content":[{"type":"text","text":"Hecho."}]}}"#;
+
+    /// A tool cycle: an assistant tool call and its (big) result, both skipped.
+    fn tool_cycle(output_bytes: usize) -> [String; 2] {
+        let call = r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"Read","input":{}}]}}"#;
+        let result = serde_json::json!({
+            "type": "user",
+            "message": { "role": "user", "content": [
+                { "type": "tool_result", "tool_use_id": "t1", "content": "x".repeat(output_bytes) }
+            ] }
+        });
+        [call.to_owned(), result.to_string()]
+    }
+
+    fn write(dir: &tempfile::TempDir, text: &str) -> PathBuf {
+        let path = dir.path().join("t.jsonl");
+        std::fs::write(&path, text).unwrap();
+        path
+    }
+
+    fn turn(assistant: &str, user: &str) -> LastTurn {
+        LastTurn {
+            assistant: Some(assistant.to_owned()),
+            user: Some(user.to_owned()),
+        }
+    }
+
+    #[test]
+    fn finds_a_user_message_far_before_the_end() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut lines = vec![
+            r#"{"type":"user","message":{"content":"older"}}"#.to_owned(),
+            USER.to_owned(),
+        ];
+        // ~1 MB of tool cycles: many chunks between the prompt and the answer.
+        for _ in 0..64 {
+            lines.extend(tool_cycle(16 * 1024));
+        }
+        lines.push(ANSWER.to_owned());
+        let t = write(&dir, &(lines.join("\n") + "\n"));
+        assert_eq!(last_turn(&t), turn("Hecho.", "migra la API"));
+    }
+
+    #[test]
+    fn skips_tool_results_and_joins_text_parts() {
+        let dir = tempfile::tempdir().unwrap();
+        let lines = [
+            r#"{"type":"user","message":{"content":[{"type":"text","text":"uno"},{"type":"image"},{"type":"text","text":"dos"}]}}"#,
+            r#"{"type":"assistant","message":{"content":[{"type":"text","text":"a"},{"type":"tool_use"},{"type":"text","text":"b"}]}}"#,
+            r#"{"type":"user","message":{"content":[{"type":"tool_result","content":[{"type":"text","text":"output"}]}]}}"#,
+            r#"{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Edit"}]}}"#,
+            r#"{"type":"assistant","message":{"content":"plain strings are not assistant text"}}"#,
+            r#"{"type":"summary","summary":"user assistant"}"#,
+        ];
+        let t = write(&dir, &lines.join("\n"));
+        assert_eq!(last_turn(&t), turn("a\nb", "uno\ndos"));
+    }
+
+    #[test]
+    fn a_half_written_last_line_is_skipped() {
+        let dir = tempfile::tempdir().unwrap();
+        let half = r#"{"type":"assistant","message":{"content":[{"type":"text","text":"a medi"#;
+        let t = write(&dir, &format!("{USER}\n{ANSWER}\n{half}"));
+        assert_eq!(last_turn(&t), turn("Hecho.", "migra la API"));
+    }
+
+    #[test]
+    fn reads_without_trailing_newline_and_with_crlf() {
+        let dir = tempfile::tempdir().unwrap();
+        let t = write(&dir, &format!("{USER}\n{ANSWER}"));
+        assert_eq!(last_turn(&t), turn("Hecho.", "migra la API"));
+        let t = write(&dir, &format!("{USER}\r\n{ANSWER}\r\n"));
+        assert_eq!(last_turn(&t), turn("Hecho.", "migra la API"));
+        // The first line of the file is complete too, CRLF or not.
+        let t = write(&dir, &format!("{ANSWER}\r\n{USER}"));
+        assert_eq!(last_turn(&t), turn("Hecho.", "migra la API"));
+    }
+
+    #[test]
+    fn a_line_bigger_than_a_chunk_is_read_whole() {
+        let dir = tempfile::tempdir().unwrap();
+        let long = "y".repeat(3 * TAIL_CHUNK as usize);
+        let answer = serde_json::json!({
+            "type": "assistant", "message": { "content": [{ "type": "text", "text": long }] }
+        });
+        let [call, result] = tool_cycle(5 * TAIL_CHUNK as usize);
+        let t = write(&dir, &format!("{USER}\n{call}\n{result}\n{answer}\n"));
+        assert_eq!(last_turn(&t), turn(&long, "migra la API"));
+    }
+
+    #[test]
+    fn empty_or_missing_transcripts_have_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(last_turn(&write(&dir, "")), LastTurn::default());
+        assert_eq!(last_turn(&write(&dir, "\n\r\n")), LastTurn::default());
+        assert_eq!(
+            last_turn(&dir.path().join("missing.jsonl")),
+            LastTurn::default()
+        );
+        assert_eq!(antigravity_last_answer(&dir.path().join("missing")), None);
+    }
+
+    #[test]
+    fn backward_lines_come_last_first_and_stop_at_the_cap() {
+        let dir = tempfile::tempdir().unwrap();
+        let t = write(&dir, "first\nsecond\r\n\nthird");
+        let mut seen = Vec::new();
+        for_each_line_backwards(&t, u64::MAX, |l| {
+            seen.push(String::from_utf8(l.to_vec()).unwrap());
+            true
+        })
+        .unwrap();
+        assert_eq!(seen, ["third", "second", "first"]);
+        // Only the last 12 bytes ("second\r\n\nthird" is 15): "second" is cut, never visited.
+        let mut seen = Vec::new();
+        for_each_line_backwards(&t, 12, |l| {
+            seen.push(String::from_utf8(l.to_vec()).unwrap());
+            true
+        })
+        .unwrap();
+        assert_eq!(seen, ["third"]);
+    }
+
+    #[test]
+    fn antigravity_answer_is_the_last_non_empty_planner_response() {
+        let dir = tempfile::tempdir().unwrap();
+        let lines = [
+            r#"{"source":"MODEL","type":"PLANNER_RESPONSE","content":"primero"}"#,
+            r#"{"source":"MODEL","type":"PLANNER_RESPONSE","content":"Listo: tests verdes."}"#,
+            r#"{"source":"USER","type":"PLANNER_RESPONSE","content":"not the model"}"#,
+            r#"{"source":"MODEL","type":"PLANNER_RESPONSE","content":"   "}"#,
+            r#"{"source":"MODEL","type":"TOOL_CALL","content":"run_command"}"#,
+            r#"{"source":"MODEL","type":"PLANNER_RESPONSE","content":"cortad"#,
+        ];
+        let t = write(&dir, &lines.join("\r\n"));
+        assert_eq!(
+            antigravity_last_answer(&t).as_deref(),
+            Some("Listo: tests verdes.")
+        );
+    }
+
+    /// `bytes` of tool cycles, then a prompt, ~1 MB more tool output and the answer.
+    fn big_transcript(path: &Path, bytes: usize) {
+        let mut out = std::io::BufWriter::new(std::fs::File::create(path).unwrap());
+        let cycle = tool_cycle(32 * 1024).join("\n") + "\n";
+        for _ in 0..bytes / cycle.len() {
+            out.write_all(cycle.as_bytes()).unwrap();
+        }
+        writeln!(out, "{USER}").unwrap();
+        for _ in 0..32 {
+            out.write_all(cycle.as_bytes()).unwrap();
+        }
+        writeln!(out, "{ANSWER}").unwrap();
+        out.flush().unwrap();
+    }
+
+    #[test]
+    fn a_big_transcript_costs_only_its_tail() {
+        let dir = tempfile::tempdir().unwrap();
+        let t = dir.path().join("big.jsonl");
+        big_transcript(&t, 50 * 1024 * 1024);
+        let started = Instant::now();
+        assert_eq!(last_turn(&t), turn("Hecho.", "migra la API"));
+        // Reading the whole 50 MB took seconds in debug builds; the tail takes milliseconds.
+        assert!(
+            started.elapsed() < Duration::from_secs(2),
+            "{:?}",
+            started.elapsed()
+        );
+    }
+
+    /// `COBALT_BENCH_TRANSCRIPT=<file>` measures a real transcript instead of a synthetic one.
+    #[test]
+    #[ignore = "writes 300 MB; run with --ignored --nocapture to measure"]
+    fn timing_on_a_300_mb_transcript() {
+        let dir = tempfile::tempdir().unwrap();
+        let t = std::env::var_os("COBALT_BENCH_TRANSCRIPT").map_or_else(
+            || {
+                let t = dir.path().join("big.jsonl");
+                big_transcript(&t, 300 * 1024 * 1024);
+                t
+            },
+            PathBuf::from,
+        );
+        let started = Instant::now();
+        let found = last_turn(&t);
+        eprintln!("last_turn: {:?} -> {found:?}", started.elapsed());
+        assert!(found.assistant.is_some() && found.user.is_some());
     }
 }
