@@ -2693,6 +2693,7 @@ async fn backup_retains_version_links_handoff_and_scrubbed_telemetry_history() {
 
 mod ocr;
 mod on_purpose;
+mod watched_folders;
 mod watcher_refresh;
 
 #[test]

@@ -10,15 +10,19 @@ use cobalt_core::ids::Id;
 use cobalt_core::model::{MemoryChanged, SourceDocument};
 use cobalt_core::paths::MEMORY_IGNORE_FILE;
 use cobalt_core::traits::ProgressSink;
-use cobalt_core::transfer::{INGEST_STAGE_READING, IngestIssue, IngestProgress, IngestRequest};
+use cobalt_core::transfer::{INGEST_STAGE_READING, IngestProgress, IngestRequest};
 use notify::event::{CreateKind, RemoveKind};
-use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
+use notify::{Event, EventKind};
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
 use crate::Context;
 use crate::documents::{INGEST_CLIENT, IgnoreMatchers, document_priority, is_missing_path, issue};
 use crate::jobs::{Cancellation, Progress};
+
+mod folders;
+
+use folders::{Changes, Folders};
 
 const DEBOUNCE: Duration = Duration::from_millis(300);
 const MAX_DEBOUNCE: Duration = Duration::from_secs(1);
@@ -200,12 +204,6 @@ impl EventFilter {
             {
                 return true;
             }
-            let root = path
-                .ancestors()
-                .find_map(|ancestor| self.watched.get(ancestor))
-                .and_then(Option::as_ref)
-                .and_then(|project| self.project_roots.get(project))
-                .map(PathBuf::as_path);
             let (path, is_dir) = if let Some(root) = rule_root {
                 (root, true)
             } else {
@@ -223,67 +221,23 @@ impl EventFilter {
                 };
                 (path.as_path(), is_dir)
             };
-            // Let reconciliation report invalid rules instead of losing file changes.
-            !self
-                .ignores
-                .ignored(path, is_dir, root, global)
-                .unwrap_or(false)
+            !self.ignored(path, is_dir, global)
         });
     }
-}
 
-fn refresh(
-    watcher: &mut RecommendedWatcher,
-    previous: &mut HashMap<PathBuf, RecursiveMode>,
-    docs: &[SourceDocument],
-    global: Option<&Path>,
-) -> Vec<IngestIssue> {
-    let mut roots = HashMap::new();
-    if !docs.is_empty()
-        && let Some(global) = global.filter(|path| path.is_dir())
-    {
-        roots.insert(global.to_owned(), RecursiveMode::NonRecursive);
-    }
-    for doc in docs.iter().filter(|doc| doc.is_dir) {
-        let path = Path::new(&doc.file_path);
-        if path.is_dir() {
-            roots.insert(path.to_owned(), RecursiveMode::Recursive);
-        }
-    }
-    for doc in docs {
-        let path = Path::new(&doc.file_path);
-        if path
+    /// Whether the rules of the project that owns `path` (the one of the nearest watched folder)
+    /// skip it. Invalid rules skip nothing: reconciliation reports them, and no change is lost.
+    fn ignored(&mut self, path: &Path, is_dir: bool, global: Option<&Path>) -> bool {
+        let root = path
             .ancestors()
-            .skip(1)
-            .any(|parent| roots.get(parent) == Some(&RecursiveMode::Recursive))
-        {
-            continue;
-        }
-        if let Some(parent) = path.ancestors().skip(1).find(|parent| parent.is_dir()) {
-            roots
-                .entry(parent.to_owned())
-                .or_insert(RecursiveMode::NonRecursive);
-        }
+            .find_map(|ancestor| self.watched.get(ancestor))
+            .and_then(Option::as_ref)
+            .and_then(|project| self.project_roots.get(project))
+            .map(PathBuf::as_path);
+        self.ignores
+            .ignored(path, is_dir, root, global)
+            .unwrap_or(false)
     }
-    for path in previous.keys().filter(|path| !roots.contains_key(*path)) {
-        let _ = watcher.unwatch(path);
-    }
-    previous.retain(|path, _| roots.contains_key(path));
-    let mut issues = Vec::new();
-    for (path, mode) in roots {
-        if previous.get(&path) != Some(&mode) {
-            if previous.remove(&path).is_some() {
-                let _ = watcher.unwatch(&path);
-            }
-            match watcher.watch(&path, mode) {
-                Ok(()) => {
-                    previous.insert(path, mode);
-                }
-                Err(error) => issues.push(issue(&path, watcher_error(error))),
-            }
-        }
-    }
-    issues
 }
 
 /// The watched set as last read from the store, and the filter built from it.
@@ -363,6 +317,25 @@ impl WatchedSet {
         self.generation = generation;
         Ok(())
     }
+
+    /// Brings the operating system's watches up to date; see [`Folders::refresh`].
+    fn watch_folders(
+        &self,
+        context: &Context,
+        folders: &mut Folders,
+        paths: &BTreeSet<PathBuf>,
+        everything: bool,
+    ) {
+        let global = context.global_ignore.as_deref();
+        let is_ignored = |path: &Path| {
+            let mut filter = self.filter.lock().unwrap_or_else(PoisonError::into_inner);
+            filter.ignored(path, true, global)
+        };
+        let changes = Changes { paths, everything };
+        for issue in folders.refresh(&self.docs, global, &changes, &is_ignored) {
+            context.watch_issue(issue);
+        }
+    }
 }
 
 pub(crate) async fn start(context: Arc<Context>, callbacks: Callbacks) -> Result<WatchTask> {
@@ -375,7 +348,7 @@ pub(crate) async fn start(context: Arc<Context>, callbacks: Callbacks) -> Result
     let overflow = Arc::new(AtomicBool::new(false));
     let overrun = overflow.clone();
     let counters = context.clone();
-    let mut watcher = notify::recommended_watcher(move |mut event: notify::Result<Event>| {
+    let watcher = notify::recommended_watcher(move |mut event: notify::Result<Event>| {
         let stats = &counters.watcher_stats;
         count(&stats.events_received, 1);
         if let Ok(event) = &mut event {
@@ -399,15 +372,8 @@ pub(crate) async fn start(context: Arc<Context>, callbacks: Callbacks) -> Result
         }
     })
     .map_err(watcher_error)?;
-    let mut roots = HashMap::new();
-    for issue in refresh(
-        &mut watcher,
-        &mut roots,
-        &watched.docs,
-        context.global_ignore.as_deref(),
-    ) {
-        context.watch_issue(issue);
-    }
+    let mut folders = Folders::new(watcher);
+    watched.watch_folders(&context, &mut folders, &BTreeSet::new(), true);
     let task_cancellation = cancellation.clone();
     let location_backfill = tokio::spawn({
         let (context, cancellation) = (context.clone(), cancellation.clone());
@@ -472,10 +438,9 @@ pub(crate) async fn start(context: Arc<Context>, callbacks: Callbacks) -> Result
                     }
                     if reload || batch_ready {
                         // Events may have created or removed watched folders or their parents.
-                        let global = context.global_ignore.as_deref();
-                        for issue in refresh(&mut watcher, &mut roots, &watched.docs, global) {
-                            context.watch_issue(issue);
-                        }
+                        let everything = full_refresh || rescan
+                            || pending.iter().any(|path| ignore_rule_root(path).is_some());
+                        watched.watch_folders(&context, &mut folders, &pending, everything);
                     }
                     if refresh_due {
                         last_refresh = tokio::time::Instant::now();
