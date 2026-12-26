@@ -4,14 +4,18 @@
 //! work (a compile, a game) wants the same cores.
 //!
 //! Only work run inside [`as_background`] embeds at background priority. Searches and saves
-//! keep normal priority, because someone is waiting for them.
+//! keep normal priority, because someone is waiting for them. They still share the model, the
+//! CPU slots and the ONNX worker threads with background work, so while one is in progress a
+//! [`Foreground`] raises the lowered threads back wherever the OS allows it. Linux does not;
+//! nice values are proportional shares there, so a lowered thread that a search waits for slows
+//! the search down but does not stall it.
+
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use cobalt_core::error::{CobaltError, Result};
 use tokio::sync::{OnceCell, mpsc, oneshot};
 
-/// Nice value for background threads on Linux.
-#[cfg(target_os = "linux")]
-const BACKGROUND_NICE: std::ffi::c_int = 5;
+mod os;
 
 tokio::task_local! {
     static BACKGROUND: ();
@@ -74,7 +78,7 @@ impl BackgroundThread {
         std::thread::Builder::new()
             .name(self.name.into())
             .spawn(move || {
-                lower_current_thread_priority();
+                let _background = lower_current_thread();
                 while let Some(task) = receive.blocking_recv() {
                     // A panic drops the task's result sender, which reports an error to its caller.
                     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(task));
@@ -84,63 +88,80 @@ impl BackgroundThread {
     }
 }
 
+/// Lowered threads that can be raised again, and the foreground work that needs them raised.
+struct Lowered {
+    threads: Vec<(u64, os::Thread)>,
+    next_id: u64,
+    foreground: usize,
+}
+
+static LOWERED: Mutex<Lowered> = Mutex::new(Lowered {
+    threads: Vec::new(),
+    next_id: 0,
+    foreground: 0,
+});
+
+fn lowered() -> MutexGuard<'static, Lowered> {
+    LOWERED.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Keeps a lowered thread known for raising; hold it for the rest of the thread's life.
+#[must_use]
+pub(crate) struct BackgroundGuard(Option<u64>);
+
+impl Drop for BackgroundGuard {
+    fn drop(&mut self) {
+        if let Some(id) = self.0 {
+            lowered().threads.retain(|(thread, _)| *thread != id);
+        }
+    }
+}
+
 /// Lowers the calling thread to background priority. Best effort, and never raises a
 /// priority that is already lower.
-pub(crate) fn lower_current_thread_priority() {
-    #[cfg(target_os = "linux")]
-    {
-        use std::ffi::{c_int, c_uint};
-        unsafe extern "C" {
-            fn getpriority(which: c_int, who: c_uint) -> c_int;
-            fn setpriority(which: c_int, who: c_uint, priority: c_int) -> c_int;
-        }
-        const PRIO_PROCESS: c_int = 0;
-        // SAFETY: both calls take plain integers. On Linux the nice value is per thread and
-        // PRIO_PROCESS with who = 0 names the calling thread only. A failed read returns -1,
-        // which only leads to the same harmless attempt to set the background value.
-        unsafe {
-            if getpriority(PRIO_PROCESS, 0) < BACKGROUND_NICE {
-                setpriority(PRIO_PROCESS, 0, BACKGROUND_NICE);
-            }
-        }
+pub(crate) fn lower_current_thread() -> BackgroundGuard {
+    let Some(mut thread) = os::Thread::lower_current() else {
+        return BackgroundGuard(None);
+    };
+    let mut lowered = lowered();
+    if lowered.foreground > 0 {
+        thread.raise();
     }
-    #[cfg(windows)]
-    {
-        use std::ffi::{c_int, c_void};
-        #[link(name = "kernel32")]
-        unsafe extern "system" {
-            fn GetCurrentThread() -> *mut c_void;
-            fn GetThreadPriority(thread: *mut c_void) -> c_int;
-            fn SetThreadPriority(thread: *mut c_void, priority: c_int) -> c_int;
+    let id = lowered.next_id;
+    lowered.next_id += 1;
+    lowered.threads.push((id, thread));
+    BackgroundGuard(Some(id))
+}
+
+/// Work someone is waiting for, such as a search or a save. While any is in progress, lowered
+/// threads run at their original priority where the OS can raise them again, because that work
+/// may wait for a slot that background work holds and runs its operations on the shared ONNX
+/// worker threads, which wait for one another.
+pub(crate) struct Foreground(());
+
+impl Foreground {
+    pub(crate) fn enter() -> Self {
+        let mut lowered = lowered();
+        lowered.foreground += 1;
+        if lowered.foreground == 1 {
+            lowered
+                .threads
+                .iter_mut()
+                .for_each(|(_, thread)| thread.raise());
         }
-        const THREAD_PRIORITY_BELOW_NORMAL: c_int = -1;
-        // SAFETY: GetCurrentThread returns a pseudo handle for the calling thread that needs no
-        // closing; the other calls only read or change that thread's priority. A failed read
-        // returns a large sentinel, which only leads to a harmless attempt to lower it.
-        unsafe {
-            let thread = GetCurrentThread();
-            if GetThreadPriority(thread) > THREAD_PRIORITY_BELOW_NORMAL {
-                SetThreadPriority(thread, THREAD_PRIORITY_BELOW_NORMAL);
-            }
-        }
+        Self(())
     }
-    #[cfg(target_os = "macos")]
-    {
-        use std::ffi::{c_int, c_uint};
-        unsafe extern "C" {
-            fn qos_class_self() -> c_uint;
-            fn pthread_set_qos_class_self_np(qos_class: c_uint, relative_priority: c_int) -> c_int;
-        }
-        // Values of qos_class_t from <sys/qos.h>.
-        const QOS_CLASS_UNSPECIFIED: c_uint = 0;
-        const QOS_CLASS_UTILITY: c_uint = 0x11;
-        // SAFETY: both calls only read or change the quality-of-service class of the calling
-        // thread, which this module never configures with explicit scheduling parameters.
-        unsafe {
-            let current = qos_class_self();
-            if current == QOS_CLASS_UNSPECIFIED || current > QOS_CLASS_UTILITY {
-                pthread_set_qos_class_self_np(QOS_CLASS_UTILITY, 0);
-            }
+}
+
+impl Drop for Foreground {
+    fn drop(&mut self) {
+        let mut lowered = lowered();
+        lowered.foreground -= 1;
+        if lowered.foreground == 0 {
+            lowered
+                .threads
+                .iter_mut()
+                .for_each(|(_, thread)| thread.lower());
         }
     }
 }
@@ -149,6 +170,8 @@ pub(crate) fn lower_current_thread_priority() {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+    #[cfg(target_os = "linux")]
+    use os::BACKGROUND_NICE;
 
     /// Reads the nice value of the calling thread from procfs.
     #[cfg(target_os = "linux")]
@@ -169,14 +192,49 @@ mod tests {
     fn lowers_only_the_calling_thread_and_is_idempotent() {
         let caller = current_nice();
         let lowered = std::thread::spawn(|| {
-            lower_current_thread_priority();
-            lower_current_thread_priority();
+            let _first = lower_current_thread();
+            let _second = lower_current_thread();
             current_nice()
         })
         .join()
         .unwrap();
         assert_eq!(lowered, caller.max(BACKGROUND_NICE));
         assert_eq!(current_nice(), caller);
+    }
+
+    /// Whether the lowered thread `id` currently runs at its original priority.
+    fn raised(id: Option<u64>) -> Option<bool> {
+        let lowered = lowered();
+        let (_, thread) = lowered
+            .threads
+            .iter()
+            .find(|(thread, _)| Some(*thread) == id)?;
+        Some(thread.is_raised())
+    }
+
+    #[test]
+    fn foreground_raises_lowered_threads_until_the_last_one_ends() {
+        let (registered, id) = std::sync::mpsc::sync_channel(0);
+        let (finish, finished) = std::sync::mpsc::sync_channel::<()>(0);
+        let thread = std::thread::spawn(move || {
+            let guard = lower_current_thread();
+            registered.send(guard.0).unwrap();
+            finished.recv().unwrap();
+        });
+        let id = id.recv().unwrap();
+        // Only systems that can raise a lowered thread again keep track of it.
+        assert_eq!(id, None);
+        assert_ne!(raised(id), Some(true));
+        let first = Foreground::enter();
+        let second = Foreground::enter();
+        assert_ne!(raised(id), Some(false));
+        drop(first);
+        assert_ne!(raised(id), Some(false));
+        drop(second);
+        assert_ne!(raised(id), Some(true));
+        finish.send(()).unwrap();
+        thread.join().unwrap();
+        assert_eq!(raised(id), None, "an exited thread must be forgotten");
     }
 
     #[tokio::test]

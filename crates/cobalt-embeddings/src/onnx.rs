@@ -19,6 +19,7 @@ use ort::environment::{GlobalThreadPoolOptions, ThreadManager};
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 use ort::ep::CPU;
 
+use crate::priority::Foreground;
 use crate::{
     BackgroundThread, index_cpu, index_cpu_threads, is_background, normalize, one_vector, prefixed,
 };
@@ -286,7 +287,11 @@ impl Embedder for FastembedEmbedder {
     }
 
     async fn embed_documents(&self, texts: &[String]) -> Result<Vec<Vec<f32>>> {
+        if texts.is_empty() {
+            return Ok(Vec::new());
+        }
         let background = is_background();
+        let _foreground = (!background).then(Foreground::enter);
         // One text per inference also suits dynamic quantization, whose scale depends on the batch.
         let mut vectors = Vec::with_capacity(texts.len());
         for text in texts {
@@ -297,8 +302,10 @@ impl Embedder for FastembedEmbedder {
     }
 
     async fn embed_query(&self, text: &str) -> Result<Vec<f32>> {
+        let background = is_background();
+        let _foreground = (!background).then(Foreground::enter);
         let text = prefixed(text, self.spec.query_prefix.as_deref());
-        self.embed_one(text, is_background()).await
+        self.embed_one(text, background).await
     }
 }
 
@@ -410,8 +417,9 @@ pub fn configure_onnx() -> Result<()> {
 }
 
 /// Starts the shared ONNX worker threads at background priority, so indexing yields the CPU to
-/// the user's own work. A query keeps its calling thread at normal priority, and that thread
-/// runs any share of an operation that a busy worker has not picked up yet.
+/// the user's own work. A search or save also runs its operations on these workers, and its
+/// calling thread waits for every block a worker has taken, so `Foreground` raises them while
+/// one is in progress.
 struct BackgroundWorkers;
 
 impl ThreadManager for BackgroundWorkers {
@@ -421,7 +429,7 @@ impl ThreadManager for BackgroundWorkers {
         std::thread::Builder::new()
             .name("cobalt-onnx".into())
             .spawn(move || {
-                crate::priority::lower_current_thread_priority();
+                let _background = crate::priority::lower_current_thread();
                 work();
             })
             .map_err(|error| ort::Error::new(error.to_string()))
