@@ -1177,6 +1177,56 @@ async fn replay_keeps_the_data_each_turn_end_brings() {
     assert_eq!(handoff.open_files, agy_files);
 }
 
+/// A queue far longer than the worker's is replayed without turning live hooks away: they are
+/// handled after it, in order, even while the replay is slow.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_long_replay_never_turns_live_hooks_away() {
+    use cobalt_mcp::capture::HookEnvelope;
+    let home = tempfile::tempdir().unwrap();
+    let (daemon, sink, _store) = gated_daemon(home.path()).await;
+    let _socket = SocketServer::start(daemon.clone()).await.unwrap();
+    let command = |name: String| HookEnvelope {
+        source: "my-agent".into(),
+        cwd: None,
+        payload: json!({ "event": "command", "command": name }),
+    };
+    // Several times the worker's queue (512 jobs).
+    let queued: Vec<HookEnvelope> = (0..1500).map(|i| command(format!("q{i}"))).collect();
+    write_hook_queue(home.path(), &queued);
+    let queue = home.path().join(cobalt_core::paths::HOOK_QUEUE_FILE);
+
+    // The sink holds the worker on the first replayed event while a live hook comes in.
+    let replay = tokio::spawn({
+        let daemon = daemon.clone();
+        async move { daemon.replay_hook_queue().await }
+    });
+    while queue.exists() {
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    cobalt_mcp::socket::send_hook(home.path(), &command("LIVE".into()))
+        .await
+        .unwrap();
+    sink.open.store(true, std::sync::atomic::Ordering::SeqCst);
+    replay.await.unwrap();
+    daemon.hooks_settled().await;
+
+    let seen: Vec<String> = sink
+        .cli
+        .lock()
+        .unwrap()
+        .iter()
+        .filter_map(|a| a.detail.clone())
+        .collect();
+    let want: Vec<String> = (0..1500)
+        .map(|i| format!("q{i}"))
+        .chain(["LIVE".to_owned()])
+        .collect();
+    assert_eq!(seen.len(), want.len(), "last seen: {:?}", seen.last());
+    assert_eq!(seen, want);
+    assert!(!queue.exists(), "the live hook was taken, not queued");
+}
+
 /// v1.13.0: a Claude/Gemini SessionStart hook gets the project's rules and the latest handoff
 /// back from the daemon (once: the handoff is consumed), ready to print as additionalContext.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

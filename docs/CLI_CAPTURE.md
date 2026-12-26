@@ -52,11 +52,13 @@ instructions file (backup `.bak-<stamp>` first, keeping only the oldest and the 
   before its turn end reads them. A context request (session start, mid-work news) is answered
   within the hook's wait (2 s mid-work, 4 s at session start, minus a margin) and recorded by the
   same worker. A worker more than 512 events behind drops new ones (debug log) rather than making
-  a hook wait. At replay, news-only events (`UserPromptSubmit`, `BeforeAgent`, `PreInvocation`)
-  are skipped (they are no longer queued either). A Claude Code or Antigravity turn end reads the
-  transcript as it is now, so only the last one of each session reads it: earlier Claude Code
-  turn ends are skipped, earlier Antigravity ones keep only their `lastUserInput`. Turn ends that
-  bring their own messages and files (Gemini CLI, Codex, generic tools) are all handled.
+  a hook wait. The replayed queue reaches the worker as one job, so however long it is, live
+  events still get in and are handled right after it. At replay, news-only events
+  (`UserPromptSubmit`, `BeforeAgent`, `PreInvocation`) are skipped (they are no longer queued
+  either). A Claude Code or Antigravity turn end reads the transcript as it is now, so only the
+  last one of each session reads it: earlier Claude Code turn ends are skipped, earlier
+  Antigravity ones keep only their `lastUserInput`. Turn ends that bring their own messages and
+  files (Gemini CLI, Codex, generic tools) are all handled.
 - Daemon handling: emits `cobalt://cli-activity`; edited files under a project are re-indexed
   immediately; on `Stop`/`SessionEnd`/Codex `agent-turn-complete` (if `capture.session_handoffs`)
   it creates/refreshes an automatic **handoff** for the project from the last assistant message

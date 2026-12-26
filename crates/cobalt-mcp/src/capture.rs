@@ -1032,7 +1032,8 @@ impl Daemon {
     }
 
     /// Replays hook events queued while the daemon was down (see [`replay_plan`]), through the
-    /// hook worker so they keep their order with new events.
+    /// hook worker so they come before new events. The whole queue is one job: it takes a
+    /// single place in the worker's queue, so a long replay never turns live hooks away.
     pub async fn replay_hook_queue(self: &Arc<Self>) {
         let path = self.home.join(HOOK_QUEUE_FILE);
         let Ok(raw) = std::fs::read_to_string(&path) else {
@@ -1044,10 +1045,9 @@ impl Daemon {
             .filter(|l| !l.trim().is_empty())
             .filter_map(|l| serde_json::from_str::<HookEnvelope>(l).ok())
             .collect();
-        for env in replay_plan(queued) {
-            if self.hook_jobs().send(HookJob::Event(env)).await.is_err() {
-                break;
-            }
+        let plan = replay_plan(queued);
+        if !plan.is_empty() {
+            let _ = self.hook_jobs().send(HookJob::Replay(plan)).await;
         }
     }
 
@@ -1079,12 +1079,15 @@ impl Daemon {
     }
 }
 
-/// Hook events waiting for the worker: far above a burst of tool calls from several AIs.
+/// Hook jobs waiting for the worker: far above a burst of tool calls from several AIs (a
+/// replayed queue is one job).
 const HOOK_QUEUE_DEPTH: usize = 512;
 
 /// Work for the hook worker.
 pub(crate) enum HookJob {
     Event(HookEnvelope),
+    /// The events queued while the daemon was down, handled in their order.
+    Replay(Vec<HookEnvelope>),
     /// Answered once every job before it is done.
     Flush(tokio::sync::oneshot::Sender<()>),
 }
@@ -1092,21 +1095,24 @@ pub(crate) enum HookJob {
 /// Handles hook jobs one after the other until the daemon is gone.
 async fn hook_worker(daemon: Weak<Daemon>, mut queue: tokio::sync::mpsc::Receiver<HookJob>) {
     while let Some(job) = queue.recv().await {
-        let env = match job {
-            HookJob::Event(env) => env,
+        let events = match job {
+            HookJob::Event(env) => vec![env],
+            HookJob::Replay(events) => events,
             HookJob::Flush(done) => {
                 let _ = done.send(());
                 continue;
             }
         };
-        let Some(daemon) = daemon.upgrade() else {
-            return;
-        };
-        // Its own task: a panic while handling one event must not stop the worker.
-        match tokio::spawn(async move { daemon.handle_hook(env).await }).await {
-            Ok(Ok(())) => {}
-            Ok(Err(err)) => tracing::debug!(%err, "hook event ignored"),
-            Err(err) => tracing::warn!(%err, "hook event handler failed"),
+        for env in events {
+            let Some(daemon) = daemon.upgrade() else {
+                return;
+            };
+            // Its own task: a panic while handling one event must not stop the worker.
+            match tokio::spawn(async move { daemon.handle_hook(env).await }).await {
+                Ok(Ok(())) => {}
+                Ok(Err(err)) => tracing::debug!(%err, "hook event ignored"),
+                Err(err) => tracing::warn!(%err, "hook event handler failed"),
+            }
         }
     }
 }
