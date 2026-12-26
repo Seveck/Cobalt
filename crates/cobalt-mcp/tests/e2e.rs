@@ -820,12 +820,15 @@ impl EventSink for GatedSink {
     fn firewall_blocked(&self, _: &str, _: &str) {}
     fn agent_archived(&self, _: &str, _: &str, _: usize) {}
     fn cli_activity(&self, a: &cobalt_core::events::CliActivity) {
-        let started = std::time::Instant::now();
-        while !self.open.load(std::sync::atomic::Ordering::SeqCst)
-            && started.elapsed() < std::time::Duration::from_secs(30)
-        {
-            std::thread::sleep(std::time::Duration::from_millis(10));
-        }
+        // `block_in_place`: a worker blocked without it may be the one that polls the sockets.
+        tokio::task::block_in_place(|| {
+            let started = std::time::Instant::now();
+            while !self.open.load(std::sync::atomic::Ordering::SeqCst)
+                && started.elapsed() < std::time::Duration::from_secs(30)
+            {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+        });
         self.cli.lock().unwrap().push(a.clone());
     }
 }
