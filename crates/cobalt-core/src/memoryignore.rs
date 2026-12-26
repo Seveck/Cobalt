@@ -1,6 +1,7 @@
 //! `.memoryignore`: `.gitignore`-style rules honored by MCP writes, ingestion and the live
 //! file watcher. Sources, in increasing precedence:
-//! 1. built-in defaults (VCS/build folders, lockfiles, keys, env files, databases);
+//! 1. built-in defaults (VCS folders, build outputs and caches, lockfiles, keys, env files,
+//!    databases, binaries);
 //! 2. the global `~/.cobalt/.memoryignore`;
 //! 3. the project's git ignores: `<root>/.gitignore` and `<root>/.git/info/exclude` (what git
 //!    ignores is generated or private, never useful as memory; nested `.gitignore` files are not
@@ -50,6 +51,9 @@ pub const DEFAULT_IGNORES: &[&str] = &[
     "id_ecdsa*",
     ".npmrc",
     ".pypirc",
+    // Terraform state stores every managed secret in plain text.
+    "*.tfstate",
+    "*.tfstate.*",
     "*.lock",
     "pnpm-lock.yaml",
     "package-lock.json",
@@ -68,6 +72,96 @@ pub const DEFAULT_IGNORES: &[&str] = &[
     ".mypy_cache/",
     ".tox/",
     "*.pyc",
+    // Native builds: CMake, Android NDK, Ninja and C/C++ language servers.
+    ".cxx/",
+    ".externalNativeBuild/",
+    "CMakeFiles/",
+    "cmake-build-*/",
+    "CMakeCache.txt",
+    ".ninja_log",
+    ".ninja_deps",
+    ".ccls-cache/",
+    // Kotlin, Apple platforms, Dart/Flutter and Visual Studio.
+    ".kotlin/",
+    ".build/",
+    "DerivedData/",
+    "xcuserdata/",
+    "Pods/",
+    "**/Carthage/Build/",
+    ".dart_tool/",
+    ".vs/",
+    // JavaScript frameworks, package managers and deploy tools.
+    ".expo/",
+    ".angular/",
+    ".astro/",
+    ".docusaurus/",
+    ".output/",
+    ".vercel/",
+    ".netlify/",
+    ".wrangler/",
+    ".serverless/",
+    "storybook-static/",
+    "**/.nx/cache/",
+    "**/.nx/workspace-data/",
+    ".pnpm-store/",
+    "**/.yarn/cache/",
+    "**/.yarn/unplugged/",
+    ".pnp.cjs",
+    ".pnp.loader.mjs",
+    "bower_components/",
+    ".eslintcache",
+    ".stylelintcache",
+    "*.tsbuildinfo",
+    ".sass-cache/",
+    // Python.
+    ".ruff_cache/",
+    ".hypothesis/",
+    ".nox/",
+    ".pixi/",
+    ".eggs/",
+    "*.egg-info/",
+    "htmlcov/",
+    ".ipynb_checkpoints/",
+    // Elixir, Erlang and OCaml (`_build/`), Haskell, Elm, Zig, Scala, Clojure, R and Godot.
+    "_build/",
+    ".elixir_ls/",
+    "_opam/",
+    ".stack-work/",
+    "dist-newstyle/",
+    "elm-stuff/",
+    "zig-cache/",
+    ".zig-cache/",
+    "zig-out/",
+    ".metals/",
+    ".bloop/",
+    ".cpcache/",
+    ".shadow-cljs/",
+    ".Rproj.user/",
+    "**/renv/library/",
+    ".godot/",
+    ".import/",
+    // Static site output, infrastructure tools and local environments.
+    "_site/",
+    ".jekyll-cache/",
+    ".terraform/",
+    ".terragrunt-cache/",
+    ".aws-sam/",
+    "cdk.out/",
+    ".vagrant/",
+    ".direnv/",
+    // Compiled objects and packaged apps.
+    "*.o",
+    "*.obj",
+    "*.a",
+    "*.lib",
+    "*.class",
+    "*.jar",
+    "*.war",
+    "*.aar",
+    "*.apk",
+    "*.aab",
+    "*.dex",
+    "*.ipa",
     // Databases, binaries, model weights, archives and media (never useful as memories).
     "*.sqlite3",
     "*.so",
@@ -217,6 +311,117 @@ mod tests {
         assert!(!mi.is_ignored(&root.join("docs/manual.pdf"), false));
         assert!(!mi.is_ignored(&root.join("shots/board.png"), false));
         assert!(!mi.is_ignored(Path::new("/elsewhere/.env"), false));
+    }
+
+    #[test]
+    fn build_outputs_and_caches_of_common_ecosystems_are_ignored() {
+        let dir = tempfile::tempdir().unwrap();
+        let mi = MemoryIgnore::for_root(dir.path(), None).unwrap();
+        for ignored in [
+            ".cxx/a.json",
+            "app/.cxx/Debug/4x1q/arm64-v8a/compile_commands.json",
+            "app/.cxx/Debug/4x1q/arm64-v8a/CMakeFiles/native.dir/native.cpp.o",
+            "app/.externalNativeBuild/cmake/debug/build.ninja",
+            "native/CMakeFiles/3.22.1/CMakeCCompiler.cmake",
+            "cmake-build-debug/compile_commands.json",
+            "native/CMakeCache.txt",
+            "out/.ninja_log",
+            ".ninja_deps",
+            ".kotlin/sessions/x.salive",
+            "ios/Pods/Alamofire/Source/Session.swift",
+            "ios/Carthage/Build/iOS/Kit.framework/Info.plist",
+            "DerivedData/App/info.plist",
+            "App.xcodeproj/xcuserdata/me.xcuserdatad/breakpoints.xcbkptlist",
+            ".build/debug.yaml",
+            ".dart_tool/package_config.json",
+            ".vs/App/v17/.suo",
+            ".expo/settings.json",
+            ".angular/cache/state.json",
+            ".output/server/index.mjs",
+            ".vercel/project.json",
+            "web/.nx/cache/run.json",
+            ".pnpm-store/v3/index.json",
+            ".yarn/cache/react.zip",
+            "front/.yarn/unplugged/esbuild/package.json",
+            ".pnp.cjs",
+            "bower_components/jquery/jquery.js",
+            ".eslintcache",
+            "tsconfig.tsbuildinfo",
+            ".ruff_cache/0.4/cache",
+            "src/app.egg-info/PKG-INFO",
+            "notebooks/.ipynb_checkpoints/eda-checkpoint.ipynb",
+            "_build/dev/lib/app/ebin/app.app",
+            "docs/_build/html/index.html",
+            ".stack-work/dist/x/setup-config",
+            "dist-newstyle/cache/plan.json",
+            "elm-stuff/0.19.1/d.dat",
+            "zig-cache/h/x.txt",
+            ".zig-cache/h/x.txt",
+            "zig-out/bin/app",
+            "renv/library/R-4.3/x86_64/cli/DESCRIPTION",
+            ".godot/imported/icon.png-x.md5",
+            "_site/index.html",
+            "infra/.terraform/modules/modules.json",
+            "infra/terraform.tfstate",
+            "infra/terraform.tfstate.backup",
+            "native/obj/util.o",
+            "libs/libcore.a",
+            "x64/Release/core.lib",
+            "gradle/wrapper/gradle-wrapper.jar",
+            "classes/com/app/Main.class",
+            "app/release/app-release.apk",
+            "app/release/app-release.aab",
+            "app/classes.dex",
+            "export/App.ipa",
+        ] {
+            assert!(mi.is_ignored(Path::new(ignored), false), "{ignored}");
+        }
+        for kept in [
+            "src/main.rs",
+            "src/bin/main.rs",
+            "build.gradle",
+            "app/build.gradle.kts",
+            "BUILD.bazel",
+            "CMakeLists.txt",
+            "cmake/toolchain.cmake",
+            "app/src/main/cpp/native-lib.cpp",
+            "lib/main.dart",
+            "bin/setup.sh",
+            "out/notes.md",
+            "obj/README.md",
+            "deps/README.md",
+            "vendor/github.com/x/y.go",
+            "packages/core/index.ts",
+            ".yarn/releases/yarn-4.1.0.cjs",
+            ".yarnrc.yml",
+            "src/build_info.rs",
+            "App/Prefix.pch",
+            "docs/_static/style.css",
+            "infra/main.tf",
+        ] {
+            assert!(!mi.is_ignored(Path::new(kept), false), "{kept}");
+        }
+        // Folder rules only match folders, never a file with the same name.
+        assert!(!mi.is_ignored(Path::new("Pods"), false));
+        assert!(mi.is_ignored(Path::new("Pods"), true));
+    }
+
+    #[test]
+    fn a_project_can_reinclude_new_defaults() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::write(
+            root.join(MEMORY_IGNORE_FILE),
+            "!Pods/\n!_build/\n!*.jar\n!.cxx/notes.md\n",
+        )
+        .unwrap();
+        let mi = MemoryIgnore::for_root(root, None).unwrap();
+        assert!(!mi.is_ignored(Path::new("Pods/Kit/Kit.swift"), false));
+        assert!(!mi.is_ignored(Path::new("docs/_build/index.html"), false));
+        assert!(!mi.is_ignored(Path::new("libs/tool.jar"), false));
+        assert!(!mi.is_ignored(Path::new(".cxx/notes.md"), false));
+        assert!(mi.is_ignored(Path::new(".cxx/a.json"), false));
+        assert!(mi.is_ignored(Path::new("libs/tool.apk"), false));
     }
 
     #[test]
