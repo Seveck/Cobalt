@@ -10,7 +10,7 @@ publish.workspace = true
 [dependencies]
 cobalt-core.workspace = true
 async-trait.workspace = true
-fastembed = { version = "5.16", default-features = false, features = ["ort-download-binaries-rustls-tls"] }
+fastembed = { version = "7.1", default-features = false, features = ["ort-download-binaries-rustls-tls"] }
 # Share the exact runtime and tokenizer selected by fastembed.
 ort = { version = "=2.0.0-rc.13", default-features = false, features = ["std", "api-24"] }
 tokenizers = { version = "0.22", default-features = false }
