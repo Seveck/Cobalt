@@ -609,7 +609,7 @@ Where: Settings → Data & tools → Importer → Import files & folders.
 To save them in a new folder when you drop them, click + New folder, type the name and click Save here: the folder is created and used without clicking Create. Names allow letters, numbers, spaces and - _ . ( ) & + # , ' (up to 60 characters). If you leave it empty, Cobalt suggests the name of what you dropped: choose Keep it or Change name.
 4. Read the Ingestion report.
 
-When you add a folder, to keep noise out of your memory Cobalt skips: excluded and binary files; data and logs (CSV, JSON, SQL, logs…) over 2 MB; text and code over 4 MB; generated text (minified, or the same lines repeated); and PDFs holding more than 4 MB of text. PDFs are read even when their images make them heavy. In the report, Import anyway adds a file skipped for size or for looking generated; it then stays up to date when the folder is checked again.
+When you add a folder, to keep noise out of your memory Cobalt skips: excluded and binary files; data, logs and code in languages Cobalt has no type for (CSV, JSON, SQL, logs, C, Go, Kotlin…) over 2 MB; text and all other code over 4 MB; generated text (minified, or the same lines repeated); and PDFs holding more than 4 MB of text. PDFs are read even when their images make them heavy. In the report, Import anyway adds a file skipped for size or for looking generated; it then stays up to date when the folder is checked again. If a file in a watched folder grows past those limits, Cobalt archives its passages; import it on its own if you want it kept up to date.
 
 Limits: A file added on its own can be up to 124 MB. Scans and images need OCR.
 

@@ -4,6 +4,7 @@ mod documents;
 mod jobs;
 mod locations;
 mod ocr;
+mod on_purpose;
 mod paddle_ocr;
 mod past_life;
 mod transfer;

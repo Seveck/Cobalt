@@ -368,6 +368,7 @@ impl WatchedSet {
 pub(crate) async fn start(context: Arc<Context>, callbacks: Callbacks) -> Result<WatchTask> {
     let cancellation = Cancellation::default();
     let mut watched = WatchedSet::load(&context, &cancellation).await?;
+    context.seed_on_purpose(&watched.docs).await?;
     let event_filter = watched.filter.clone();
     let global = context.global_ignore.clone();
     let (event_tx, mut events) = mpsc::channel::<notify::Result<Event>>(1024);
