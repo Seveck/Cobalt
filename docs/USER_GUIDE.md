@@ -1330,7 +1330,7 @@ Dónde: Ajustes → Datos y herramientas → Importador → Reporte de importaci
 2. Pon tus propias exclusiones en un archivo .memoryignore del proyecto o de la instalación.
 3. Pulsa Crear respaldo y elige una contraseña de cifrado si quieres.
 
-Sin que hagas nada, Cobalt ya omite lo que ignora el .gitignore del proyecto, las carpetas de dependencias, compilación y caché de los lenguajes habituales (por ejemplo node_modules, target, build, .gradle o .cxx), los archivos compilados y binarios, las claves y los archivos .env. Para leer algo de eso, añade la regla con ! delante en tu .memoryignore, por ejemplo !Pods/.
+Sin que hagas nada, Cobalt ya omite lo que ignora el .gitignore del proyecto, las carpetas de dependencias, compilación y caché de los lenguajes habituales (por ejemplo node_modules, target, build, .gradle o .cxx), los archivos compilados y binarios, las claves y los archivos .env. Tampoco lee las copias del proyecto (worktrees de git) que algunas IAs crean dentro de la misma carpeta. Para leer algo de eso, añade la regla con ! delante en tu .memoryignore, por ejemplo !Pods/.
 
 Límites: Los datos locales están en la carpeta .cobalt de tu usuario. Los originales se gestionan aparte.
 

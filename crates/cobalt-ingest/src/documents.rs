@@ -240,8 +240,47 @@ fn chunk_ranges(
 #[derive(Default)]
 pub(crate) struct IgnoreMatchers {
     roots: HashMap<PathBuf, MemoryIgnore>,
-    nested: HashMap<PathBuf, Option<MemoryIgnore>>,
+    nested: HashMap<PathBuf, Nested>,
     git_roots: HashMap<PathBuf, Option<PathBuf>>,
+}
+
+/// What a folder below the project root adds to its rules.
+struct Nested {
+    rules: Option<MemoryIgnore>,
+    /// The folder repeats files of the project; see [`is_own_worktree`].
+    worktree: bool,
+}
+
+/// Whether a folder is a linked git worktree inside the checkout of its own repository, where
+/// AI agents often put them (`.claude/worktrees/…`, `.worktrees/…`). It repeats the whole
+/// project, so indexing it only fills the memory with copies. Submodules, worktrees next to the
+/// checkout and those of a bare repository hold files of their own and are kept.
+fn is_own_worktree(folder: &Path) -> bool {
+    let link = folder.join(".git");
+    if !link.is_file() {
+        return false;
+    }
+    let Ok(text) = std::fs::read_to_string(&link) else {
+        return false;
+    };
+    let Some(target) = text.trim().strip_prefix("gitdir:") else {
+        return false;
+    };
+    // `<checkout>/.git/worktrees/<name>`, absolute or relative to the folder.
+    let Ok(target) = dunce::canonicalize(folder.join(target.trim())) else {
+        return false;
+    };
+    let mut parents = target.ancestors().skip(1);
+    let (Some(worktrees), Some(git), Some(checkout)) =
+        (parents.next(), parents.next(), parents.next())
+    else {
+        return false;
+    };
+    worktrees.ends_with("worktrees")
+        && git.ends_with(".git")
+        && git.join("index").is_file()
+        && folder != checkout
+        && dunce::canonicalize(folder).is_ok_and(|folder| folder.starts_with(checkout))
 }
 
 impl IgnoreMatchers {
@@ -291,21 +330,26 @@ impl IgnoreMatchers {
                 continue;
             }
             if !self.nested.contains_key(ancestor) {
-                let matcher = ancestor
+                let rules = ancestor
                     .join(cobalt_core::paths::MEMORY_IGNORE_FILE)
                     .is_file()
                     .then(|| MemoryIgnore::for_root(ancestor, None))
                     .transpose()?;
-                self.nested.insert(ancestor.to_owned(), matcher);
+                let worktree = is_own_worktree(ancestor);
+                self.nested
+                    .insert(ancestor.to_owned(), Nested { rules, worktree });
             }
-            if self.nested[ancestor]
-                .as_ref()
-                .is_some_and(|matcher| matcher.is_ignored(path, is_dir))
+            let nested = &self.nested[ancestor];
+            if nested.worktree
+                || nested
+                    .rules
+                    .as_ref()
+                    .is_some_and(|rules| rules.is_ignored(path, is_dir))
             {
                 return Ok(true);
             }
         }
-        Ok(false)
+        Ok(is_dir && path != root && is_own_worktree(path))
     }
 }
 

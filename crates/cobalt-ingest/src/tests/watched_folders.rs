@@ -119,3 +119,65 @@ async fn a_kept_file_in_an_ignored_folder_is_followed() {
     write_and_wait(&store, &file, "Kept notes, edited").await;
     ingest.stop_watcher().await.unwrap();
 }
+
+/// A linked worktree of the repository at `checkout`, as `git worktree add` leaves it.
+fn link_worktree(checkout: &Path, folder: &Path) {
+    let git = checkout.join(".git").join("worktrees").join("copy");
+    std::fs::create_dir_all(&git).unwrap();
+    std::fs::create_dir_all(folder).unwrap();
+    std::fs::write(folder.join(".git"), format!("gitdir: {}\n", path(&git))).unwrap();
+}
+
+#[test]
+fn a_worktree_inside_its_own_checkout_is_ignored() {
+    let dir = tempfile::tempdir().unwrap();
+    let base = dunce::canonicalize(dir.path()).unwrap();
+    let checkout = base.join("app");
+    std::fs::create_dir_all(checkout.join(".git")).unwrap();
+    std::fs::write(checkout.join(".git").join("index"), "").unwrap();
+    let inside = checkout.join(".agent").join("copy");
+    link_worktree(&checkout, &inside);
+    let ignored = |path: &Path, is_dir, root: &Path| {
+        crate::documents::ignored(path, is_dir, Some(root), None).unwrap()
+    };
+    assert!(ignored(&inside, true, &checkout));
+    assert!(ignored(&inside.join("src").join("a.md"), false, &checkout));
+    assert!(!ignored(&checkout.join("src"), true, &checkout));
+    // The project itself may be that worktree.
+    assert!(!ignored(&inside.join("src").join("a.md"), false, &inside));
+
+    // Next to the checkout, or without files in it (a bare repository), it is no copy.
+    let beside = base.join("app-feature");
+    link_worktree(&checkout, &beside);
+    assert!(!ignored(&beside, true, &base));
+    std::fs::remove_file(checkout.join(".git").join("index")).unwrap();
+    assert!(!ignored(&inside, true, &checkout));
+
+    // Submodules bring files of their own.
+    let module = checkout.join("vendor").join("lib");
+    let git = checkout.join(".git").join("modules").join("lib");
+    std::fs::create_dir_all(&git).unwrap();
+    std::fs::create_dir_all(&module).unwrap();
+    std::fs::write(checkout.join(".git").join("index"), "").unwrap();
+    std::fs::write(module.join(".git"), "gitdir: ../../.git/modules/lib\n").unwrap();
+    assert!(!ignored(&module, true, &checkout));
+}
+
+#[tokio::test]
+async fn a_worktree_added_while_watching_is_not_indexed() {
+    let dir = tempfile::tempdir().unwrap();
+    let (store, ingest, root) = watched(dir.path(), "").await;
+    std::fs::create_dir_all(root.join(".git")).unwrap();
+    std::fs::write(root.join(".git").join("index"), "").unwrap();
+    let copy = root.join("worktrees").join("copy");
+    link_worktree(&root, &copy);
+    std::fs::write(copy.join("first.md"), "First notes").unwrap();
+    let later = root.join("later.md");
+    write_and_wait(&store, &later, "Later notes").await;
+    std::fs::write(copy.join("second.md"), "Second notes").unwrap();
+    write_and_wait(&store, &later, "Later notes, edited").await;
+    for name in ["first.md", "second.md"] {
+        assert_eq!(source_at(&store, &copy.join(name)).await, None, "{name}");
+    }
+    ingest.stop_watcher().await.unwrap();
+}
