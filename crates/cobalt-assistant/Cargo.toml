@@ -33,7 +33,7 @@ keyring = { version = "3.6", default-features = false, features = ["apple-native
 keyring = { version = "3.6", default-features = false, features = ["windows-native"] }
 
 [dev-dependencies]
-rusqlite = { version = "0.43", features = ["bundled"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
 tempfile = "3"
 tokio = { workspace = true, features = ["test-util"] }
 
