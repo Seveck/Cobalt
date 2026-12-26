@@ -59,6 +59,23 @@ opt-level = 3
 [profile.dev.package.cobalt-embeddings]
 opt-level = 3
 
+# The file watcher and the hook handler run all day in the dev app: event filtering, ignore rules
+# and JSON parsing.
+[profile.dev.package.cobalt-ingest]
+opt-level = 3
+
+[profile.dev.package.notify]
+opt-level = 3
+
+[profile.dev.package.ignore]
+opt-level = 3
+
+[profile.dev.package.globset]
+opt-level = 3
+
+[profile.dev.package.serde_json]
+opt-level = 3
+
 # Token counting (tiktoken and its regex engines) chunks every imported file; unoptimized it is
 # ~20x slower, which made multi-MB imports crawl in the dev app and in tests.
 [profile.dev.package.tiktoken-rs]
