@@ -56,43 +56,95 @@ mod imp {
 mod imp {
     use std::ffi::{c_int, c_void};
 
+    type Handle = *mut c_void;
+
     #[link(name = "kernel32")]
     unsafe extern "system" {
-        fn GetCurrentThread() -> *mut c_void;
-        fn GetThreadPriority(thread: *mut c_void) -> c_int;
-        fn SetThreadPriority(thread: *mut c_void, priority: c_int) -> c_int;
+        fn GetCurrentProcess() -> Handle;
+        fn GetCurrentThread() -> Handle;
+        fn GetThreadPriority(thread: Handle) -> c_int;
+        fn SetThreadPriority(thread: Handle, priority: c_int) -> c_int;
+        fn DuplicateHandle(
+            source_process: Handle,
+            source: Handle,
+            target_process: Handle,
+            target: *mut Handle,
+            desired_access: u32,
+            inherit: c_int,
+            options: u32,
+        ) -> c_int;
+        fn CloseHandle(handle: Handle) -> c_int;
     }
 
     const THREAD_PRIORITY_BELOW_NORMAL: c_int = -1;
+    const THREAD_PRIORITY_ERROR_RETURN: c_int = 0x7FFF_FFFF;
+    const DUPLICATE_SAME_ACCESS: u32 = 2;
 
-    /// Lowered threads are not raised again.
-    pub(crate) enum Thread {}
+    /// An owned handle to a lowered thread, and the priority it had before.
+    pub(crate) struct Thread {
+        handle: Handle,
+        original: c_int,
+    }
+
+    // SAFETY: a thread handle refers to a kernel object of this process; any thread may use or
+    // close it.
+    unsafe impl Send for Thread {}
 
     impl Thread {
         pub(crate) fn lower_current() -> Option<Self> {
-            // SAFETY: GetCurrentThread returns a pseudo handle for the calling thread that needs
-            // no closing; the other calls only read or change that thread's priority. A failed
-            // read returns a large sentinel, which only leads to a harmless attempt to lower it.
+            // SAFETY: GetCurrentProcess and GetCurrentThread return pseudo handles that need no
+            // closing. DuplicateHandle turns the thread's pseudo handle into a real one, which the
+            // returned value owns and closes on drop. The other calls only read or change the
+            // priority of the calling thread.
             unsafe {
-                let thread = GetCurrentThread();
-                if GetThreadPriority(thread) > THREAD_PRIORITY_BELOW_NORMAL {
-                    SetThreadPriority(thread, THREAD_PRIORITY_BELOW_NORMAL);
+                let current = GetCurrentThread();
+                let original = GetThreadPriority(current);
+                if original == THREAD_PRIORITY_ERROR_RETURN
+                    || original <= THREAD_PRIORITY_BELOW_NORMAL
+                {
+                    return None;
                 }
+                let process = GetCurrentProcess();
+                let mut handle = std::ptr::null_mut();
+                // Without a real handle the thread could not be raised again: leave it as it is.
+                if DuplicateHandle(
+                    process,
+                    current,
+                    process,
+                    &mut handle,
+                    0,
+                    0,
+                    DUPLICATE_SAME_ACCESS,
+                ) == 0
+                {
+                    return None;
+                }
+                let thread = Self { handle, original };
+                (SetThreadPriority(current, THREAD_PRIORITY_BELOW_NORMAL) != 0).then_some(thread)
             }
-            None
         }
 
         pub(crate) fn raise(&mut self) {
-            match *self {}
+            // SAFETY: `handle` is a valid thread handle owned by this value.
+            unsafe { SetThreadPriority(self.handle, self.original) };
         }
 
         pub(crate) fn lower(&mut self) {
-            match *self {}
+            // SAFETY: `handle` is a valid thread handle owned by this value.
+            unsafe { SetThreadPriority(self.handle, THREAD_PRIORITY_BELOW_NORMAL) };
         }
 
         #[cfg(test)]
         pub(crate) fn is_raised(&self) -> bool {
-            match *self {}
+            // SAFETY: `handle` is a valid thread handle owned by this value.
+            unsafe { GetThreadPriority(self.handle) == self.original }
+        }
+    }
+
+    impl Drop for Thread {
+        fn drop(&mut self) {
+            // SAFETY: this value owns the handle and closes it exactly once.
+            unsafe { CloseHandle(self.handle) };
         }
     }
 }
