@@ -17,6 +17,7 @@
 //!   cargo test -p cobalt-ingest --test cpu_baseline watcher_cost -- --ignored --nocapture
 //!
 //! Optional: COBALT_PERF_RUNS (default 2), COBALT_PERF_FILES (5000), COBALT_PERF_IDLE_S (60).
+//! COBALT_PERF_STORM_STEP=n creates only every n-th storm file, for a shorter run.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::collections::{BTreeMap, HashMap};
@@ -364,7 +365,8 @@ fn storm_paths(root: &Path) -> Vec<(&'static str, PathBuf)> {
         let file = format!("src/storm/feature_{index}.rs");
         paths.push(("src", root.join(file)));
     }
-    paths
+    let step = env_u64("COBALT_PERF_STORM_STEP", 1).max(1) as usize;
+    paths.into_iter().step_by(step).collect()
 }
 
 /// Contents shaped like the real file: binaries for objects/classes, big JSON for
