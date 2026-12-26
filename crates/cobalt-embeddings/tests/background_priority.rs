@@ -54,6 +54,13 @@ async fn embedding_threads_run_at_background_priority() {
     let embedder = embedder();
     let own = threads().iter().map(|(_, nice)| *nice).min().unwrap();
     embedder.embed_query("background priority").await.unwrap();
+    embedder
+        .embed_documents(&["background priority".to_owned()])
+        .await
+        .unwrap();
+    let documents = nice_of("cobalt-embed");
+    assert_eq!(documents.len(), 1, "document embedding thread not found");
+    assert!(documents[0] >= own.max(5));
     let workers = nice_of("cobalt-onnx");
     eprintln!("ONNX worker nice values: {workers:?}");
     // Machines with fewer than four cores run ONNX on the calling thread only.
@@ -155,18 +162,46 @@ fn measure(embedder: &FastembedEmbedder, runtime: &tokio::runtime::Handle) {
             .unwrap();
         start.elapsed()
     };
+    // An interactive search while indexing runs: queries share the model with document batches.
+    let query_while_indexing = || {
+        let stop = AtomicBool::new(false);
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                while !stop.load(Ordering::Relaxed) {
+                    documents();
+                }
+            });
+            let latency = median(
+                (0..9)
+                    .map(|_| {
+                        std::thread::sleep(Duration::from_millis(100));
+                        query()
+                    })
+                    .collect(),
+            );
+            stop.store(true, Ordering::Relaxed);
+            latency
+        })
+    };
     let idle_documents = median((0..3).map(|_| documents()).collect());
     let idle_query = median((0..9).map(|_| query()).collect());
+    let idle_query_indexing = query_while_indexing();
     let hog = Hog::start();
     let alone = hog.rate(|| std::thread::sleep(Duration::from_secs(3)));
     let mut busy_documents = Vec::new();
     let shared = hog.rate(|| busy_documents.extend((0..3).map(|_| documents())));
     let busy_query = median((0..9).map(|_| query()).collect());
+    let busy_query_indexing = query_while_indexing();
     hog.stop();
     println!(
-        "documents (48): idle {idle_documents:?}, with hog {:?}; query: idle {idle_query:?}, \
-         with hog {busy_query:?}; hog throughput while indexing: {:.1}% of hog alone",
-        median(busy_documents),
+        "idle: documents (48) {idle_documents:?}, query {idle_query:?}, query while indexing {idle_query_indexing:?}"
+    );
+    println!(
+        "with hog: documents (48) {:?}, query {busy_query:?}, query while indexing {busy_query_indexing:?}",
+        median(busy_documents)
+    );
+    println!(
+        "hog throughput while indexing: {:.1}% of hog alone",
         100.0 * shared / alone
     );
 }

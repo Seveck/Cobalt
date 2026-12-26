@@ -541,9 +541,9 @@ Dónde: Ajustes → Datos y herramientas → Carpetas y proyectos → Tus carpet
 2. En su fila, activa Vigilar este proyecto.
 3. Revisa las actualizaciones en Actividad de importación.
 
-Límites: Al borrar un archivo, sus fragmentos se archivan. Las notas de usuarios e IAs se conservan.
+Límites: Al borrar un archivo, sus fragmentos se archivan. Las notas de usuarios e IAs se conservan. Cobalt procesa los cambios con prioridad baja: cede la CPU a tus programas (por ejemplo, una compilación) y va más despacio mientras el equipo está ocupado.
 
-Palabras clave: seguir cambios, sincronizar carpetas, actualizaciones en segundo plano.
+Palabras clave: seguir cambios, sincronizar carpetas, actualizaciones en segundo plano, uso de CPU, equipo lento.
 
 [Llévame ahí](cobalt://open/tools/projects)
 

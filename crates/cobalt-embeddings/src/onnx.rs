@@ -19,7 +19,7 @@ use ort::environment::{GlobalThreadPoolOptions, ThreadManager};
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 use ort::ep::CPU;
 
-use crate::{index_cpu, index_cpu_threads, normalize, one_vector, prefixed};
+use crate::{BackgroundThread, index_cpu, index_cpu_threads, normalize, one_vector, prefixed};
 
 /// Returns the catalog specification for the built-in default of this tier.
 pub fn default_model_spec(tier: HardwareTier) -> EmbeddingModelSpec {
@@ -195,7 +195,7 @@ impl FastembedEmbedder {
         })
     }
 
-    async fn embed(&self, input: Vec<String>) -> Result<Vec<Vec<f32>>> {
+    async fn embed(&self, input: Vec<String>, work: Work) -> Result<Vec<Vec<f32>>> {
         if input.is_empty() {
             return Ok(Vec::new());
         }
@@ -210,7 +210,8 @@ impl FastembedEmbedder {
         let source = self.source.clone();
         let state = self.model.clone();
         let spec = self.spec.clone();
-        tokio::task::spawn_blocking(move || {
+        let runtime = tokio::runtime::Handle::current();
+        let run = move || {
             let (_permit, _cpu) = (permit, cpu);
             let mut resident = state
                 .resident
@@ -221,7 +222,7 @@ impl FastembedEmbedder {
                 None => {
                     let model = source.load()?;
                     release_cpu_heap(true);
-                    tokio::spawn(SharedModel::evict_when_idle(Arc::downgrade(&state)));
+                    runtime.spawn(SharedModel::evict_when_idle(Arc::downgrade(&state)));
                     resident.insert((model, Instant::now()))
                 }
             };
@@ -237,11 +238,24 @@ impl FastembedEmbedder {
             release_cpu_heap(false);
             drop(activity);
             normalize(vectors, count, &spec)
-        })
-        .await
-        .map_err(|err| CobaltError::Internal(err.to_string()))?
+        };
+        match work {
+            Work::Documents => DOCUMENT_THREAD.run(run).await?,
+            Work::Query => tokio::task::spawn_blocking(run)
+                .await
+                .map_err(|err| CobaltError::Internal(err.to_string()))?,
+        }
     }
 }
+
+/// Document embedding is indexing work: it runs at background priority so it yields the CPU to
+/// the user's own programs. Queries keep a normal-priority thread to stay responsive.
+enum Work {
+    Documents,
+    Query,
+}
+
+static DOCUMENT_THREAD: BackgroundThread = BackgroundThread::new("cobalt-embed");
 
 #[async_trait]
 impl Embedder for FastembedEmbedder {
@@ -254,21 +268,24 @@ impl Embedder for FastembedEmbedder {
             .iter()
             .map(|text| prefixed(text, self.spec.document_prefix.as_deref()));
         if self.source.quantization != QuantizationMode::Dynamic {
-            return self.embed(input.collect()).await;
+            return self.embed(input.collect(), Work::Documents).await;
         }
         // Dynamic scale depends on the batch. Each inference already runs
         // independently, so release the slot between chunks to admit queries.
         let mut vectors = Vec::with_capacity(texts.len());
         for text in input {
-            vectors.push(one_vector(self.embed(vec![text]).await?)?);
+            vectors.push(one_vector(self.embed(vec![text], Work::Documents).await?)?);
         }
         Ok(vectors)
     }
 
     async fn embed_query(&self, text: &str) -> Result<Vec<f32>> {
         one_vector(
-            self.embed(vec![prefixed(text, self.spec.query_prefix.as_deref())])
-                .await?,
+            self.embed(
+                vec![prefixed(text, self.spec.query_prefix.as_deref())],
+                Work::Query,
+            )
+            .await?,
         )
     }
 }
