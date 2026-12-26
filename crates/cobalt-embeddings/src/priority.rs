@@ -1,7 +1,9 @@
 //! Background CPU priority for indexing threads.
 //!
-//! Lowered threads still use idle cores at full speed; they only yield when the user's own
-//! work (a compile, a game) wants the same cores.
+//! Lowered threads still use idle cores at full speed; they only yield when other work wants the
+//! same cores. On Linux, nice values only compete inside one CPU cgroup, and most desktops give
+//! every app (often every terminal tab) its own: a compile started there still gets an equal
+//! share against all of Cobalt, whatever the priority of these threads.
 //!
 //! Only work run inside [`as_background`] embeds at background priority. Searches and saves
 //! keep normal priority, because someone is waiting for them. They still share the model, the

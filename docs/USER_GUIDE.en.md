@@ -541,7 +541,7 @@ Where: Settings → Data & tools → Folders & projects → Your folders & proje
 2. On the project row, turn on Watch this project.
 3. Check Import activity for updates.
 
-Limits: When you delete a file, Cobalt archives its imported passages. Notes saved by you or an AI are kept. Cobalt processes changes at low priority: it gives the CPU to your own programs (a compile, for example) and goes slower while your computer is busy.
+Limits: When you delete a file, Cobalt archives its imported passages. Notes saved by you or an AI are kept. Cobalt processes changes at low priority and goes slower while your computer is busy; searches and saves keep normal priority. On Windows and macOS your own programs (a compile, for example) get the CPU first. Most Linux desktops share the CPU between apps first, so there a program started from another app or terminal still shares it with Cobalt.
 
 Keywords: follow changes, sync folders, background updates, CPU usage, slow computer.
 

@@ -541,7 +541,7 @@ Dónde: Ajustes → Datos y herramientas → Carpetas y proyectos → Tus carpet
 2. En su fila, activa Vigilar este proyecto.
 3. Revisa las actualizaciones en Actividad de importación.
 
-Límites: Al borrar un archivo, sus fragmentos se archivan. Las notas de usuarios e IAs se conservan. Cobalt procesa los cambios con prioridad baja: cede la CPU a tus programas (por ejemplo, una compilación) y va más despacio mientras el equipo está ocupado.
+Límites: Al borrar un archivo, sus fragmentos se archivan. Las notas de usuarios e IAs se conservan. Cobalt procesa los cambios con prioridad baja y va más despacio mientras el equipo está ocupado; las búsquedas y lo que guardas mantienen la prioridad normal. En Windows y macOS tus programas (por ejemplo, una compilación) reciben la CPU primero. La mayoría de escritorios Linux reparten antes la CPU entre aplicaciones, así que allí un programa abierto desde otra aplicación o terminal la sigue compartiendo con Cobalt.
 
 Palabras clave: seguir cambios, sincronizar carpetas, actualizaciones en segundo plano, uso de CPU, equipo lento.
 
