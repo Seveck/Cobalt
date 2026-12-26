@@ -36,3 +36,7 @@ workspace = true
 tempfile = "3.27.0"
 cobalt-store.workspace = true
 cobalt-embeddings.workspace = true
+
+[target.'cfg(unix)'.dev-dependencies]
+# Process CPU time (getrusage) in the ignored CPU baseline tests.
+libc = "0.2"
