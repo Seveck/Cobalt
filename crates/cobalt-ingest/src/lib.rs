@@ -24,6 +24,7 @@ use tokio::sync::Mutex;
 pub use cobalt_core;
 pub use ocr::OcrsEngine;
 pub use paddle_ocr::PaddleOcrEngine;
+pub use watcher::WatcherStats;
 
 /// The daemon's document ingestion and knowledge transfer service.
 pub struct IngestService {
@@ -44,6 +45,7 @@ struct Context {
     #[cfg(target_os = "linux")]
     background_documents: tokio::sync::OnceCell<tokio::sync::mpsc::Sender<DocumentTask>>,
     watcher_issues: std::sync::Mutex<VecDeque<IngestIssue>>,
+    watcher_stats: watcher::Stats,
 }
 
 impl IngestService {
@@ -96,6 +98,11 @@ impl IngestService {
             .collect()
     }
 
+    /// Counters of the background watcher: events, reconciliations and watched-set reloads.
+    pub fn watcher_stats(&self) -> WatcherStats {
+        self.inner.watcher_stats.snapshot()
+    }
+
     fn build(
         store: Arc<dyn CobaltStore>,
         sqlite: Option<Arc<SqliteStore>>,
@@ -114,6 +121,7 @@ impl IngestService {
                 #[cfg(target_os = "linux")]
                 background_documents: tokio::sync::OnceCell::new(),
                 watcher_issues: std::sync::Mutex::default(),
+                watcher_stats: watcher::Stats::default(),
             }),
             watcher: Mutex::default(),
             watcher_callbacks: watcher::Callbacks::default(),

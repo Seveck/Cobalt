@@ -2629,6 +2629,7 @@ async fn backup_retains_version_links_handoff_and_scrubbed_telemetry_history() {
 }
 
 mod ocr;
+mod watcher_refresh;
 
 #[test]
 fn only_real_credentials_block_a_path() {

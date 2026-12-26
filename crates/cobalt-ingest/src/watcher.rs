@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use cobalt_core::enums::MemoryChangeKind;
 use cobalt_core::error::{CobaltError, Result};
@@ -23,6 +23,65 @@ use crate::jobs::{Cancellation, Progress};
 const DEBOUNCE: Duration = Duration::from_millis(300);
 const MAX_DEBOUNCE: Duration = Duration::from_secs(1);
 const REFRESH: Duration = Duration::from_secs(2);
+const STATS_LOG_EVERY: Duration = Duration::from_secs(60);
+
+macro_rules! watcher_stats {
+    ($($(#[doc = $doc:literal])* $field:ident),* $(,)?) => {
+        /// Counters of the background file watcher since the ingest service was created.
+        #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+        pub struct WatcherStats {
+            $($(#[doc = $doc])* pub $field: u64,)*
+        }
+
+        impl WatcherStats {
+            pub(crate) fn since(&self, earlier: &Self) -> Self {
+                Self { $($field: self.$field.saturating_sub(earlier.$field),)* }
+            }
+        }
+
+        #[derive(Default)]
+        pub(crate) struct Stats {
+            $($field: AtomicU64,)*
+        }
+
+        impl Stats {
+            pub(crate) fn snapshot(&self) -> WatcherStats {
+                WatcherStats { $($field: self.$field.load(Ordering::Relaxed),)* }
+            }
+        }
+    };
+}
+
+watcher_stats! {
+    /// File system events delivered by the operating system.
+    events_received,
+    /// Events dropped before queueing (reads, or every path excluded by the ignore rules).
+    events_dropped,
+    /// Events lost because the queue was full; each one forces a full rescan.
+    queue_overflows,
+    /// Reconciliations that checked every watched path.
+    full_rescans,
+    /// Reconciliations of changed paths, full rescans included.
+    reconcile_runs,
+    /// Total time spent in reconciliations.
+    reconcile_millis,
+    /// Files created or updated by reconciliations.
+    files_indexed,
+    /// Full reads of the watched set from the database.
+    watched_list_loads,
+    /// Rebuilds of the event filter (watched paths and project roots).
+    filter_rebuilds,
+}
+
+impl WatcherStats {
+    fn is_quiet(&self) -> bool {
+        self.events_received == 0 && self.reconcile_runs == 0 && self.filter_rebuilds == 0
+    }
+}
+
+fn count(counter: &AtomicU64, amount: u64) {
+    counter.fetch_add(amount, Ordering::Relaxed);
+}
 
 #[derive(Clone, Default)]
 pub(crate) struct Callbacks {
@@ -227,10 +286,14 @@ pub(crate) async fn start(context: Arc<Context>, callbacks: Callbacks) -> Result
     let (event_tx, mut events) = mpsc::channel::<notify::Result<Event>>(1024);
     let overflow = Arc::new(AtomicBool::new(false));
     let overrun = overflow.clone();
+    let counters = context.clone();
     let mut watcher = notify::recommended_watcher(move |mut event: notify::Result<Event>| {
+        let stats = &counters.watcher_stats;
+        count(&stats.events_received, 1);
         if let Ok(event) = &mut event {
             // Reads during reconciliation can generate more events than the queue can hold.
             if event.kind.is_access() {
+                count(&stats.events_dropped, 1);
                 return;
             }
             event_filter
@@ -238,10 +301,12 @@ pub(crate) async fn start(context: Arc<Context>, callbacks: Callbacks) -> Result
                 .unwrap_or_else(PoisonError::into_inner)
                 .filter_paths(event, global.as_deref());
             if event.paths.is_empty() && !event.need_rescan() {
+                count(&stats.events_dropped, 1);
                 return;
             }
         }
         if let Err(mpsc::error::TrySendError::Full(_)) = event_tx.try_send(event) {
+            count(&stats.queue_overflows, 1);
             overrun.store(true, Ordering::Relaxed);
         }
     })
@@ -275,6 +340,8 @@ pub(crate) async fn start(context: Arc<Context>, callbacks: Callbacks) -> Result
         let mut batch_started = None;
         let mut rescan = true;
         let mut retry = BTreeSet::new();
+        let mut last_stats_log = last_refresh;
+        let mut logged_stats = context.watcher_stats.snapshot();
         loop {
             tokio::select! {
                 _ = task_cancellation.cancelled() => break,
@@ -321,6 +388,7 @@ pub(crate) async fn start(context: Arc<Context>, callbacks: Callbacks) -> Result
                                 if refresh_due || updated != docs {
                                     let updated_filter = EventFilter::load(&context, &updated).await;
                                     *filter.lock().unwrap_or_else(PoisonError::into_inner) = updated_filter;
+                                    count(&context.watcher_stats.filter_rebuilds, 1);
                                 }
                                 docs = updated;
                                 for issue in refresh(&mut watcher, &mut roots, &docs, context.global_ignore.as_deref()) { context.watch_issue(issue); }
@@ -337,7 +405,21 @@ pub(crate) async fn start(context: Arc<Context>, callbacks: Callbacks) -> Result
                         batch_started = None;
                         let paths = std::mem::take(&mut pending);
                         let full = std::mem::take(&mut rescan);
+                        let started = Instant::now();
                         retry.extend(reconcile(&context, &docs, paths, full, &task_cancellation, &callbacks).await);
+                        let stats = &context.watcher_stats;
+                        count(&stats.reconcile_runs, 1);
+                        count(&stats.full_rescans, u64::from(full));
+                        count(&stats.reconcile_millis, started.elapsed().as_millis() as u64);
+                    }
+                    if last_stats_log.elapsed() >= STATS_LOG_EVERY {
+                        last_stats_log = tokio::time::Instant::now();
+                        let current = context.watcher_stats.snapshot();
+                        let recent = current.since(&logged_stats);
+                        if !recent.is_quiet() {
+                            tracing::debug!(?recent, total = ?current, "file watcher activity");
+                        }
+                        logged_stats = current;
                     }
                 }
             }
@@ -359,7 +441,9 @@ async fn list_watched(
         _ = cancellation.cancelled() => return Err(CobaltError::Cancelled),
         guard = context.writes.lock() => guard,
     };
-    context.store.list_watched().await
+    let docs = context.store.list_watched().await?;
+    count(&context.watcher_stats.watched_list_loads, 1);
+    Ok(docs)
 }
 
 struct WatchTarget {
@@ -520,6 +604,7 @@ async fn reconcile(
                     processed += 1;
                     progress.finish(processed, total);
                 }
+                count(&context.watcher_stats.files_indexed, updated_documents);
                 if (updated_documents > 1 || inserted_chunks >= 512)
                     && let Err(error) = context
                         .watcher_store()?
