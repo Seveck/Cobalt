@@ -22,7 +22,12 @@ use crate::jobs::{Cancellation, Progress};
 
 const DEBOUNCE: Duration = Duration::from_millis(300);
 const MAX_DEBOUNCE: Duration = Duration::from_secs(1);
+/// How often failed paths are retried and the store's watch generation is checked.
 const REFRESH: Duration = Duration::from_secs(2);
+/// How often the watched set is reread even without a change signal: it catches writes the
+/// store cannot report (another process on the same database), retries folders that could not
+/// be watched and rereads ignore rules that live outside watched folders.
+const FULL_REFRESH: Duration = Duration::from_secs(60);
 const STATS_LOG_EVERY: Duration = Duration::from_secs(60);
 
 macro_rules! watcher_stats {
@@ -144,41 +149,45 @@ fn ignore_rule_root(path: &Path) -> Option<&Path> {
     None
 }
 
-#[derive(Default)]
+/// Paths whose change can make the compiled ignore rules stale.
+fn changes_ignore_rules(path: &Path) -> bool {
+    // Creating or removing a repository changes the folder its rules apply from.
+    ignore_rule_root(path).is_some() || path.file_name().is_some_and(|name| name == ".git")
+}
+
+fn watched_paths(docs: &[SourceDocument]) -> HashMap<PathBuf, Option<Id>> {
+    docs.iter()
+        .map(|doc| (PathBuf::from(&doc.file_path), doc.project_id))
+        .collect()
+}
+
+async fn project_roots(context: &Context, docs: &[SourceDocument]) -> HashMap<Id, PathBuf> {
+    let mut roots = HashMap::new();
+    let projects: HashSet<_> = docs.iter().filter_map(|doc| doc.project_id).collect();
+    for id in projects {
+        match context.store.get_project(id).await {
+            Ok(Some(project)) => {
+                if let Some(root) = project.root_path {
+                    roots.insert(id, root.into());
+                }
+            }
+            Ok(None) => {}
+            Err(error) => context.watch_issue(issue(Path::new("watcher"), error)),
+        }
+    }
+    roots
+}
+
 struct EventFilter {
     watched: HashMap<PathBuf, Option<Id>>,
     project_roots: HashMap<Id, PathBuf>,
+    /// Compiled rules, kept until a rule file changes (or a full refresh or rescan).
     ignores: IgnoreMatchers,
 }
 
 impl EventFilter {
-    async fn load(context: &Context, docs: &[SourceDocument]) -> Self {
-        let mut filter = Self::default();
-        let projects: HashSet<_> = docs.iter().filter_map(|doc| doc.project_id).collect();
-        for id in projects {
-            match context.store.get_project(id).await {
-                Ok(Some(project)) => {
-                    if let Some(root) = project.root_path {
-                        filter.project_roots.insert(id, root.into());
-                    }
-                }
-                Ok(None) => {}
-                Err(error) => context.watch_issue(issue(Path::new("watcher"), error)),
-            }
-        }
-        filter.watched = docs
-            .iter()
-            .map(|doc| (PathBuf::from(&doc.file_path), doc.project_id))
-            .collect();
-        filter
-    }
-
     fn filter_paths(&mut self, event: &mut Event, global: Option<&Path>) {
-        if event
-            .paths
-            .iter()
-            .any(|path| ignore_rule_root(path).is_some())
-        {
+        if event.paths.iter().any(|path| changes_ignore_rules(path)) {
             self.ignores = IgnoreMatchers::default();
         }
         event.paths.retain(|path| {
@@ -277,11 +286,89 @@ fn refresh(
     issues
 }
 
+/// The watched set as last read from the store, and the filter built from it.
+struct WatchedSet {
+    docs: Vec<SourceDocument>,
+    /// The store's watch generation the documents reflect.
+    generation: u64,
+    filter: Arc<Mutex<EventFilter>>,
+}
+
+impl WatchedSet {
+    async fn load(context: &Context, cancellation: &Cancellation) -> Result<Self> {
+        let (docs, generation) = list_watched(context, cancellation).await?;
+        let filter = EventFilter {
+            watched: watched_paths(&docs),
+            project_roots: project_roots(context, &docs).await,
+            ignores: IgnoreMatchers::default(),
+        };
+        Ok(Self {
+            docs,
+            generation,
+            filter: Arc::new(Mutex::new(filter)),
+        })
+    }
+
+    /// Rereads the watched set and queues newly watched paths no watched folder covers. The
+    /// filter is rebuilt only when the watched paths or their project roots changed.
+    async fn reload(
+        &mut self,
+        context: &Context,
+        cancellation: &Cancellation,
+        reset_ignores: bool,
+        pending: &mut BTreeSet<PathBuf>,
+    ) -> Result<()> {
+        let (updated, generation) = list_watched(context, cancellation).await?;
+        let previous: HashSet<_> = self
+            .docs
+            .iter()
+            .map(|doc| (doc.id, doc.file_path.as_str()))
+            .collect();
+        let watched_roots: HashMap<_, _> = updated
+            .iter()
+            .filter(|doc| doc.is_dir)
+            .map(|doc| (Path::new(&doc.file_path), doc.project_id))
+            .collect();
+        for doc in &updated {
+            let path = Path::new(&doc.file_path);
+            let covered = path
+                .ancestors()
+                .skip(1)
+                .find_map(|parent| watched_roots.get(parent))
+                .is_some_and(|project| *project == doc.project_id);
+            if !covered && !previous.contains(&(doc.id, doc.file_path.as_str())) {
+                pending.insert(path.to_owned());
+            }
+        }
+        let same_paths = self.docs.len() == updated.len()
+            && self.docs.iter().zip(&updated).all(|(old, new)| {
+                old.file_path == new.file_path && old.project_id == new.project_id
+            });
+        let roots = project_roots(context, &updated).await;
+        let lock = || self.filter.lock().unwrap_or_else(PoisonError::into_inner);
+        let rebuild = !same_paths || lock().project_roots != roots;
+        // Built outside the lock: the event callback waits on it.
+        let watched = rebuild.then(|| watched_paths(&updated));
+        let mut filter = lock();
+        if let Some(watched) = watched {
+            filter.watched = watched;
+            filter.project_roots = roots;
+            count(&context.watcher_stats.filter_rebuilds, 1);
+        }
+        if reset_ignores {
+            filter.ignores = IgnoreMatchers::default();
+        }
+        drop(filter);
+        self.docs = updated;
+        self.generation = generation;
+        Ok(())
+    }
+}
+
 pub(crate) async fn start(context: Arc<Context>, callbacks: Callbacks) -> Result<WatchTask> {
     let cancellation = Cancellation::default();
-    let docs = list_watched(&context, &cancellation).await?;
-    let filter = Arc::new(Mutex::new(EventFilter::load(&context, &docs).await));
-    let event_filter = filter.clone();
+    let mut watched = WatchedSet::load(&context, &cancellation).await?;
+    let event_filter = watched.filter.clone();
     let global = context.global_ignore.clone();
     let (event_tx, mut events) = mpsc::channel::<notify::Result<Event>>(1024);
     let overflow = Arc::new(AtomicBool::new(false));
@@ -315,7 +402,7 @@ pub(crate) async fn start(context: Arc<Context>, callbacks: Callbacks) -> Result
     for issue in refresh(
         &mut watcher,
         &mut roots,
-        &docs,
+        &watched.docs,
         context.global_ignore.as_deref(),
     ) {
         context.watch_issue(issue);
@@ -332,10 +419,10 @@ pub(crate) async fn start(context: Arc<Context>, callbacks: Callbacks) -> Result
         }
     });
     let handle = tokio::spawn(async move {
-        let mut docs = docs;
         let mut pending = BTreeSet::new();
         let mut tick = tokio::time::interval_at(tokio::time::Instant::now() + DEBOUNCE, DEBOUNCE);
         let mut last_refresh = tokio::time::Instant::now();
+        let mut last_full_refresh = last_refresh;
         let mut last_event = last_refresh;
         let mut batch_started = None;
         let mut rescan = true;
@@ -364,49 +451,41 @@ pub(crate) async fn start(context: Arc<Context>, callbacks: Callbacks) -> Result
                 }
                 _ = tick.tick() => {
                     let refresh_due = last_refresh.elapsed() >= REFRESH;
+                    let full_refresh = last_full_refresh.elapsed() >= FULL_REFRESH;
                     rescan |= overflow.swap(false, Ordering::Relaxed);
                     let batch_ready = batch_started.is_some() && (last_event.elapsed() >= DEBOUNCE
                         || batch_started.is_some_and(|start| start.elapsed() >= MAX_DEBOUNCE));
-                    if refresh_due || batch_ready || rescan {
-                        match list_watched(&context, &task_cancellation).await {
-                            Ok(updated) => {
-                                let previous: HashSet<_> = docs.iter()
-                                    .map(|doc| (doc.id, doc.file_path.as_str())).collect();
-                                let watched_roots: HashMap<_, _> = updated.iter()
-                                    .filter(|doc| doc.is_dir)
-                                    .map(|doc| (Path::new(&doc.file_path), doc.project_id))
-                                    .collect();
-                                for doc in &updated {
-                                    let path = Path::new(&doc.file_path);
-                                    let covered = path.ancestors().skip(1)
-                                        .find_map(|parent| watched_roots.get(parent))
-                                        .is_some_and(|project| *project == doc.project_id);
-                                    if !covered && !previous.contains(&(doc.id, doc.file_path.as_str())) {
-                                        pending.insert(path.to_owned());
-                                    }
-                                }
-                                if refresh_due || updated != docs {
-                                    let updated_filter = EventFilter::load(&context, &updated).await;
-                                    *filter.lock().unwrap_or_else(PoisonError::into_inner) = updated_filter;
-                                    count(&context.watcher_stats.filter_rebuilds, 1);
-                                }
-                                docs = updated;
-                                for issue in refresh(&mut watcher, &mut roots, &docs, context.global_ignore.as_deref()) { context.watch_issue(issue); }
-                            }
+                    let changed = context.watch_generation() != watched.generation;
+                    let reload = full_refresh || rescan || (changed && (refresh_due || batch_ready));
+                    if reload {
+                        // Lost events may have been rule changes.
+                        let reset_ignores = full_refresh || rescan;
+                        match watched.reload(&context, &task_cancellation, reset_ignores, &mut pending).await {
+                            Ok(()) => {}
                             Err(CobaltError::Cancelled) => break,
                             Err(error) => context.watch_issue(issue(Path::new("watcher"), error)),
                         }
-                        if refresh_due {
-                            last_refresh = tokio::time::Instant::now();
-                            pending.append(&mut retry);
+                        if full_refresh {
+                            last_full_refresh = tokio::time::Instant::now();
                         }
+                    }
+                    if reload || batch_ready {
+                        // Events may have created or removed watched folders or their parents.
+                        let global = context.global_ignore.as_deref();
+                        for issue in refresh(&mut watcher, &mut roots, &watched.docs, global) {
+                            context.watch_issue(issue);
+                        }
+                    }
+                    if refresh_due {
+                        last_refresh = tokio::time::Instant::now();
+                        pending.append(&mut retry);
                     }
                     if batch_ready || (batch_started.is_none() && (rescan || !pending.is_empty())) {
                         batch_started = None;
                         let paths = std::mem::take(&mut pending);
                         let full = std::mem::take(&mut rescan);
                         let started = Instant::now();
-                        retry.extend(reconcile(&context, &docs, paths, full, &task_cancellation, &callbacks).await);
+                        retry.extend(reconcile(&context, &watched.docs, paths, full, &task_cancellation, &callbacks).await);
                         let stats = &context.watcher_stats;
                         count(&stats.reconcile_runs, 1);
                         count(&stats.full_rescans, u64::from(full));
@@ -432,18 +511,24 @@ pub(crate) async fn start(context: Arc<Context>, callbacks: Callbacks) -> Result
     })
 }
 
+/// Reads every watched document and the store's watch generation the list reflects.
+///
+/// Holds the ingest write lock: an ingest job marks the documents of a folder as watched one
+/// write at a time while holding it, and a read in between would see a partly watched folder.
 async fn list_watched(
     context: &Context,
     cancellation: &Cancellation,
-) -> Result<Vec<SourceDocument>> {
+) -> Result<(Vec<SourceDocument>, u64)> {
     let _write = tokio::select! {
         biased;
         _ = cancellation.cancelled() => return Err(CobaltError::Cancelled),
         guard = context.writes.lock() => guard,
     };
+    // Read first: a write that commits after this read changes the generation again.
+    let generation = context.watch_generation();
     let docs = context.store.list_watched().await?;
     count(&context.watcher_stats.watched_list_loads, 1);
-    Ok(docs)
+    Ok((docs, generation))
 }
 
 struct WatchTarget {
@@ -706,6 +791,12 @@ async fn retire(
 }
 
 impl Context {
+    fn watch_generation(&self) -> u64 {
+        self.sqlite
+            .as_ref()
+            .map_or(0, |store| store.watch_generation())
+    }
+
     pub(crate) fn watcher_store(&self) -> Result<&cobalt_store::SqliteStore> {
         self.sqlite.as_deref().ok_or_else(|| {
             CobaltError::Unsupported(
