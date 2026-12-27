@@ -29,7 +29,7 @@ rten-tensor = "0.28.0"
 # Match fastembed's ONNX Runtime version and binary distribution.
 ort = { version = "=2.0.0-rc.13", default-features = false, features = ["std", "api-24", "download-binaries", "tls-rustls"] }
 serde_yaml_ng = "0.10"
-notify = "8"
+notify = "9"
 tempfile = "3"
 zip = { version = "9", default-features = false, features = ["deflate-flate2", "zstd"] }
 
