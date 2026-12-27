@@ -221,7 +221,7 @@ fn default_use_space() -> bool {
 
 fn parse_dictionary(yaml: &[u8]) -> Result<Vec<String>> {
     let config: InferenceConfig =
-        serde_yaml_ng::from_slice(yaml).map_err(paddle_error("reading dictionary"))?;
+        serde_saphyr::from_slice(yaml).map_err(paddle_error("reading dictionary"))?;
     let RecognitionConfig {
         name,
         character_dict,

@@ -13,7 +13,8 @@ unmaintained = "workspace"
 yanked = "deny"
 ignore = [
   # chrono is unmaintained, with no known vulnerability. Replacing it (jiff or time) touches
-  # cobalt-core, cobalt-store, cobalt-mcp and the app: planned as its own change.
+  # cobalt-core, cobalt-store, cobalt-mcp and the app: planned as its own change, once a utoipa
+  # release supports jiff 1.
   { id = "RUSTSEC-2026-0543", reason = "unmaintained, no vulnerability; migration planned" },
 ]
 
