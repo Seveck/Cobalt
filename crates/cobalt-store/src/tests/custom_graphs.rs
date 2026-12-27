@@ -492,7 +492,7 @@ async fn version_seven_migrates_without_a_snapshot() {
             "INSERT INTO saved_graphs VALUES ('bad', 'invalid json', 'claude-code', 'now', 'now')", []
         ).unwrap_err();
         assert!(matches!(error, rusqlite::Error::SqliteFailure(failure, _)
-            if failure.extended_code == rusqlite::ffi::SQLITE_CONSTRAINT_CHECK));
+            if failure.extended_code.get() == rusqlite::ffi::SQLITE_CONSTRAINT_CHECK));
         Ok(())
     }).await.unwrap();
     assert!(store.list_snapshots().await.unwrap().is_empty());

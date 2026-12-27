@@ -18,7 +18,7 @@ cobalt-core.workspace = true
 cobalt-embeddings = { path = "../cobalt-embeddings" }
 chrono.workspace = true
 async-trait.workspace = true
-rusqlite = { version = "0.43", features = ["backup", "bundled", "hooks"] }
+rusqlite = { version = "0.44", features = ["backup", "bundled", "hooks"] }
 serde_json.workspace = true
 serde.workspace = true
 sha2 = "0.11"

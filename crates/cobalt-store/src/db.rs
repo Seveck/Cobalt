@@ -48,7 +48,7 @@ pub(crate) fn sql_error(error: rusqlite::Error) -> CobaltError {
         return match error {
             rusqlite::Error::SqliteFailure(failure, _)
                 if matches!(
-                    failure.extended_code,
+                    failure.extended_code.get(),
                     rusqlite::ffi::SQLITE_CONSTRAINT_UNIQUE
                         | rusqlite::ffi::SQLITE_CONSTRAINT_PRIMARYKEY
                 ) =>
