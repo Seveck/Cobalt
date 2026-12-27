@@ -35,7 +35,7 @@ zip = { version = "9", default-features = false, features = ["deflate-flate2", "
 
 [dev-dependencies]
 cobalt-core = { workspace = true, features = ["engines"] }
-zstd = { version = "0.13", default-features = false }
+zstd = { version = "0.14", default-features = false }
 
 [target.'cfg(unix)'.dev-dependencies]
 # Process CPU time (getrusage) in the ignored CPU baseline tests.
