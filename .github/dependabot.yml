@@ -25,6 +25,11 @@ updates:
     ignore:
       - dependency-name: "arrow-*"
         update-types: ["version-update:semver-major"]
+      # A newer ONNX Runtime changes every int8 vector, so memories already saved would no longer
+      # match new searches: updated by hand, together with a reindex.
+      - dependency-name: "fastembed"
+      - dependency-name: "ort"
+      - dependency-name: "tokenizers"
 
   - package-ecosystem: npm
     directory: /
